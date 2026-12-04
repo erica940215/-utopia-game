@@ -1,5 +1,5 @@
 {
- "_comment": "外部 CC0 模型與材質。檔名對應 models/、textures/ 底下的檔案（不含副檔名）。來源：Quaternius（CC0）、Kenney（CC0）、ambientCG（CC0）；u_ 開頭為烏托邦自製模型（程序建模，原始碼在 tools/animals/）",
+ "_comment": "外部 CC0 模型與材質。檔名對應 models/、textures/ 底下的檔案（不含副檔名）。來源：Quaternius（CC0）、Kenney（CC0）、ambientCG（CC0）；u_ 開頭為烏托邦自製模型（程序建模，原始碼在 tools/models/）",
  "animals": {
   "fox": {
    "file": "q_Fox",
@@ -475,13 +475,13 @@
  },
  "nature": {
   "snowTrees": [
-   "q_PineTree_Snow_1",
-   "q_PineTree_Snow_2",
-   "q_PineTree_Snow_3",
-   "q_BirchTree_Snow_1",
-   "q_BirchTree_Snow_2",
-   "q_Willow_Snow_1",
-   "q_CommonTree_Snow_1"
+   "u_tree_spruce_snow",
+   "u_tree_spruce_snow",
+   "u_tree_spruce_snow_small",
+   "u_tree_spruce_snow_small",
+   "u_tree_birch_snow",
+   "u_tree_dead_snow",
+   "u_tree_broadleaf_snow"
   ],
   "snowRocks": [
    "q_Rock_Snow_1",
@@ -493,12 +493,36 @@
   ]
  },
  "train": {
-  "loco": "kenney-train/train-locomotive-a",
+  "loco": "u_train_loco",
   "cars": [
-   "kenney-train/train-carriage-box",
-   "kenney-train/train-carriage-coal"
+   "u_car_cargo",
+   "u_car_animal"
   ],
-  "scale": 3.0
+  "carModels": {
+   "cargo": "u_car_cargo",
+   "animal": "u_car_animal",
+   "tank": "u_car_tank",
+   "turret": "u_car_turret",
+   "armor": "u_car_armor",
+   "kitchen": "u_car_kitchen",
+   "lab": "u_car_lab",
+   "bunk": "u_car_bunk"
+  },
+  "scale": 1,
+  "lift": 0.24,
+  "turretY": {
+   "default": 4.95,
+   "turret": 5.75
+  },
+  "_kenney": {
+   "loco": "kenney-train/train-locomotive-a",
+   "cars": [
+    "kenney-train/train-carriage-box",
+    "kenney-train/train-carriage-coal"
+   ],
+   "scale": 3.0,
+   "_comment": "舊的 Kenney 火車；要換回去就把這三個欄位搬回上一層並刪掉 carModels"
+  }
  },
  "terrain": [
   "textures/terrain_snow.jpg",
@@ -761,5 +785,98 @@
  },
  "_credits": [
   "0 A.D. 動物模型 © Wildfire Games（https://www.wildfiregames.com/），CC-BY-SA 3.0（https://creativecommons.org/licenses/by-sa/3.0/）"
- ]
+ ],
+ "weapons": {
+  "_comment": "第一人稱手持武器：pos 相機座標（右 +x、上 +y、前 -z），rot 模型旋轉，kick 開火後座力倍數",
+  "flare_gun": {
+   "file": "u_w_flare_gun",
+   "pos": [
+    0.17,
+    -0.17,
+    -0.45
+   ],
+   "rot": [
+    -0.12,
+    3.14159,
+    0
+   ],
+   "scale": 1,
+   "kick": 1
+  },
+  "shotgun": {
+   "file": "u_w_shotgun",
+   "pos": [
+    0.17,
+    -0.2,
+    -0.4
+   ],
+   "rot": [
+    -0.12,
+    3.14159,
+    0
+   ],
+   "scale": 1,
+   "kick": 1.5
+  },
+  "rifle": {
+   "file": "u_w_rifle",
+   "pos": [
+    0.17,
+    -0.2,
+    -0.4
+   ],
+   "rot": [
+    -0.12,
+    3.14159,
+    0
+   ],
+   "scale": 1,
+   "kick": 1.2
+  },
+  "machine_gun": {
+   "file": "u_w_machine_gun",
+   "pos": [
+    0.17,
+    -0.2,
+    -0.4
+   ],
+   "rot": [
+    -0.12,
+    3.14159,
+    0
+   ],
+   "scale": 1,
+   "kick": 0.35
+  },
+  "flamethrower": {
+   "file": "u_w_flamethrower",
+   "pos": [
+    0.17,
+    -0.2,
+    -0.4
+   ],
+   "rot": [
+    -0.12,
+    3.14159,
+    0
+   ],
+   "scale": 1,
+   "kick": 0.12
+  },
+  "ice_axe": {
+   "file": "u_w_ice_axe",
+   "pos": [
+    0.3,
+    -0.4,
+    -0.55
+   ],
+   "rot": [
+    -0.25,
+    3.59159,
+    0.25
+   ],
+   "scale": 1,
+   "kick": 0
+  }
+ }
 }

@@ -11,7 +11,7 @@
    1.5,
    1.5
   ],
-  "asset": "q_PineTree_1",
+  "asset": "u_tree_spruce",
   "height": 5
  },
  {
@@ -26,7 +26,7 @@
    1.5,
    1.5
   ],
-  "asset": "q_PineTree_Snow_1",
+  "asset": "u_tree_spruce_snow",
   "height": 5
  },
  {
@@ -41,7 +41,7 @@
    2,
    2
   ],
-  "asset": "q_CommonTree_1",
+  "asset": "u_tree_broadleaf",
   "height": 5
  },
  {
@@ -56,7 +56,7 @@
    1,
    1
   ],
-  "asset": "q_BirchTree_Snow_1",
+  "asset": "u_tree_birch_snow",
   "height": 5
  },
  {
@@ -71,7 +71,52 @@
    1,
    1
   ],
-  "asset": "q_BirchTree_1",
+  "asset": "u_tree_birch",
+  "height": 5
+ },
+ {
+  "id": "pine_snow_small",
+  "name": "矮積雪雲杉",
+  "cat": "nature",
+  "kind": "pine",
+  "cost": {
+   "coins": 6
+  },
+  "size": [
+   1.5,
+   1.5
+  ],
+  "asset": "u_tree_spruce_snow_small",
+  "height": 3.2
+ },
+ {
+  "id": "dead_tree_snow",
+  "name": "積雪枯樹",
+  "cat": "nature",
+  "kind": "birch",
+  "cost": {
+   "coins": 5
+  },
+  "size": [
+   1.5,
+   1.5
+  ],
+  "asset": "u_tree_dead_snow",
+  "height": 5
+ },
+ {
+  "id": "broadleaf_snow",
+  "name": "積雪闊葉樹",
+  "cat": "nature",
+  "kind": "broadleaf",
+  "cost": {
+   "coins": 10
+  },
+  "size": [
+   2,
+   2
+  ],
+  "asset": "u_tree_broadleaf_snow",
   "height": 5
  },
  {

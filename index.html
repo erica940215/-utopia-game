@@ -981,7 +981,7 @@ let fireCd=0, fireHeld=false;
 function fire(){
   if(state!=='play'||fireCd>0) return;
   if(weapon.melee||ammo<=0){ meleeAttack(); return; }
-  ammo--; fireCd=weapon.cooldown||0.2;
+  ammo--; fireCd=weapon.cooldown||0.2; if(typeof vmKick==='function') vmKick();
   const base=new THREE.Vector3(0,0,-1).applyEuler(camera.rotation), n=weapon.pellets||1, sp=weapon.spread||0, flame=!!weapon.auto;
   for(let k=0;k<n;k++){
     const dir=base.clone(); if(sp){ dir.x+=(Math.random()-0.5)*sp*2; dir.y+=(Math.random()-0.5)*sp*2; dir.z+=(Math.random()-0.5)*sp*2; dir.normalize(); }
@@ -1183,7 +1183,7 @@ function showDex(){
     ${loreHtml()}
     <details class="credits"><summary>製作群與素材授權</summary>
       <p>動物模型：0 A.D. © <a href="https://www.wildfiregames.com/" target="_blank" rel="noopener">Wildfire Games</a>，以 <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC-BY-SA 3.0</a> 授權（模型經過格式轉換）。</p>
-      <p>動物、魚、樹木與岩石：<a href="https://quaternius.com" target="_blank" rel="noopener">Quaternius</a>（CC0）。火車：<a href="https://kenney.nl" target="_blank" rel="noopener">Kenney</a>（CC0）。地形材質：<a href="https://ambientcg.com" target="_blank" rel="noopener">ambientCG</a>（CC0）。</p>
+      <p>自製模型（部分動物、樹木、武器、火車）：烏托邦程序建模。動物、魚與岩石：<a href="https://quaternius.com" target="_blank" rel="noopener">Quaternius</a>（CC0）。舊版火車：<a href="https://kenney.nl" target="_blank" rel="noopener">Kenney</a>（CC0）。地形材質：<a href="https://ambientcg.com" target="_blank" rel="noopener">ambientCG</a>（CC0）。</p>
       <p>物種資料：臺北市立動物園開放資料。</p>
     </details>
     <div class="btns"><button class="btn ghost" id="backZoo" type="button">回到園區</button><button class="btn" id="goExp" type="button">出發遠征</button></div>
@@ -2385,20 +2385,21 @@ function staticAsset(file,opt){ const g=assetCache[file]; if(!g) return null; re
 let terrainTex=null;
 function preloadCore(){
   const A=DATA.assets; if(!A||!THREE.GLTFLoader) return Promise.resolve();
-  const files=[A.train.loco,...A.train.cars,'kenney-train/train-carriage-wood',...A.nature.snowTrees,...A.nature.snowRocks];
+  const carFiles=A.train.carModels?Object.values(A.train.carModels):['kenney-train/train-carriage-wood'];
+  const files=[...new Set([A.train.loco,...A.train.cars,...carFiles,...A.nature.snowTrees,...A.nature.snowRocks])];
   const timeout=new Promise(r=>setTimeout(r,9000));
   const tex=new Promise(res=>{ try{ const L=new THREE.TextureLoader(); let n=0; terrainTex=A.terrain.map(u=>L.load(u,()=>{ if(++n===A.terrain.length) res(); },undefined,()=>{ if(++n===A.terrain.length) res(); }));
       terrainTex.forEach(t=>{ t.wrapS=t.wrapT=THREE.RepeatWrapping; }); }catch(e){ res(); } });
   return Promise.race([Promise.all([...files.map(f=>loadAsset(f).catch(()=>null)),tex]),timeout]);
 }
-/* 把遠征火車換成 Kenney 火車模型（保留燈光與碰撞） */
+/* 把遠征火車換成外部火車模型（保留燈光與碰撞）；lift 把車輪抬到軌道面 */
 function upgradeTrain(){
   const A=DATA.assets; if(!A||!trainGroup) return;
   const loco=assetCache[A.train.loco], cars=A.train.cars.map(f=>assetCache[f]).filter(Boolean);
   if(!loco||cars.length<2) return;
   for(const c of [...trainGroup.children]) c.visible=false;
   const s=A.train.scale;
-  const place=(g,z)=>{ const o=instAsset(g,{scale:s}).obj; o.position.z+=z; trainGroup.add(o); return o; };
+  const place=(g,z)=>{ const o=instAsset(g,{scale:s}).obj; o.position.z+=z; o.position.y+=A.train.lift||0; trainGroup.add(o); return o; };
   place(loco,29.5); place(cars[0],17.5).userData.baseCar=true; place(cars[1],5).userData.baseCar=true;
 }
 
@@ -2979,9 +2980,10 @@ function rebuildTrainCars(){
   if(kenney){
     for(const ch of trainGroup.children) if(ch.userData.baseCar) ch.visible=false;
     save.train.cars.forEach((c,i)=>{
-      const g=assetCache[files[carDef(c.type).model]]||assetCache[A.train.cars[0]]; if(!g) return;
-      const o=instAsset(g,{scale:A.train.scale}).obj; o.position.z+=17.5-12.5*i; trainGroup.add(o); trainCarObjs.push(o);
-      if(c.mods.includes('auto_turret')||c.type==='turret'){ const t=makeTurretMesh(); t.position.set(0,4.6,17.5-12.5*i); trainGroup.add(t); trainCarObjs.push(t); }
+      const cm=A.train.carModels, g=(cm&&assetCache[cm[c.type]])||assetCache[files[carDef(c.type).model]]||assetCache[A.train.cars[0]]; if(!g) return;
+      const o=instAsset(g,{scale:A.train.scale}).obj; o.position.z+=17.5-12.5*i; o.position.y+=A.train.lift||0; trainGroup.add(o); trainCarObjs.push(o);
+      const ty=A.train.turretY?(A.train.turretY[c.type]??A.train.turretY.default):4.6;
+      if(c.mods.includes('auto_turret')||c.type==='turret'){ const t=makeTurretMesh(); t.position.set(0,ty,17.5-12.5*i); trainGroup.add(t); trainCarObjs.push(t); }
     });
   }
   TRAIN_Z0=n?17.5-12.5*(n-1)-11:23.5;
@@ -3185,7 +3187,7 @@ function wireWeaponMods(){
 /* 近戰：冰斧，或沒子彈時用槍托敲 */
 function meleeAttack(){
   const melee=!!weapon.melee, dmg=melee?weapon.damage:0.5, reach=melee?weapon.reach:2.2;
-  fireCd=melee?weapon.cooldown:0.7;
+  fireCd=melee?weapon.cooldown:0.7; if(typeof vmSwing==='function') vmSwing();
   const fx=-Math.sin(player.yaw), fz=-Math.cos(player.yaw); let n=0;
   for(let j=wraiths.length-1;j>=0;j--){ const w=wraiths[j], dx=w.g.position.x-player.pos.x, dz=w.g.position.z-player.pos.z, d=Math.hypot(dx,dz);
     if(d<reach&&(dx*fx+dz*fz)/Math.max(d,0.01)>0.35){ if(netAuth){ w.g.position.x+=dx/d*1.2; w.g.position.z+=dz/d*1.2; } n++; damageEnemy(w,dmg); } }
@@ -4878,6 +4880,42 @@ function showStoryCard(ch){
 }
 
 /* =========================================================
+   第一人稱手持武器（設定在 data/assets.json 的 weapons）
+   不掛在相機底下（園區逛園也用同一台相機），每格依相機位置擺放
+   ========================================================= */
+const VM={obj:null,inner:null,id:null,conf:null,kick:0,swing:0,bob:0,last:null,yaw:0,pitch:0,sx:0,sy:0};
+function vmEnsure(){
+  const id=(typeof weapon!=='undefined'&&weapon)?weapon.id:null; if(VM.id===id) return;
+  if(VM.obj){ scene.remove(VM.obj); VM.obj=null; } VM.id=id;
+  const A=DATA.assets, c=A&&A.weapons&&A.weapons[id]; VM.conf=c; if(!c) return;
+  loadAsset(c.file).then(g=>{ if(VM.id!==id) return;
+    const outer=new THREE.Group(), inner=g.scene.clone(true);
+    inner.traverse(m=>{ if(m.isMesh){ m.frustumCulled=false; m.renderOrder=10; } });
+    inner.rotation.set(...(c.rot||[0,Math.PI,0])); inner.scale.setScalar(c.scale||1);
+    outer.add(inner); outer.visible=false; VM.obj=outer; VM.inner=inner; scene.add(outer);
+  }).catch(()=>{});
+}
+function vmKick(){ VM.kick=Math.min(1.6,VM.kick+(VM.conf?VM.conf.kick??1:1)); }
+function vmSwing(){ VM.swing=1; }
+const _vmP=new THREE.Vector3(), _vmQ=new THREE.Quaternion(), _vmE=new THREE.Euler(0,0,0,'YXZ');
+function viewmodelTick(dt){
+  vmEnsure(); const o=VM.obj; if(!o) return;
+  const show=state==='play'; o.visible=show; if(!show){ VM.last=null; return; }
+  const c=VM.conf, cp=camera.position;
+  const spd=VM.last?Math.hypot(cp.x-VM.last.x,cp.z-VM.last.z)/Math.max(dt,1e-3):0; VM.last=(VM.last||new THREE.Vector3()).copy(cp);
+  const mv=Math.min(1,spd/7); VM.bob+=dt*(2+mv*9);
+  const dyaw=camera.rotation.y-VM.yaw, dpit=camera.rotation.x-VM.pitch; VM.yaw=camera.rotation.y; VM.pitch=camera.rotation.x;
+  const k=Math.min(1,dt*10); VM.sx+=((Math.max(-0.06,Math.min(0.06,-dyaw*1.2)))-VM.sx)*k; VM.sy+=((Math.max(-0.05,Math.min(0.05,dpit*1.0)))-VM.sy)*k;
+  VM.kick=Math.max(0,VM.kick-dt*7); VM.swing=Math.max(0,VM.swing-dt*3.2);
+  const sw=VM.swing>0?Math.sin((1-VM.swing)*Math.PI):0;
+  const bx=Math.sin(VM.bob)*0.012*mv, by=-Math.abs(Math.cos(VM.bob))*0.014*mv+Math.sin(VM.bob*0.5)*0.002;
+  _vmP.set(c.pos[0]+bx+VM.sx-sw*0.12, c.pos[1]+by+VM.sy+sw*0.04, c.pos[2]+VM.kick*0.035);
+  camera.updateMatrixWorld(); o.position.copy(camera.localToWorld(_vmP));
+  _vmE.set(VM.kick*0.09-sw*1.1, VM.sx*1.5+sw*0.5, -sw*0.4, 'YXZ'); _vmQ.setFromEuler(_vmE);
+  o.quaternion.copy(camera.quaternion).multiply(_vmQ);
+}
+
+/* =========================================================
    觸控操作設定：搖桿與按鈕可以調整大小、拖曳位置
    設定只存在這台裝置（localStorage）
    ========================================================= */
@@ -5027,7 +5065,7 @@ function update(dt){
   if(player.hp<=0) collapse();
   if(state==='play') hud(inHeat);
 }
-function loop(){ requestAnimationFrame(loop); const dt=Math.min(clock.getDelta(),0.05); update(dt); updateMixersLod(dt); perfTick(dt); if(zooActive) renderer.render(zooScene,state==='zoowalk'?camera:zooCam); else renderer.render(scene,camera); }
+function loop(){ requestAnimationFrame(loop); const dt=Math.min(clock.getDelta(),0.05); update(dt); if(typeof viewmodelTick==='function') viewmodelTick(dt); updateMixersLod(dt); perfTick(dt); if(zooActive) renderer.render(zooScene,state==='zoowalk'?camera:zooCam); else renderer.render(scene,camera); }
 
 /* =========================================================
    9. 啟動

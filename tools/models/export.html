@@ -1,0 +1,21 @@
+<!doctype html><meta charset=utf8><body>
+<script src="node_modules/three/build/three.min.js"></script>
+<script src="node_modules/three/examples/js/utils/BufferGeometryUtils.js"></script>
+<script src="node_modules/three/examples/js/exporters/GLTFExporter.js"></script>
+<script src="lib.js"></script>
+<script src="animals.js"></script>
+<script src="world.js"></script>
+<script>
+const b64=buf=>{ let s=''; const u=new Uint8Array(buf); for(let i=0;i<u.length;i+=0x8000) s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000)); return btoa(s); };
+/* 所有模型：檔名 → 建構函式 */
+window.allModels=()=>{ const m={}; for(const [id,a] of Object.entries(UTOPIA_ANIMALS)) m['u_'+id]=a.build; for(const [f,d] of Object.entries(UTOPIA_WORLD)) m[f]=d.build; return m; };
+window.exportAll=async(filter)=>{
+  const out={}, M=allModels();
+  for(const [file,build] of Object.entries(M)){
+    if(filter&&filter.length&&!filter.some(f=>file.startsWith(f))) continue;
+    const R=build(); let v=0; R.root.traverse(o=>{ if(o.isMesh) v+=o.geometry.attributes.position.count; });
+    out[file]={verts:v,data:await new Promise(res=>new THREE.GLTFExporter().parse(R.root,g=>res(b64(g)),{binary:true,animations:R.clips||[],trs:false,onlyVisible:true}))};
+  }
+  return out;
+};
+</script>

@@ -78,7 +78,7 @@ function wireWeaponMods(){
 /* 近戰：冰斧，或沒子彈時用槍托敲 */
 function meleeAttack(){
   const melee=!!weapon.melee, dmg=melee?weapon.damage:0.5, reach=melee?weapon.reach:2.2;
-  fireCd=melee?weapon.cooldown:0.7;
+  fireCd=melee?weapon.cooldown:0.7; if(typeof vmSwing==='function') vmSwing();
   const fx=-Math.sin(player.yaw), fz=-Math.cos(player.yaw); let n=0;
   for(let j=wraiths.length-1;j>=0;j--){ const w=wraiths[j], dx=w.g.position.x-player.pos.x, dz=w.g.position.z-player.pos.z, d=Math.hypot(dx,dz);
     if(d<reach&&(dx*fx+dz*fz)/Math.max(d,0.01)>0.35){ if(netAuth){ w.g.position.x+=dx/d*1.2; w.g.position.z+=dz/d*1.2; } n++; damageEnemy(w,dmg); } }
