@@ -246,6 +246,11 @@ function updateZooHud(){
   $('zPool').textContent=avail?`待安置 ${avail}`:'';
 }
 function renderZooTools(){
+  const _row=$('zTools').querySelector('.ztoolrow'), _tabs=$('zTools').querySelector('.ztabs'), _sl=_row?_row.scrollLeft:0, _tl=_tabs?_tabs.scrollLeft:0, _tab=zTab;
+  renderZooToolsInner();
+  const r2=$('zTools').querySelector('.ztoolrow'), t2=$('zTools').querySelector('.ztabs'); if(r2&&_tab===zTab) r2.scrollLeft=_sl; if(t2) t2.scrollLeft=_tl;
+}
+function renderZooToolsInner(){
   const tools=zTab==='facility'?[{id:'select',name:'選取',sub:'查看・放動物'},{id:'demolish',name:'拆除',sub:`退還 ${Math.round(ZC().demolishRefund*100)}%`},{id:'draw_hab',name:'畫棲地',sub:'自由形狀・選圍欄'}]
     .concat(DATA.buildings.filter(b=>b.buildable!==false).map(b=>({id:b.id,name:b.name,sub:buildingUnlocked(b)?costText(b.cost):`需要研究：${DATA.researchById[b.requires].name}`,cost:b.cost,locked:!buildingUnlocked(b)})))
     :[{id:'select',name:'選取',sub:'調整物件'},{id:'demolish',name:'拆除',sub:'物件與設施'},...creativeTools()];

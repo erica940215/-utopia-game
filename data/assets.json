@@ -1,5 +1,5 @@
 {
- "_comment": "外部 CC0 模型與材質。檔名對應 models/、textures/ 底下的檔案（不含副檔名）。來源：Quaternius（CC0）、Kenney（CC0）、ambientCG（CC0）",
+ "_comment": "外部 CC0 模型與材質。檔名對應 models/、textures/ 底下的檔案（不含副檔名）。來源：Quaternius（CC0）、Kenney（CC0）、ambientCG（CC0）；u_ 開頭為烏托邦自製模型（程序建模，原始碼在 tools/animals/）",
  "animals": {
   "fox": {
    "file": "q_Fox",
@@ -142,6 +142,51 @@
     "swim": "Swim",
     "idle": "Swim",
     "walk": "Swim"
+   }
+  },
+  "u_penguin": {
+   "file": "u_penguin",
+   "anim": {
+    "walk": "Walk",
+    "idle": "Idle",
+    "run": "Gallop",
+    "eat": "Eating"
+   }
+  },
+  "u_giant_panda": {
+   "file": "u_giant_panda",
+   "anim": {
+    "walk": "Walk",
+    "idle": "Idle",
+    "run": "Gallop",
+    "eat": "Eating"
+   }
+  },
+  "u_koala": {
+   "file": "u_koala",
+   "anim": {
+    "walk": "Walk",
+    "idle": "Idle",
+    "run": "Gallop",
+    "eat": "Eating"
+   }
+  },
+  "u_red_panda": {
+   "file": "u_red_panda",
+   "anim": {
+    "walk": "Walk",
+    "idle": "Idle",
+    "run": "Gallop",
+    "eat": "Eating"
+   }
+  },
+  "u_formosan_pangolin": {
+   "file": "u_formosan_pangolin",
+   "anim": {
+    "walk": "Walk",
+    "idle": "Idle",
+    "run": "Gallop",
+    "eat": "Eating"
    }
   }
  },
@@ -406,6 +451,26 @@
    "zad": "walrus",
    "height": 0.6,
    "tint": "#7a7470"
+  },
+  "penguin": {
+   "asset": "u_penguin",
+   "height": 0.95
+  },
+  "giant_panda": {
+   "asset": "u_giant_panda",
+   "height": 0.8
+  },
+  "koala": {
+   "asset": "u_koala",
+   "height": 0.5
+  },
+  "red_panda": {
+   "asset": "u_red_panda",
+   "height": 0.42
+  },
+  "formosan_pangolin": {
+   "asset": "u_formosan_pangolin",
+   "height": 0.3
   }
  },
  "nature": {

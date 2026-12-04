@@ -252,7 +252,9 @@ body{background:var(--night);color:var(--frost);font-family:var(--font-ui);overf
 .zopt{display:flex;align-items:center;gap:5px;font-size:12px;color:var(--frost);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:4px 8px;white-space:nowrap}
 .zopt input[type=range]{width:90px;accent-color:var(--ember)}
 .zopt input[type=checkbox]{accent-color:var(--ember)}
-.ztoolrow{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+.ztoolrow{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;touch-action:pan-x;overscroll-behavior-x:contain}
+.ztabs,.dextabs{touch-action:pan-x}
+.zpanel{touch-action:pan-y}
 .ztool .sw{display:block;width:100%;height:5px;border-radius:2px;margin-bottom:3px}
 .zopts .zmini{background:var(--panel)}
 
@@ -962,7 +964,7 @@ const stick=$('stick'), knob=$('knob'), lookTouch={id:null,x:0,y:0};
 stick.addEventListener('touchstart',e=>{ e.preventDefault(); if(state==='ctrledit') return; const t=e.changedTouches[0]; joy.id=t.identifier; moveJoy(t); },{passive:false});
 function moveJoy(t){ const r=stick.getBoundingClientRect(); let dx=t.clientX-(r.left+r.width/2), dy=t.clientY-(r.top+r.height/2); const d=Math.hypot(dx,dy), m=50; if(d>m){dx=dx/d*m;dy=dy/d*m;} joy.x=dx/m; joy.y=dy/m; knob.style.transform=`translate(${dx}px,${dy}px)`; }
 canvas.addEventListener('touchstart',e=>{ for(const t of e.changedTouches) if(lookTouch.id===null){ lookTouch.id=t.identifier; lookTouch.x=t.clientX; lookTouch.y=t.clientY; } },{passive:true});
-addEventListener('touchmove',e=>{ for(const t of e.changedTouches){ if(t.identifier===joy.id) moveJoy(t); else if(t.identifier===lookTouch.id){ look(t.clientX-lookTouch.x,t.clientY-lookTouch.y,0.006); lookTouch.x=t.clientX; lookTouch.y=t.clientY; } } if(state==='play'||state==='zoowalk'||state==='zoo') e.preventDefault(); },{passive:false});
+addEventListener('touchmove',e=>{ for(const t of e.changedTouches){ if(t.identifier===joy.id) moveJoy(t); else if(t.identifier===lookTouch.id){ look(t.clientX-lookTouch.x,t.clientY-lookTouch.y,0.006); lookTouch.x=t.clientX; lookTouch.y=t.clientY; } } if((state==='play'||state==='zoowalk'||state==='zoo')&&!(e.target.closest&&e.target.closest('.ztoolrow,.ztabs,.zpanel,.dextabs'))) e.preventDefault(); },{passive:false});
 const endTouch=e=>{ for(const t of e.changedTouches){ if(t.identifier===joy.id){ joy.id=null; joy.x=joy.y=0; knob.style.transform=''; } if(t.identifier===lookTouch.id) lookTouch.id=null; } };
 addEventListener('touchend',endTouch); addEventListener('touchcancel',endTouch);
 const btnAct=$('btnAct'), btnFire=$('btnFire'), btnRun=$('btnRun');
@@ -1463,6 +1465,11 @@ function updateZooHud(){
   $('zPool').textContent=avail?`待安置 ${avail}`:'';
 }
 function renderZooTools(){
+  const _row=$('zTools').querySelector('.ztoolrow'), _tabs=$('zTools').querySelector('.ztabs'), _sl=_row?_row.scrollLeft:0, _tl=_tabs?_tabs.scrollLeft:0, _tab=zTab;
+  renderZooToolsInner();
+  const r2=$('zTools').querySelector('.ztoolrow'), t2=$('zTools').querySelector('.ztabs'); if(r2&&_tab===zTab) r2.scrollLeft=_sl; if(t2) t2.scrollLeft=_tl;
+}
+function renderZooToolsInner(){
   const tools=zTab==='facility'?[{id:'select',name:'選取',sub:'查看・放動物'},{id:'demolish',name:'拆除',sub:`退還 ${Math.round(ZC().demolishRefund*100)}%`},{id:'draw_hab',name:'畫棲地',sub:'自由形狀・選圍欄'}]
     .concat(DATA.buildings.filter(b=>b.buildable!==false).map(b=>({id:b.id,name:b.name,sub:buildingUnlocked(b)?costText(b.cost):`需要研究：${DATA.researchById[b.requires].name}`,cost:b.cost,locked:!buildingUnlocked(b)})))
     :[{id:'select',name:'選取',sub:'調整物件'},{id:'demolish',name:'拆除',sub:'物件與設施'},...creativeTools()];
@@ -4840,6 +4847,34 @@ function showStoryCard(ch){
   screenEl.innerHTML=`<div class="card"><h1><small>CHAPTER ${STORY().chapters.indexOf(ch)+1}</small>${esc(ch.name)}</h1>${ch.intro.map(p=>`<p>${esc(p)}</p>`).join('')}
     <div class="btns"><button class="btn" id="stGo" type="button">開始</button></div></div>`;
   $('stGo').onclick=()=>{ screenEl.hidden=true; state='zoo'; $('zooUI').hidden=false; storyHud(); };
+}
+
+/* 工具列、分類標籤：自己處理手指左右拖曳與滑鼠滾輪（遊戲全域攔截觸控，原生捲動在手機上會失效） */
+{
+  const SEL='.ztoolrow,.ztabs,.dextabs';
+  let t=null, v=0, raf=0;
+  const glide=()=>{ if(!t||t.active) return; v*=0.94; if(Math.abs(v)<0.3) return; t.el.scrollLeft-=v; raf=requestAnimationFrame(glide); };
+  document.addEventListener('touchstart',e=>{
+    const el=e.target.closest&&e.target.closest(SEL); if(!el||e.touches.length>1) return;
+    cancelAnimationFrame(raf); const p=e.touches[0];
+    t={el,id:p.identifier,x:p.clientX,y:p.clientY,lx:p.clientX,lt:performance.now(),moved:0,active:true,dir:null}; v=0;
+  },{capture:true,passive:true});
+  document.addEventListener('touchmove',e=>{
+    if(!t||!t.active) return;
+    let p=null; for(const q of e.touches) if(q.identifier===t.id) p=q; if(!p) return;
+    const dx=p.clientX-t.x, dy=p.clientY-t.y;
+    if(!t.dir){ if(Math.abs(dx)<4&&Math.abs(dy)<4) return; t.dir=Math.abs(dx)>=Math.abs(dy)?'x':'y'; }
+    if(t.dir!=='x') return;
+    const now=performance.now(), step=p.clientX-t.lx;
+    t.el.scrollLeft-=step; t.moved+=Math.abs(step); v=step*16/Math.max(8,now-t.lt); t.lx=p.clientX; t.lt=now;
+    e.preventDefault(); e.stopPropagation();
+  },{capture:true,passive:false});
+  const end=()=>{ if(!t) return; t.active=false; const el=t.el;
+    if(t.moved>8){ const k=ev=>{ ev.stopPropagation(); ev.preventDefault(); }; el.addEventListener('click',k,true); setTimeout(()=>el.removeEventListener('click',k,true),350); }
+    raf=requestAnimationFrame(glide); };
+  document.addEventListener('touchend',end,{capture:true,passive:true});
+  document.addEventListener('touchcancel',end,{capture:true,passive:true});
+  document.addEventListener('wheel',e=>{ const r=e.target.closest&&e.target.closest(SEL); if(!r) return; if(Math.abs(e.deltaY)>Math.abs(e.deltaX)){ r.scrollLeft+=e.deltaY; e.preventDefault(); e.stopPropagation(); } },{passive:false,capture:true});
 }
 
 /* =========================================================

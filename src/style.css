@@ -240,7 +240,9 @@ body{background:var(--night);color:var(--frost);font-family:var(--font-ui);overf
 .zopt{display:flex;align-items:center;gap:5px;font-size:12px;color:var(--frost);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:4px 8px;white-space:nowrap}
 .zopt input[type=range]{width:90px;accent-color:var(--ember)}
 .zopt input[type=checkbox]{accent-color:var(--ember)}
-.ztoolrow{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+.ztoolrow{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;touch-action:pan-x;overscroll-behavior-x:contain}
+.ztabs,.dextabs{touch-action:pan-x}
+.zpanel{touch-action:pan-y}
 .ztool .sw{display:block;width:100%;height:5px;border-radius:2px;margin-bottom:3px}
 .zopts .zmini{background:var(--panel)}
 

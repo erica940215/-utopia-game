@@ -136,3 +136,31 @@ function showStoryCard(ch){
     <div class="btns"><button class="btn" id="stGo" type="button">開始</button></div></div>`;
   $('stGo').onclick=()=>{ screenEl.hidden=true; state='zoo'; $('zooUI').hidden=false; storyHud(); };
 }
+
+/* 工具列、分類標籤：自己處理手指左右拖曳與滑鼠滾輪（遊戲全域攔截觸控，原生捲動在手機上會失效） */
+{
+  const SEL='.ztoolrow,.ztabs,.dextabs';
+  let t=null, v=0, raf=0;
+  const glide=()=>{ if(!t||t.active) return; v*=0.94; if(Math.abs(v)<0.3) return; t.el.scrollLeft-=v; raf=requestAnimationFrame(glide); };
+  document.addEventListener('touchstart',e=>{
+    const el=e.target.closest&&e.target.closest(SEL); if(!el||e.touches.length>1) return;
+    cancelAnimationFrame(raf); const p=e.touches[0];
+    t={el,id:p.identifier,x:p.clientX,y:p.clientY,lx:p.clientX,lt:performance.now(),moved:0,active:true,dir:null}; v=0;
+  },{capture:true,passive:true});
+  document.addEventListener('touchmove',e=>{
+    if(!t||!t.active) return;
+    let p=null; for(const q of e.touches) if(q.identifier===t.id) p=q; if(!p) return;
+    const dx=p.clientX-t.x, dy=p.clientY-t.y;
+    if(!t.dir){ if(Math.abs(dx)<4&&Math.abs(dy)<4) return; t.dir=Math.abs(dx)>=Math.abs(dy)?'x':'y'; }
+    if(t.dir!=='x') return;
+    const now=performance.now(), step=p.clientX-t.lx;
+    t.el.scrollLeft-=step; t.moved+=Math.abs(step); v=step*16/Math.max(8,now-t.lt); t.lx=p.clientX; t.lt=now;
+    e.preventDefault(); e.stopPropagation();
+  },{capture:true,passive:false});
+  const end=()=>{ if(!t) return; t.active=false; const el=t.el;
+    if(t.moved>8){ const k=ev=>{ ev.stopPropagation(); ev.preventDefault(); }; el.addEventListener('click',k,true); setTimeout(()=>el.removeEventListener('click',k,true),350); }
+    raf=requestAnimationFrame(glide); };
+  document.addEventListener('touchend',end,{capture:true,passive:true});
+  document.addEventListener('touchcancel',end,{capture:true,passive:true});
+  document.addEventListener('wheel',e=>{ const r=e.target.closest&&e.target.closest(SEL); if(!r) return; if(Math.abs(e.deltaY)>Math.abs(e.deltaX)){ r.scrollLeft+=e.deltaY; e.preventDefault(); e.stopPropagation(); } },{passive:false,capture:true});
+}
