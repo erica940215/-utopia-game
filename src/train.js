@@ -29,9 +29,10 @@ function rebuildTrainCars(){
   if(kenney){
     for(const ch of trainGroup.children) if(ch.userData.baseCar) ch.visible=false;
     save.train.cars.forEach((c,i)=>{
-      const g=assetCache[files[carDef(c.type).model]]||assetCache[A.train.cars[0]]; if(!g) return;
-      const o=instAsset(g,{scale:A.train.scale}).obj; o.position.z+=17.5-12.5*i; trainGroup.add(o); trainCarObjs.push(o);
-      if(c.mods.includes('auto_turret')||c.type==='turret'){ const t=makeTurretMesh(); t.position.set(0,4.6,17.5-12.5*i); trainGroup.add(t); trainCarObjs.push(t); }
+      const cm=A.train.carModels, g=(cm&&assetCache[cm[c.type]])||assetCache[files[carDef(c.type).model]]||assetCache[A.train.cars[0]]; if(!g) return;
+      const o=instAsset(g,{scale:A.train.scale}).obj; o.position.z+=17.5-12.5*i; o.position.y+=A.train.lift||0; trainGroup.add(o); trainCarObjs.push(o);
+      const ty=A.train.turretY?(A.train.turretY[c.type]??A.train.turretY.default):4.6;
+      if(c.mods.includes('auto_turret')||c.type==='turret'){ const t=makeTurretMesh(); t.position.set(0,ty,17.5-12.5*i); trainGroup.add(t); trainCarObjs.push(t); }
     });
   }
   TRAIN_Z0=n?17.5-12.5*(n-1)-11:23.5;

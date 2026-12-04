@@ -97,20 +97,21 @@ function staticAsset(file,opt){ const g=assetCache[file]; if(!g) return null; re
 let terrainTex=null;
 function preloadCore(){
   const A=DATA.assets; if(!A||!THREE.GLTFLoader) return Promise.resolve();
-  const files=[A.train.loco,...A.train.cars,'kenney-train/train-carriage-wood',...A.nature.snowTrees,...A.nature.snowRocks];
+  const carFiles=A.train.carModels?Object.values(A.train.carModels):['kenney-train/train-carriage-wood'];
+  const files=[...new Set([A.train.loco,...A.train.cars,...carFiles,...A.nature.snowTrees,...A.nature.snowRocks])];
   const timeout=new Promise(r=>setTimeout(r,9000));
   const tex=new Promise(res=>{ try{ const L=new THREE.TextureLoader(); let n=0; terrainTex=A.terrain.map(u=>L.load(u,()=>{ if(++n===A.terrain.length) res(); },undefined,()=>{ if(++n===A.terrain.length) res(); }));
       terrainTex.forEach(t=>{ t.wrapS=t.wrapT=THREE.RepeatWrapping; }); }catch(e){ res(); } });
   return Promise.race([Promise.all([...files.map(f=>loadAsset(f).catch(()=>null)),tex]),timeout]);
 }
-/* 把遠征火車換成 Kenney 火車模型（保留燈光與碰撞） */
+/* 把遠征火車換成外部火車模型（保留燈光與碰撞）；lift 把車輪抬到軌道面 */
 function upgradeTrain(){
   const A=DATA.assets; if(!A||!trainGroup) return;
   const loco=assetCache[A.train.loco], cars=A.train.cars.map(f=>assetCache[f]).filter(Boolean);
   if(!loco||cars.length<2) return;
   for(const c of [...trainGroup.children]) c.visible=false;
   const s=A.train.scale;
-  const place=(g,z)=>{ const o=instAsset(g,{scale:s}).obj; o.position.z+=z; trainGroup.add(o); return o; };
+  const place=(g,z)=>{ const o=instAsset(g,{scale:s}).obj; o.position.z+=z; o.position.y+=A.train.lift||0; trainGroup.add(o); return o; };
   place(loco,29.5); place(cars[0],17.5).userData.baseCar=true; place(cars[1],5).userData.baseCar=true;
 }
 

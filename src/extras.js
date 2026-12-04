@@ -164,3 +164,39 @@ function showStoryCard(ch){
   document.addEventListener('touchcancel',end,{capture:true,passive:true});
   document.addEventListener('wheel',e=>{ const r=e.target.closest&&e.target.closest(SEL); if(!r) return; if(Math.abs(e.deltaY)>Math.abs(e.deltaX)){ r.scrollLeft+=e.deltaY; e.preventDefault(); e.stopPropagation(); } },{passive:false,capture:true});
 }
+
+/* =========================================================
+   第一人稱手持武器（設定在 data/assets.json 的 weapons）
+   不掛在相機底下（園區逛園也用同一台相機），每格依相機位置擺放
+   ========================================================= */
+const VM={obj:null,inner:null,id:null,conf:null,kick:0,swing:0,bob:0,last:null,yaw:0,pitch:0,sx:0,sy:0};
+function vmEnsure(){
+  const id=(typeof weapon!=='undefined'&&weapon)?weapon.id:null; if(VM.id===id) return;
+  if(VM.obj){ scene.remove(VM.obj); VM.obj=null; } VM.id=id;
+  const A=DATA.assets, c=A&&A.weapons&&A.weapons[id]; VM.conf=c; if(!c) return;
+  loadAsset(c.file).then(g=>{ if(VM.id!==id) return;
+    const outer=new THREE.Group(), inner=g.scene.clone(true);
+    inner.traverse(m=>{ if(m.isMesh){ m.frustumCulled=false; m.renderOrder=10; } });
+    inner.rotation.set(...(c.rot||[0,Math.PI,0])); inner.scale.setScalar(c.scale||1);
+    outer.add(inner); outer.visible=false; VM.obj=outer; VM.inner=inner; scene.add(outer);
+  }).catch(()=>{});
+}
+function vmKick(){ VM.kick=Math.min(1.6,VM.kick+(VM.conf?VM.conf.kick??1:1)); }
+function vmSwing(){ VM.swing=1; }
+const _vmP=new THREE.Vector3(), _vmQ=new THREE.Quaternion(), _vmE=new THREE.Euler(0,0,0,'YXZ');
+function viewmodelTick(dt){
+  vmEnsure(); const o=VM.obj; if(!o) return;
+  const show=state==='play'; o.visible=show; if(!show){ VM.last=null; return; }
+  const c=VM.conf, cp=camera.position;
+  const spd=VM.last?Math.hypot(cp.x-VM.last.x,cp.z-VM.last.z)/Math.max(dt,1e-3):0; VM.last=(VM.last||new THREE.Vector3()).copy(cp);
+  const mv=Math.min(1,spd/7); VM.bob+=dt*(2+mv*9);
+  const dyaw=camera.rotation.y-VM.yaw, dpit=camera.rotation.x-VM.pitch; VM.yaw=camera.rotation.y; VM.pitch=camera.rotation.x;
+  const k=Math.min(1,dt*10); VM.sx+=((Math.max(-0.06,Math.min(0.06,-dyaw*1.2)))-VM.sx)*k; VM.sy+=((Math.max(-0.05,Math.min(0.05,dpit*1.0)))-VM.sy)*k;
+  VM.kick=Math.max(0,VM.kick-dt*7); VM.swing=Math.max(0,VM.swing-dt*3.2);
+  const sw=VM.swing>0?Math.sin((1-VM.swing)*Math.PI):0;
+  const bx=Math.sin(VM.bob)*0.012*mv, by=-Math.abs(Math.cos(VM.bob))*0.014*mv+Math.sin(VM.bob*0.5)*0.002;
+  _vmP.set(c.pos[0]+bx+VM.sx-sw*0.12, c.pos[1]+by+VM.sy+sw*0.04, c.pos[2]+VM.kick*0.035);
+  camera.updateMatrixWorld(); o.position.copy(camera.localToWorld(_vmP));
+  _vmE.set(VM.kick*0.09-sw*1.1, VM.sx*1.5+sw*0.5, -sw*0.4, 'YXZ'); _vmQ.setFromEuler(_vmE);
+  o.quaternion.copy(camera.quaternion).multiply(_vmQ);
+}
