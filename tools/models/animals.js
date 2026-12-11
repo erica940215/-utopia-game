@@ -349,12 +349,295 @@ function pangolin(){
   return R;
 }
 
+/* 兩點之間的圓柱 */
+function between(a,b,r0,r1,seg=8){
+  const A=new T.Vector3(...a), B=new T.Vector3(...b), d=B.clone().sub(A), L=d.length();
+  const g=new T.CylinderGeometry(r1,r0,L,seg,1); g.translate(0,L/2,0);
+  g.applyMatrix4(new T.Matrix4().makeRotationFromQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),d.normalize()))); g.translate(A.x,A.y,A.z); return g;
+}
+/* =========================================================
+   第二批：共用工具
+   ========================================================= */
+/* 細胞斑紋：回傳到最近斑點中心的距離（0～約1） */
+function cellD(x,y,z){
+  const ix=Math.floor(x),iy=Math.floor(y),iz=Math.floor(z); let d=9;
+  for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)for(let c=-1;c<=1;c++){
+    const cx=ix+a+hash(ix+a,iy+b,iz+c), cy=iy+b+hash(iy+b,iz+c,ix+a), cz=iz+c+hash(iz+c,ix+a,iy+b);
+    d=Math.min(d,Math.hypot(x-cx,y-cy,z-cz)); }
+  return d;
+}
+/* 尾巴：一串節點，每節往 -Z 長 len；rot 每節的彎曲；col(i,u) 顏色 */
+function tailChain(R,parent,pos,rot0,n,len,r0,r1,col,bend){
+  const ids=[];
+  for(let i=0;i<n;i++){
+    const id='tail'+(i+1), r=r0+(r1-r0)*(i/(Math.max(1,n-1)));
+    R.node(id,i?ids[i-1]:parent,i?[0,0,-len]:pos,i?[bend||0,0,0]:rot0);
+    R.add(id,SPH(14,10),{p:[0,0,-len*0.5],s:[r,r,len*0.62],c:u=>col(i,u),fur:0.2});
+    ids.push(id);
+  }
+  return ids;
+}
+
+/* =========================================================
+   6. 石虎 / 7. 雲豹（同一套貓科身體，k 為尺寸倍數）
+   ========================================================= */
+function felid(name,k,o){
+  const R=new Rig(name), L=o.legLen*k;
+  R.node('body',null,[0,L+0.02*k,0]);
+  R.node('legFL','body',[0.065*k,-0.035*k,0.17*k]); R.node('legFR','body',[-0.065*k,-0.035*k,0.17*k]);
+  R.node('legBL','body',[0.07*k,-0.025*k,-0.17*k]); R.node('legBR','body',[-0.07*k,-0.025*k,-0.17*k]);
+  R.node('neck','body',[0,0.06*k,0.25*k]);
+  R.add('body',SPH(28,20),{p:[0,0,0],s:[0.11*k,0.115*k,0.28*k],c:(u,w)=>o.coat(u,w,'body')});
+  R.add('body',SPH(18,14),{p:[0,0.02*k,0.17*k],s:[0.105*k,0.12*k,0.13*k],c:(u,w)=>o.coat(u,w,'body')});
+  for(const id of ['legFL','legFR']) leg(R,id,L+0.01*k,0.042*k,0.03*k,(u,w)=>o.coat(u,w,'leg'),o.paw,0.045*k);
+  for(const id of ['legBL','legBR']) leg(R,id,L+0.005*k,0.052*k,0.03*k,(u,w)=>o.coat(u,w,'leg'),o.paw,0.05*k);
+  // 頭
+  R.add('neck',SPH(16,12),{p:[0,-0.01*k,-0.01*k],s:[0.07*k,0.075*k,0.08*k],c:(u,w)=>o.coat(u,w,'body')});
+  R.add('neck',SPH(24,18),{p:[0,0.04*k,0.07*k],s:[0.085*k,0.078*k,0.08*k],c:(u,w)=>o.head(u,w)});
+  R.add('neck',SPH(16,12),{p:[0,0.012*k,0.13*k],s:[0.048*k,0.036*k,0.045*k],c:o.muzzle});
+  R.add('neck',SPH(10,8),{p:[0,0.03*k,0.172*k],s:[0.014*k,0.01*k,0.008*k],c:0xc98a86,mat:'gloss',fur:0});
+  eye(R,'neck',0.038*k,0.062*k,0.128*k,0.011*k);
+  for(const s of [-1,1]) R.add('neck',SPH(14,10),{p:[s*0.055*k,0.112*k,0.04*k],r:[-0.2,s*0.3,s*0.2],s:[0.032*k,0.038*k,0.011*k],c:o.ear});
+  const tails=tailChain(R,'body',[0,0.03*k,-0.27*k],[-0.45,0,0],o.tailN,o.tailLen*k,o.tailR[0]*k,o.tailR[1]*k,o.tail,o.tailBend||0.12);
+  R.finish();
+  quadClips(R,{stride:0.52,walkDur:o.walkDur||0.95,runDur:0.5,bob:0.008*k,roll:0.035,eatPitch:0.8,tails,tailSway:0.18});
+  return R;
+}
+function leopardCat(){
+  const BASE=0xb59a6c, CRM=0xebe2cf, DK=0x2a1f17;
+  const coat=(u,w,part)=>{
+    if(part==='body'&&u.y<-0.45) return mix(BASE,CRM,smooth(-0.45,-0.75,u.y));
+    const d=cellD(w.x*24,w.y*24,w.z*18);
+    if(d<0.3) return DK;
+    return mix(BASE,0xc8b38a,noise3(w.x*9,w.y*9,w.z*9)*0.5);
+  };
+  return felid('u_leopard_cat',1,{legLen:0.2,coat,paw:0x9a8566,
+    head:(u,w)=>{ const ax=Math.abs(u.x);
+      if(u.z>0.25&&u.y>0.05&&Math.abs(ax-0.17)<0.06) return 0xf1ece0;   // 額頭白紋
+      if(u.z>0.1&&u.y>0.0&&Math.abs(ax-0.32)<0.06) return DK;            // 黑紋
+      if(u.y<-0.35&&u.z>0.2) return CRM;
+      return BASE; },
+    muzzle:(u)=>u.y<0.2?0xf0e9dc:0xd6c4a2,
+    ear:(u)=>u.z<0&&Math.hypot(u.x,u.y-0.1)<0.38?0xf3f0ea:(u.z<0?0x1d1714:0xc8b28c),
+    tail:(i,u)=>{ const ring=Math.sin((u.z+1)*Math.PI*(i<2?1:1.5)+i*2.2)>0.55; return i===3&&u.z<-0.4?DK:(ring&&i>0?DK:BASE); },
+    tailN:4,tailLen:0.075,tailR:[0.032,0.024]});
+}
+function cloudedLeopard(){
+  const BASE=0xb9a47c, IN=0x8f7a56, DK=0x1c1712, CRM=0xe7dcc3;
+  const coat=(u,w,part)=>{
+    if(part==='body'&&u.y<-0.5) return mix(BASE,CRM,smooth(-0.5,-0.8,u.y));
+    const d=cellD(w.x*7.5,w.y*7.5,w.z*5.2);
+    if(part==='leg'){ return cellD(w.x*20,w.y*20,w.z*20)<0.3?DK:BASE; }
+    if(d<0.34) return mix(IN,BASE,0.25*noise3(w.x*20,w.y*20,w.z*20));
+    if(d<0.47) return DK;
+    return BASE;
+  };
+  return felid('u_clouded_leopard',1.75,{legLen:0.17,coat,paw:0x8f7d60,walkDur:1.1,
+    head:(u,w)=>{ if(u.y<-0.35&&u.z>0.2) return CRM; return cellD(w.x*40,w.y*40,w.z*40)<0.28?DK:BASE; },
+    muzzle:(u)=>u.y<0.2?0xeee4d0:0xcdb994,
+    ear:(u)=>u.z<0?0x1d1714:0xb59f78,
+    tail:(i,u)=>(Math.sin((u.z+1)*Math.PI+i*Math.PI)>0.35?DK:mix(BASE,IN,0.3)),
+    tailN:6,tailLen:0.1,tailR:[0.052,0.042],tailBend:0.1});
+}
+
+/* =========================================================
+   8. 臺灣獼猴
+   ========================================================= */
+function macaque(){
+  const R=new Rig('u_formosan_macaque'), F=0x76654f, FL=0x8f7f67, BL=0xa79881, FACE=0xd8968a, HND=0x5a4a40;
+  R.node('body',null,[0,0.235,0]);
+  R.node('legFL','body',[0.075,-0.02,0.17]); R.node('legFR','body',[-0.075,-0.02,0.17]);
+  R.node('legBL','body',[0.08,-0.03,-0.15]); R.node('legBR','body',[-0.08,-0.03,-0.15]);
+  R.node('neck','body',[0,0.08,0.23]);
+  const fur=(u,w)=>u.y<-0.4?mix(F,BL,smooth(-0.4,-0.75,u.y)):mix(F,0x6a5946,noise3(w.x*8,w.y*8,w.z*8)*0.6);
+  R.add('body',SPH(26,20),{p:[0,0,0],s:[0.105,0.105,0.22],c:fur,fur:0.22});
+  R.add('body',SPH(18,14),{p:[0,0.02,0.13],s:[0.105,0.115,0.11],c:fur,fur:0.22});
+  for(const id of ['legFL','legFR']) leg(R,id,0.25,0.038,0.026,FL,HND,0.05);
+  for(const id of ['legBL','legBR']) leg(R,id,0.215,0.05,0.028,FL,HND,0.065);
+  R.add('neck',SPH(22,18),{p:[0,0.04,0.05],s:[0.085,0.085,0.083],c:(u)=>u.y>0.55?0x6b5a46:F,fur:0.25});
+  R.add('neck',SPH(16,12),{p:[0,0.05,0.12],s:[0.06,0.062,0.03],c:FACE,mat:'gloss',fur:0.06,ao:0.1});
+  R.add('neck',SPH(14,10),{p:[0,0.012,0.135],s:[0.035,0.028,0.035],c:0xcf8a7e,fur:0.05});
+  R.add('neck',SPH(12,8),{p:[0,0.085,0.128],s:[0.058,0.016,0.02],c:0x5f4f3d});      // 眉骨
+  for(const s of [-1,1]) R.add('neck',SPH(10,8),{p:[s*0.085,0.05,0.05],s:[0.018,0.026,0.012],r:[0,s*0.5,0],c:0xc48478});
+  eye(R,'neck',0.024,0.065,0.145,0.009);
+  const tails=tailChain(R,'body',[0,0.04,-0.21],[-0.9,0,0],2,0.06,0.022,0.016,()=>F,0.3);
+  R.finish();
+  quadClips(R,{stride:0.48,walkDur:0.85,runDur:0.45,bob:0.012,roll:0.05,eatPitch:0.7,tails,tailSway:0.1,
+    extra:(a,k,down)=>k==='eat'?{legFL:{r:[-0.9*(down||0)-0.15*(down||0)*Math.sin(a*6),0,-0.1]}}:{}});
+  return R;
+}
+
+/* =========================================================
+   9. 大紅鶴（雙足、S 形頸）
+   ========================================================= */
+function flamingo(){
+  const R=new Rig('u_flamingo'), PK=0xf07f97, PKL=0xf6a8b6, CR=0xe9595f, BLK=0x151517, LEG=0xe0807a;
+  R.node('body',null,[0,0.98,0]);
+  for(const [id,s] of [['legL',1],['legR',-1]]){ R.node(id,'body',[s*0.06,-0.06,0.0]); R.node(id+'2',id,[0,-0.46,0]); }
+  R.node('neck1','body',[0,0.07,0.17],[0.55,0,0]);
+  R.node('neck2','neck1',[0,0.2,0],[-1.15,0,0]);
+  R.node('neck3','neck2',[0,0.2,0],[0.4,0,0]);
+  R.node('head','neck3',[0,0.18,0],[0.3,0,0]);
+  R.add('body',SPH(26,20),{p:[0,0,-0.02],s:[0.15,0.13,0.24],c:(u)=>u.y<-0.3?PKL:PK,fur:0.12});
+  for(const s of [-1,1]) R.add('body',SPH(20,14),{p:[s*0.1,0.03,-0.05],r:[0.12,0,0],s:[0.06,0.1,0.24],fur:0.1,
+    c:(u)=>u.z<-0.45?BLK:(u.y>0.2?mix(CR,PK,0.3):CR)});
+  R.add('body',CONE(0.06,0.16,8),{p:[0,0.03,-0.3],r:[-Math.PI/2+0.2,0,0],s:[1.3,1,0.5],c:(u)=>u.y<0?BLK:CR});
+  for(const id of ['legL','legR']){
+    R.add(id,CYL(0.016,0.013,0.47,8),{c:LEG,fur:0.05});
+    R.add(id+'2',SPH(8,6),{s:[0.019,0.022,0.019],c:0xc9655f});
+    R.add(id+'2',CYL(0.012,0.011,0.46,8),{c:LEG,fur:0.05});
+    R.add(id+'2',SPH(10,6),{p:[0,-0.465,0.04],s:[0.04,0.008,0.07],c:0xc9655f,fur:0.05});
+  }
+  for(const [id,r0,r1] of [['neck1',0.045,0.035],['neck2',0.035,0.03],['neck3',0.03,0.028]]){
+    R.add(id,between([0,0,0],[0,id==='neck3'?0.18:0.2,0],r0,r1,10),{c:PK,fur:0.12});
+    R.add(id,SPH(10,8),{s:[r0,r0,r0],c:PK});
+  }
+  R.add('head',SPH(18,14),{p:[0,0.02,0.02],s:[0.05,0.045,0.06],c:PKL,fur:0.1});
+  R.add('head',between([0,0.015,0.06],[0,0.01,0.14],0.028,0.022,10),{c:0xf1d8d0,fur:0.05});
+  R.add('head',between([0,0.01,0.14],[0,-0.045,0.2],0.022,0.008,10),{c:(u,w)=>w.z>0.15?BLK:0xf1d8d0,fur:0.03,mat:'gloss'});
+  eye(R,'head',0.04,0.03,0.04,0.008);
+  R.finish();
+  const step=(amp,dur,name)=>R.clip(name,dur,24,a=>{ const L=Math.sin(a), Rr=Math.sin(a+Math.PI);
+    return { body:{p:[0,0.012*Math.abs(Math.cos(a)),0],r:[0,0,0.03*Math.sin(a)]},
+      legL:{r:[amp*L,0,0]}, legL2:{r:[-Math.max(0,-Math.cos(a))*amp*1.6,0,0]},
+      legR:{r:[amp*Rr,0,0]}, legR2:{r:[-Math.max(0,Math.cos(a))*amp*1.6,0,0]},
+      neck1:{r:[0.08*Math.sin(2*a),0,0]}, neck2:{r:[-0.06*Math.sin(2*a),0,0]}, neck3:{r:[0,0,0]}, head:{r:[0.05*Math.sin(2*a),0,0]} }; });
+  step(0.45,1.2,'Walk'); step(0.65,0.62,'Gallop');
+  /* 待機：單腳站立 */
+  R.clip('Idle',5,50,a=>({
+    body:{p:[0.015,0.0,0],r:[0,0,-0.04]},
+    legL:{r:[0,0,0.02]}, legL2:{r:[0,0,0]},
+    legR:{r:[-0.9,0,0]}, legR2:{r:[2.6,0,0]},
+    neck1:{r:[0.04*Math.sin(a),0.25*Math.sin(a),0]}, neck2:{r:[-0.05*Math.sin(2*a),0,0]}, neck3:{r:[0,0,0]},
+    head:{r:[0.1*Math.sin(2*a),0.3*Math.sin(a+1),0]} }));
+  /* 吃東西：頭倒過來伸進水裡濾食 */
+  R.clip('Eating',3.5,42,a=>{ const d=smooth(0,0.3,Math.sin(a/2));
+    return { body:{p:[0,0,0],r:[0.25*d,0,0]}, legL:{r:[0,0,0]}, legL2:{r:[0,0,0]}, legR:{r:[0,0,0]}, legR2:{r:[0,0,0]},
+      neck1:{r:[1.3*d,0,0]}, neck2:{r:[0.9*d,0,0]}, neck3:{r:[0.4*d,0.15*d*Math.sin(a*5),0]}, head:{r:[1.1*d+0.12*d*Math.sin(a*9),0,0]} }; });
+  return R;
+}
+
+/* =========================================================
+   10. 馬來貘
+   ========================================================= */
+function tapir(){
+  const R=new Rig('u_malayan_tapir'), BK=0x1b1b1e, WH=0xe6e3dc;
+  R.node('body',null,[0,0.6,0]);
+  R.node('legFL','body',[0.17,-0.12,0.45]); R.node('legFR','body',[-0.17,-0.12,0.45]);
+  R.node('legBL','body',[0.18,-0.1,-0.45]); R.node('legBR','body',[-0.18,-0.1,-0.45]);
+  R.node('neck','body',[0,0.08,0.66]);
+  const coat=(u,w)=>{ const white=w.z<0.16-0.15*(w.y-0.04)&&w.y>-0.2-0.06*Math.max(0,-w.z-0.4); return white?mix(WH,0xd4d0c8,noise3(w.x*6,w.y*6,w.z*6)*0.5):BK; };
+  R.add('body',SPH(30,22),{p:[0,0.04,-0.02],s:[0.32,0.35,0.74],c:coat,fur:0.1});
+  R.add('body',SPH(20,16),{p:[0,0.02,0.45],s:[0.3,0.33,0.3],c:coat,fur:0.1});
+  for(const id of ['legFL','legFR','legBL','legBR']) leg(R,id,0.52,id.startsWith('legB')?0.11:0.09,0.07,BK,0x2a2a2c,0.08);
+  R.add('neck',SPH(20,16),{p:[0,-0.02,0.02],s:[0.2,0.24,0.2],c:BK});
+  R.add('neck',SPH(24,18),{p:[0,0.0,0.2],s:[0.15,0.18,0.24],c:BK,fur:0.08});
+  R.add('neck',between([0,-0.02,0.4],[0,-0.13,0.53],0.075,0.045,12),{c:0x232326,fur:0.05});
+  R.add('neck',SPH(10,8),{p:[0,-0.135,0.535],s:[0.05,0.03,0.04],c:0x141416,mat:'gloss',fur:0});
+  for(const s of [-1,1]) R.add('neck',SPH(14,10),{p:[s*0.11,0.17,0.06],r:[-0.3,s*0.3,s*0.25],s:[0.05,0.07,0.02],c:u=>Math.hypot(u.x,u.y)>0.78?WH:BK});
+  eye(R,'neck',0.11,0.06,0.3,0.014);
+  const tails=tailChain(R,'body',[0,0.12,-0.74],[-1.1,0,0],1,0.07,0.03,0.025,()=>BK,0);
+  R.finish();
+  quadClips(R,{stride:0.36,walkDur:1.35,runDur:0.75,bob:0.016,roll:0.04,eatPitch:0.85,tails,tailSway:0.15});
+  return R;
+}
+
+/* =========================================================
+   11. 狐獴（待機時站起來放哨）
+   ========================================================= */
+function meerkat(){
+  const R=new Rig('u_meerkat'), T=0xc5a87d, TD=0xa2865e, DK=0x2b2218, BL=0xdcc7a0;
+  R.node('body',null,[0,0.1,-0.11]);  // 支點在臀部，才能站起來
+  R.node('legBL','body',[0.04,-0.01,0.02]); R.node('legBR','body',[-0.04,-0.01,0.02]);
+  R.node('legFL','body',[0.035,-0.01,0.2]); R.node('legFR','body',[-0.035,-0.01,0.2]);
+  R.node('neck','body',[0,0.03,0.26]);
+  const coat=(u,w)=>{ if(u.y<-0.35) return mix(T,BL,smooth(-0.35,-0.7,u.y)); return (u.y>0.3&&Math.sin(w.z*130)>0.55)?TD:mix(T,TD,noise3(w.x*20,w.y*20,w.z*20)*0.5); };
+  R.add('body',SPH(22,16),{p:[0,0.005,0.12],s:[0.055,0.06,0.15],c:coat,fur:0.15});
+  for(const id of ['legBL','legBR']) leg(R,id,0.095,0.026,0.014,T,DK,0.025);
+  for(const id of ['legFL','legFR']) leg(R,id,0.095,0.02,0.013,T,DK,0.022);
+  R.add('neck',SPH(16,12),{p:[0,0.0,0.0],s:[0.035,0.038,0.04],c:T});
+  R.add('neck',SPH(20,14),{p:[0,0.025,0.035],s:[0.045,0.042,0.05],c:(u)=>u.y<-0.3?BL:T,fur:0.1});
+  R.add('neck',CONE(0.024,0.04,10),{p:[0,0.012,0.082],r:[Math.PI/2+0.15,0,0],c:(u)=>u.y<-0.2?0x3a2d22:mix(T,BL,0.3),fur:0.05});
+  for(const s of [-1,1]){
+    R.add('neck',SPH(12,8),{p:[s*0.022,0.035,0.068],r:[0,s*0.4,0],s:[0.016,0.012,0.01],c:DK,fur:0});
+    R.add('neck',SPH(10,8),{p:[s*0.038,0.05,0.025],r:[0,s*0.6,0],s:[0.011,0.013,0.006],c:DK,fur:0});
+  }
+  eye(R,'neck',0.023,0.037,0.074,0.006);
+  const tails=tailChain(R,'body',[0,0.0,-0.02],[-0.35,0,0],3,0.065,0.013,0.007,(i,u)=>i===2&&u.z<-0.3?DK:T,0.05);
+  R.finish();
+  quadClips(R,{stride:0.55,walkDur:0.5,runDur:0.3,bob:0.004,roll:0.03,eatPitch:0.6,tails,tailSway:0.1,
+    extra:(a,k)=>{ if(k!=='idle') return {};
+      const look=0.6*Math.sin(a)+0.2*Math.sin(a*3);
+      return { body:{r:[-1.25,0,0],p:[0,-0.012,0]}, legBL:{r:[1.25,0,0]}, legBR:{r:[1.25,0,0]},
+        legFL:{r:[0.9,0,-0.15]}, legFR:{r:[0.9,0,0.15]}, neck:{r:[1.2+0.05*Math.sin(2*a),look,0]},
+        tail1:{r:[1.45,0,0]}, tail2:{r:[0.02,0.1*Math.sin(a),0]}, tail3:{r:[0.02,0.1*Math.sin(a),0]} }; }});
+  return R;
+}
+
+/* =========================================================
+   12. 小爪水獺
+   ========================================================= */
+function otter(){
+  const R=new Rig('u_small_clawed_otter'), BR=0x5c4230, BRD=0x46301f, CR=0xd9c6a5;
+  R.node('body',null,[0,0.12,0]);
+  R.node('legFL','body',[0.05,-0.02,0.17]); R.node('legFR','body',[-0.05,-0.02,0.17]);
+  R.node('legBL','body',[0.055,-0.015,-0.15]); R.node('legBR','body',[-0.055,-0.015,-0.15]);
+  R.node('neck','body',[0,0.025,0.25]);
+  const coat=(u,w)=>(u.y<-0.25&&u.z>0.45)?CR:mix(BR,BRD,smooth(0.2,0.9,u.y)*0.7);
+  R.add('body',SPH(26,18),{p:[0,0.01,0],s:[0.07,0.068,0.26],c:coat,fur:0.12});
+  for(const id of ['legFL','legFR','legBL','legBR']) leg(R,id,0.105,0.026,0.02,BR,0x3b2a1e,0.03);
+  R.add('neck',SPH(18,14),{p:[0,0.0,0.0],s:[0.05,0.052,0.06],c:(u)=>u.y<-0.2?CR:BR});
+  R.add('neck',SPH(22,16),{p:[0,0.02,0.06],s:[0.055,0.045,0.06],c:(u)=>u.y<-0.05?CR:BR,fur:0.1});
+  R.add('neck',SPH(16,12),{p:[0,0.008,0.11],s:[0.04,0.028,0.032],c:CR,fur:0.08});
+  R.add('neck',SPH(10,8),{p:[0,0.022,0.139],s:[0.016,0.011,0.008],c:0x1b1412,mat:'gloss',fur:0});
+  for(const s of [-1,1]) R.add('neck',SPH(10,8),{p:[s*0.048,0.048,0.035],s:[0.012,0.012,0.006],r:[0,s*0.8,0],c:BRD});
+  eye(R,'neck',0.032,0.04,0.1,0.007);
+  const tails=tailChain(R,'body',[0,0.01,-0.24],[-0.1,0,0],3,0.085,0.042,0.018,()=>BR,0.06);
+  R.finish();
+  quadClips(R,{stride:0.6,walkDur:0.6,runDur:0.36,bob:0.006,roll:0.03,eatPitch:0.55,tails,tailSway:0.25,
+    extra:(a,k)=>k==='walk'||k==='run'?{body:{p:[0,0.006*Math.cos(2*a),0],r:[0.05*Math.sin(2*a),0,0]}}:{}});
+  return R;
+}
+
+/* =========================================================
+   13. 水豚
+   ========================================================= */
+function capybara(){
+  const R=new Rig('u_capybara'), BR=0x8b6b4a, BRD=0x6d5137;
+  R.node('body',null,[0,0.4,0]);
+  R.node('legFL','body',[0.15,-0.1,0.34]); R.node('legFR','body',[-0.15,-0.1,0.34]);
+  R.node('legBL','body',[0.16,-0.08,-0.33]); R.node('legBR','body',[-0.16,-0.08,-0.33]);
+  R.node('neck','body',[0,0.08,0.48]);
+  const coat=(u,w)=>mix(BR,BRD,smooth(0.3,0.95,u.y)*0.6+0.25*noise3(w.x*12,w.y*12,w.z*12));
+  R.add('body',SPH(28,20),{p:[0,0.03,-0.02],s:[0.25,0.27,0.5],c:coat,fur:0.25});
+  R.add('body',SPH(20,14),{p:[0,0.06,-0.32],s:[0.25,0.25,0.22],c:coat,fur:0.25});
+  for(const id of ['legFL','legFR']) leg(R,id,0.32,0.065,0.045,BR,0x3e2f22,0.06);
+  for(const id of ['legBL','legBR']) leg(R,id,0.34,0.09,0.05,BR,0x3e2f22,0.07);
+  R.add('neck',SPH(18,14),{p:[0,-0.01,0.0],s:[0.15,0.17,0.15],c:coat});
+  R.add('neck',SPH(24,18),{p:[0,0.02,0.14],s:[0.12,0.14,0.2],c:coat,fur:0.2});
+  R.add('neck',SPH(18,14),{p:[0,-0.005,0.29],s:[0.105,0.11,0.1],c:BR,fur:0.18});
+  R.add('neck',SPH(12,8),{p:[0,0.03,0.385],s:[0.06,0.03,0.02],c:0x2a1f18,fur:0.05});
+  for(const s of [-1,1]) R.add('neck',SPH(10,8),{p:[s*0.075,0.16,0.04],s:[0.025,0.022,0.014],r:[0,s*0.4,0],c:0x4a372a});
+  eye(R,'neck',0.1,0.1,0.18,0.012);
+  R.finish();
+  quadClips(R,{stride:0.32,walkDur:1.2,runDur:0.6,bob:0.012,roll:0.035,eatPitch:0.8});
+  return R;
+}
+
 const ANIMALS={
   penguin:{name:'國王企鵝',build:penguin,height:0.95},
   giant_panda:{name:'大貓熊',build:panda,height:0.8},
   koala:{name:'無尾熊',build:koala,height:0.5},
   red_panda:{name:'小貓熊',build:redPanda,height:0.42},
-  formosan_pangolin:{name:'臺灣穿山甲',build:pangolin,height:0.3}
+  formosan_pangolin:{name:'臺灣穿山甲',build:pangolin,height:0.3},
+  leopard_cat:{name:'石虎',build:leopardCat,height:0.32},
+  clouded_leopard:{name:'雲豹',build:cloudedLeopard,height:0.55},
+  formosan_macaque:{name:'臺灣獼猴',build:macaque,height:0.48},
+  flamingo:{name:'大紅鶴',build:flamingo,height:1.3},
+  malayan_tapir:{name:'馬來貘',build:tapir,height:1.0},
+  meerkat:{name:'狐獴',build:meerkat,height:0.17},
+  small_clawed_otter:{name:'小爪水獺',build:otter,height:0.25},
+  capybara:{name:'水豚',build:capybara,height:0.6}
 };
 (typeof window!=='undefined'?window:globalThis).UTOPIA_ANIMALS=ANIMALS;
 })();
