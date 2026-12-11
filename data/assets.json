@@ -188,6 +188,78 @@
     "run": "Gallop",
     "eat": "Eating"
    }
+  },
+  "u_leopard_cat": {
+   "file": "u_leopard_cat",
+   "anim": {
+    "walk": "Walk",
+    "idle": "Idle",
+    "run": "Gallop",
+    "eat": "Eating"
+   }
+  },
+  "u_clouded_leopard": {
+   "file": "u_clouded_leopard",
+   "anim": {
+    "walk": "Walk",
+    "idle": "Idle",
+    "run": "Gallop",
+    "eat": "Eating"
+   }
+  },
+  "u_formosan_macaque": {
+   "file": "u_formosan_macaque",
+   "anim": {
+    "walk": "Walk",
+    "idle": "Idle",
+    "run": "Gallop",
+    "eat": "Eating"
+   }
+  },
+  "u_flamingo": {
+   "file": "u_flamingo",
+   "anim": {
+    "walk": "Walk",
+    "idle": "Idle",
+    "run": "Gallop",
+    "eat": "Eating"
+   }
+  },
+  "u_malayan_tapir": {
+   "file": "u_malayan_tapir",
+   "anim": {
+    "walk": "Walk",
+    "idle": "Idle",
+    "run": "Gallop",
+    "eat": "Eating"
+   }
+  },
+  "u_meerkat": {
+   "file": "u_meerkat",
+   "anim": {
+    "walk": "Walk",
+    "idle": "Idle",
+    "run": "Gallop",
+    "eat": "Eating"
+   }
+  },
+  "u_small_clawed_otter": {
+   "file": "u_small_clawed_otter",
+   "anim": {
+    "walk": "Walk",
+    "idle": "Idle",
+    "run": "Gallop",
+    "eat": "Eating"
+   }
+  },
+  "u_capybara": {
+   "file": "u_capybara",
+   "anim": {
+    "walk": "Walk",
+    "idle": "Idle",
+    "run": "Gallop",
+    "eat": "Eating"
+   }
   }
  },
  "species": {
@@ -471,6 +543,48 @@
   "formosan_pangolin": {
    "asset": "u_formosan_pangolin",
    "height": 0.3
+  },
+  "leopard_cat": {
+   "asset": "u_leopard_cat",
+   "height": 0.32
+  },
+  "clouded_leopard": {
+   "asset": "u_clouded_leopard",
+   "height": 0.55
+  },
+  "formosan_macaque": {
+   "asset": "u_formosan_macaque",
+   "height": 0.48
+  },
+  "flamingo": {
+   "asset": "u_flamingo",
+   "height": 1.3
+  },
+  "malayan_tapir": {
+   "asset": "u_malayan_tapir",
+   "height": 1.0
+  },
+  "meerkat": {
+   "asset": "u_meerkat",
+   "height": 0.17
+  },
+  "small_clawed_otter": {
+   "asset": "u_small_clawed_otter",
+   "height": 0.25
+  },
+  "capybara": {
+   "asset": "u_capybara",
+   "height": 0.6
+  },
+  "chilean_flamingo": {
+   "asset": "u_flamingo",
+   "height": 1.1,
+   "tint": "#ffe0e6"
+  },
+  "eurasian_otter": {
+   "asset": "u_small_clawed_otter",
+   "height": 0.32,
+   "tint": "#d9cbbb"
   }
  },
  "nature": {

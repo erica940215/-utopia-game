@@ -2600,7 +2600,7 @@
  },
  {
   "id": "meerkat",
-  "name": "狐",
+  "name": "狐獴",
   "nameEn": "meerkat",
   "latin": "Suricata suricatta",
   "category": "mammal",
@@ -9028,7 +9028,7 @@
  },
  {
   "id": "emu",
-  "name": "鴯",
+  "name": "鴯鶓",
   "nameEn": "Emu",
   "latin": "Dromaius novaehollandiae",
   "category": "bird",
