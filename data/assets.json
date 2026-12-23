@@ -260,6 +260,15 @@
     "run": "Gallop",
     "eat": "Eating"
    }
+  },
+  "u_ring_tailed_lemur": {
+   "file": "u_ring_tailed_lemur",
+   "anim": {
+    "walk": "Walk",
+    "idle": "Idle",
+    "run": "Gallop",
+    "eat": "Eating"
+   }
   }
  },
  "species": {
@@ -585,6 +594,10 @@
    "asset": "u_small_clawed_otter",
    "height": 0.32,
    "tint": "#d9cbbb"
+  },
+  "ring_tailed_lemur": {
+   "asset": "u_ring_tailed_lemur",
+   "height": 0.8
   }
  },
  "nature": {

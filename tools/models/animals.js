@@ -624,6 +624,52 @@ function capybara(){
   return R;
 }
 
+/* =========================================================
+   14. 環尾狐猴（待機時坐著張手曬太陽）
+   ========================================================= */
+function ringTailedLemur(){
+  const R=new Rig('u_ring_tailed_lemur'), G=0x97908a, GB=0x857262, WH=0xeeebe4, BK=0x17161a, LEN=0.052, N=13;
+  R.node('body',null,[0,0.225,-0.12]);  // 支點在臀部，才能坐起來
+  R.node('legBL','body',[0.055,-0.02,0.01]); R.node('legBR','body',[-0.055,-0.02,0.01]);
+  R.node('legFL','body',[0.05,-0.025,0.22]); R.node('legFR','body',[-0.05,-0.025,0.22]);
+  R.node('neck','body',[0,0.045,0.275]);
+  const coat=(u,w)=>mix(mix(GB,G,smooth(-0.1,0.7,u.z)),WH,smooth(-0.3,-0.65,u.y));
+  R.add('body',SPH(26,18),{p:[0,0,0.11],s:[0.075,0.08,0.18],c:coat,fur:0.2});
+  R.add('body',SPH(18,14),{p:[0,-0.002,0.01],s:[0.078,0.082,0.09],c:(u,w)=>mix(GB,WH,smooth(-0.4,-0.75,u.y)),fur:0.2});
+  for(const id of ['legBL','legBR']) leg(R,id,0.205,0.042,0.02,G,0x2a282a,0.042);
+  for(const id of ['legFL','legFR']) leg(R,id,0.2,0.027,0.018,G,0x2a282a,0.034);
+  // 頭：白臉、黑眼圈、尖黑吻、橘色眼睛
+  R.add('neck',SPH(16,12),{p:[0,-0.01,-0.01],s:[0.045,0.05,0.06],c:u=>u.y<-0.1?WH:G});
+  R.add('neck',SPH(26,20),{p:[0,0.03,0.04],s:[0.056,0.052,0.056],c:u=>u.y>0.5&&u.z<0.75?0x5f5a58:(u.z>0.05||u.y<-0.2?WH:G),fur:0.12});
+  R.add('neck',between([0,0.018,0.075],[0,0.008,0.128],0.03,0.014,14),{c:(u,w)=>mix(WH,BK,smooth(0.09,0.105,w.z)),fur:0.06});
+  R.add('neck',SPH(12,8),{p:[0,0.009,0.128],s:[0.015,0.013,0.011],c:0x0f0e10,mat:'gloss',fur:0});
+  for(const s of [-1,1]){
+    R.add('neck',SPH(16,12),{p:[s*0.029,0.042,0.08],r:[-0.2,s*0.5,s*0.4],s:[0.018,0.021,0.013],c:BK,fur:0.04});
+    R.add('neck',SPH(12,10),{p:[s*0.032,0.044,0.089],s:[0.0105,0.0105,0.007],c:0xe08a1c,mat:'gloss',fur:0,ao:0});
+    R.add('neck',SPH(8,6),{p:[s*0.0335,0.044,0.0948],s:[0.0045,0.0055,0.003],c:0x050505,mat:'gloss',fur:0,ao:0});
+    R.add('neck',CONE(0.024,0.05,10),{p:[s*0.044,0.086,0.025],r:[-0.1,0,-s*0.5],s:[1,1,0.55],c:WH,fur:0.15});
+  }
+  // 尾巴：13 節黑白相間，走路時高高豎起
+  const tails=[];
+  for(let i=0;i<N;i++){
+    const id='tail'+(i+1), r=0.02+0.009*Math.sin(Math.PI*Math.min(1,(i+2)/N)), c=(i%2||i===N-1)?BK:WH;
+    R.node(id,i?tails[i-1]:'body',i?[0,0,-LEN]:[0,0.035,-0.06],[i===0?0.75:(i<6?0.13:-0.1),0,0]);
+    R.add(id,between([0,0,0],[0,0,-LEN],r,r,14),{c,fur:0.15});
+    R.add(id,SPH(14,10),{p:[0,0,i===N-1?-LEN:0],s:[r,r,i===N-1?r*1.6:r],c,fur:0.15});
+    tails.push(id);
+  }
+  R.finish();
+  quadClips(R,{stride:0.5,walkDur:0.9,runDur:0.45,bob:0.01,roll:0.04,eatPitch:1.0,tails,tailSway:0.045,
+    extra:(a,k)=>{ if(k!=='idle') return {};
+      const br=0.02*Math.sin(2*a), f={ body:{r:[-1.2+br,0,0],p:[0,-0.135,0]},
+        legBL:{r:[-0.25-br,0,0.4]}, legBR:{r:[-0.25-br,0,-0.4]},
+        legFL:{r:[0.45,0,0.95+br]}, legFR:{r:[0.45,0,-0.95-br]},
+        neck:{r:[1.0+0.06*Math.sin(2*a),0.45*Math.sin(a),0.05*Math.sin(a)]} };
+      tails.forEach((t,i)=>f[t]={r:[i===0?0.5:(i<6?-0.13:0.1),0.09+0.03*Math.sin(a-i*0.4),0]});
+      return f; }});
+  return R;
+}
+
 const ANIMALS={
   penguin:{name:'國王企鵝',build:penguin,height:0.95},
   giant_panda:{name:'大貓熊',build:panda,height:0.8},
@@ -637,7 +683,8 @@ const ANIMALS={
   malayan_tapir:{name:'馬來貘',build:tapir,height:1.0},
   meerkat:{name:'狐獴',build:meerkat,height:0.17},
   small_clawed_otter:{name:'小爪水獺',build:otter,height:0.25},
-  capybara:{name:'水豚',build:capybara,height:0.6}
+  capybara:{name:'水豚',build:capybara,height:0.6},
+  ring_tailed_lemur:{name:'環尾狐猴',build:ringTailedLemur,height:0.62}
 };
 (typeof window!=='undefined'?window:globalThis).UTOPIA_ANIMALS=ANIMALS;
 })();
