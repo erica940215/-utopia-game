@@ -36,6 +36,7 @@ function updateMixersLod(dt){
     if(!o.isScene){ mixers.delete(m); continue; }
     if(o!==sc){ m._acc=0; continue; }
     r.getWorldPosition(_mv); const d=_mv.distanceTo(cam.position);
+    if(r.userData.fur) furLod(r,d);
     if(d<far){ if(m._acc){ m.update(m._acc); m._acc=0; } m.update(dt); }
     else { m._acc=(m._acc||0)+dt; if(m._acc>(d<far*2?0.2:0.6)){ m.update(m._acc); m._acc=0; } }
   }

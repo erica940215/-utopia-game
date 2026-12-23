@@ -269,6 +269,15 @@
     "run": "Gallop",
     "eat": "Eating"
    }
+  },
+  "u_r_ring_tailed_lemur": {
+   "file": "u_r_ring_tailed_lemur",
+   "anim": {
+    "walk": "Walk",
+    "idle": "Idle",
+    "run": "Gallop",
+    "eat": "Eating"
+   }
   }
  },
  "species": {
@@ -596,7 +605,7 @@
    "tint": "#d9cbbb"
   },
   "ring_tailed_lemur": {
-   "asset": "u_ring_tailed_lemur",
+   "asset": "u_r_ring_tailed_lemur",
    "height": 0.8
   }
  },

@@ -2313,6 +2313,37 @@ function loadZad(name){
   });
   return assetWait[key];
 }
+/* 長毛：材質叫 furskin 的皮膚，沿法線往外疊很多層同一份網格，每層只留毛的截面
+   uv.x=毛長、uv2=倒伏方向；層數依裝置決定，離遠了由 updateMixersLod 關掉 */
+function growFur(root){
+  const skins=[]; root.traverse(o=>{ if(o.isSkinnedMesh&&o.material.name==='furskin') skins.push(o); }); if(!skins.length) return;
+  const N=isTouch?8:16; root.userData.fur=1;
+  for(const sk of skins){ sk.material.roughness=0.85;
+    // 沒毛的手腳不用疊層：共用頂點，只留有毛的三角形
+    const g0=sk.geometry, ln=g0.attributes.uv, ix=g0.index.array, keep=[]; for(let i=0;i<ix.length;i+=3) if(ln.getX(ix[i])+ln.getX(ix[i+1])+ln.getX(ix[i+2])>.002) keep.push(ix[i],ix[i+1],ix[i+2]);
+    const fg=new THREE.BufferGeometry(); for(const k in g0.attributes) fg.setAttribute(k,g0.attributes[k]); fg.setIndex(keep); fg.boundingBox=g0.boundingBox; fg.boundingSphere=g0.boundingSphere;
+    for(let i=1;i<=N;i++){
+      const m=new THREE.MeshStandardMaterial({vertexColors:true,skinning:true,roughness:0.95,metalness:0}); m.name='fur';
+      const h={value:i/N};
+      m.onBeforeCompile=sh=>{ sh.uniforms.uH=h;
+        sh.vertexShader='attribute vec2 uv2; uniform float uH; varying vec3 vRoot; varying float vLen;\n'+sh.vertexShader.replace('#include <begin_vertex>',
+          `#include <begin_vertex>
+          vRoot=position; vLen=uv.x; vec3 lay=vec3(0.,uv2); lay-=normal*dot(lay,normal);
+          vec3 wob=sin(position.yzx*90.+position.zxy*57.)*.22;
+          transformed+=normalize(normal+(lay*1.15+wob)*uH)*uv.x*uH;`);
+        sh.fragmentShader='uniform float uH; varying vec3 vRoot; varying float vLen;\nfloat fh(vec3 p){ p=fract(p*.3183099+.1); p*=17.; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }\n'+sh.fragmentShader.replace('#include <color_fragment>',
+          `#include <color_fragment>
+          if(vLen<.0006) discard;
+          vec3 q=vRoot/.00145, c=floor(q); float r=fh(c), d=length(fract(q)-.5-(vec3(fh(c+7.),fh(c+13.),fh(c+29.))-.5)*.45);
+          if(uH>(.45+.55*r)*(1.18-d*1.45)) discard;
+          diffuseColor.rgb*=mix(.66,1.2,uH)*(.86+.28*fh(c+3.));`);
+      };
+      m.customProgramCacheKey=()=>'utopia-fur';
+      const s=new THREE.SkinnedMesh(fg,m); s.name=sk.name+'_fur'+i; s.userData.shell=i; s.frustumCulled=false; sk.parent.add(s); s.bind(sk.skeleton,sk.bindMatrix);
+    } }
+}
+/* 離鏡頭遠就少畫幾層毛 */
+function furLod(root,d){ const lv=d<3.5?1:d<8?2:d<18?4:0; if(root.userData.furLv===lv) return; root.userData.furLv=lv; root.traverse(o=>{ const i=o.userData.shell; if(i) o.visible=lv>0&&i%lv===0; }); }
 const mixers=new Set();
 function loadAsset(file){
   if(assetCache[file]) return Promise.resolve(assetCache[file]);
@@ -2320,6 +2351,7 @@ function loadAsset(file){
   if(!THREE.GLTFLoader) return Promise.reject(new Error('no loader'));
   assetWait[file]=new Promise((res,rej)=>{
     try{ new THREE.GLTFLoader().load(modelUrl(file),g=>{
+      growFur(g.scene);
       g.scene.updateMatrixWorld(true);
       g.userData={box:new THREE.Box3().setFromObject(g.scene)};
       assetCache[file]=g; res(g);
@@ -4286,6 +4318,7 @@ function updateMixersLod(dt){
     if(!o.isScene){ mixers.delete(m); continue; }
     if(o!==sc){ m._acc=0; continue; }
     r.getWorldPosition(_mv); const d=_mv.distanceTo(cam.position);
+    if(r.userData.fur) furLod(r,d);
     if(d<far){ if(m._acc){ m.update(m._acc); m._acc=0; } m.update(dt); }
     else { m._acc=(m._acc||0)+dt; if(m._acc>(d<far*2?0.2:0.6)){ m.update(m._acc); m._acc=0; } }
   }
