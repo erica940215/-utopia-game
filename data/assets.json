@@ -278,6 +278,15 @@
     "run": "Gallop",
     "eat": "Eating"
    }
+  },
+  "u_r_leopard_cat": {
+   "file": "u_r_leopard_cat",
+   "anim": {
+    "walk": "Walk",
+    "idle": "Idle",
+    "run": "Gallop",
+    "eat": "Eating"
+   }
   }
  },
  "species": {
@@ -563,8 +572,8 @@
    "height": 0.3
   },
   "leopard_cat": {
-   "asset": "u_leopard_cat",
-   "height": 0.32
+   "asset": "u_r_leopard_cat",
+   "height": 0.38
   },
   "clouded_leopard": {
    "asset": "u_clouded_leopard",
