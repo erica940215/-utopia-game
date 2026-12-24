@@ -1,0 +1,74 @@
+// 啟動、輸入、主迴圈
+import {A,T,U,load,vmat} from './assets.js';
+import {X,init,resize,quality,scale,ground,isPhone,sky,camera,render,lamps,fxTick,CUT} from './gfx.js';
+import {build} from './models.js';
+import {build2} from './models2.js';
+import {G} from './actors.js';
+import * as g from './game.js';
+import * as ui from './ui.js';
+import * as O from './ops.js';
+import * as C from './cars.js';
+import * as L from './life.js';
+import * as Ev from './events.js';
+import * as Wh from './wh.js';
+import * as acts from './acts.js';
+import * as co from './coop.js';
+import {ST,stream,bldAt} from './stream.js';
+import * as Mood from './mood.js';
+import {TN,Gd} from './town.js';
+import {BUILD,FT} from './data.js';
+import {loadAudio,unlock,volume,sfx} from './sfx.js';
+const $=s=>document.querySelector(s);const I=G.input;
+g.setUI(ui);g.loadLocal();
+if(!document.createElement('canvas').getContext('webgl2')){$('#boot small').textContent='這台裝置的瀏覽器元件太舊，畫不出 3D。請到 Play 商店更新「Android System WebView」或 Chrome 再開一次。';throw new Error('no webgl2')}
+const q0=G.M.q??(isPhone?1:2);G.maxZ=isPhone?22:36;A.lite=q0<2;ST.dens=isPhone&&q0<2?.45:1;
+try{await Promise.all([load(v=>{$('#boot i').style.width=(v*100).toFixed(0)+'%'}),loadAudio(),document.fonts?.ready])}catch(e){$('#boot small').textContent='素材讀取失敗，請重新整理。'+e.message;throw e}
+build();build2();init($('#gl'),q0);volume(G.M.vs??.9,G.M.vm??.55);
+// 標題背景：黃昏的家
+G.hooks.backdrop=()=>{G.title=true;const M=G.M,b=g.backdrop();g.load(b);const h=TN.home;G.P.x=h.cx+4.5;G.P.z=h.z1+3.6;G.P.ry=.5;G.P.update(0.001)};
+G.hooks.backdrop();ui.title();$('#boot').style.opacity=0;setTimeout(()=>$('#boot').remove(),600);g.initCloud();
+
+// ---- 放置預覽
+let gh=null,ghT=null;const gm=[0x9fe07a,0xe0523a].map(c=>new T.MeshBasicMaterial({color:c,transparent:true,opacity:.5,depthWrite:false}));
+function ghost(){const b=G.build;if(!b){if(gh){gh.removeFromParent();gh=null;ghT=null}return}const key=b.t+(b.ft||'');if(ghT!==key||gh?.parent!==X.scene){gh?.removeFromParent();const d=b.t=='fur'?O.furSpec(b.ft):BUILD[b.t];gh=new T.Mesh(A.geo[d.m],gm[0]);if(d.sc)gh.scale.set(...d.sc);ghT=key;X.scene.add(gh)}let x,z;const P=G.P;if(I.mouse&&!ui.touch&&I.aimP){x=I.aimP.x;z=I.aimP.z;const d=Math.hypot(x-P.x,z-P.z);if(d>3.6){x=P.x+(x-P.x)/d*3.6;z=P.z+(z-P.z)/d*3.6}}else{const k=b.t=='fur'?1.45:1.9;x=P.x+Math.sin(P.ry)*k;z=P.z+Math.cos(P.ry)*k}const st=b.t=='fur'?4:2;b.x=Math.round(x*st)/st;b.z=Math.round(z*st)/st;gh.position.set(b.x,.05,b.z);gh.rotation.y=b.r*Math.PI/2;gh.material=gm[O.okPlace(b.t,b.x,b.z,b.r,b.ft)?0:1]}
+
+// ---- 鍵盤滑鼠
+const K={};const off=()=>G.title||G.paused;
+addEventListener('keydown',e=>{if(e.repeat)return;K[e.code]=1;unlock();const P=G.P;if(e.code=='Escape'){if(ui.moreOpen())ui.hideMore();else if(G.build&&!G.carry)ui.endBuild();else if(!$('#panel').hidden)ui.close();else if(!G.title)ui.open('gear');return}if(e.code=='Tab'||e.code=='Space')e.preventDefault();if(off()){if(['Tab','KeyM','KeyB','KeyK','KeyE','KeyI'].includes(e.code)&&!G.title)ui.close();return}
+ if(e.code=='KeyY')return ui.talk();if(/Digit[1-9]/.test(e.code)&&ui.talkKey(+e.code[5]-1))return;
+ if(G.drv){({KeyE:()=>C.exit(),KeyF:()=>C.exit(),KeyV:()=>C.horn(),KeyL:()=>ui.lightsT(),KeyX:()=>acts.hotwire(),KeyM:()=>ui.open('map'),Tab:()=>ui.open('bag'),KeyK:()=>ui.open('health'),KeyJ:()=>ui.open('log')}[e.code]||(()=>{}))();return}
+ if(ui.moreOpen()&&/Digit[1-9]/.test(e.code))return ui.moreKey(+e.code[5]-1);
+ ({KeyR:()=>G.build?G.build.r=(G.build.r+1)%4:P.reload(),Space:()=>P.shove(),KeyC:()=>ui.crouch(),KeyE:()=>G.build?ui.tryPlace():g.act(),KeyF:()=>ui.more(),KeyG:()=>ui.doThrow(),KeyH:()=>g.quickHeal(),KeyB:()=>ui.mb.build.click(),KeyM:()=>ui.mb.map.click(),Tab:()=>ui.mb.bag.click(),KeyK:()=>ui.mb.body.click(),KeyJ:()=>ui.mb.log.click(),KeyI:()=>ui.mb.ware.click(),KeyT:()=>ui.cycle(),KeyL:()=>ui.lightsT(),KeyQ:()=>P.swap(1)}[e.code]||(()=>{if(/Digit[1-9]/.test(e.code)){const i=+e.code[5]-1;if(G.S.weps[i])P.swap(i-G.S.cur)}}))()});
+addEventListener('keyup',e=>K[e.code]=0);addEventListener('blur',()=>{for(const k in K)K[k]=0;I.fire=false;I.mx=I.mz=0});
+const cv=$('#gl');cv.addEventListener('contextmenu',e=>e.preventDefault());let rot=null;
+addEventListener('pointermove',e=>{if(e.pointerType!='mouse')return;I.mouse=true;I.sx=e.clientX;I.sy=e.clientY;if(rot!=null){X.az-=(e.clientX-rot)*.006;rot=e.clientX}});
+cv.addEventListener('pointerdown',e=>{unlock();if(e.pointerType!='mouse')return;if(e.button==2)rot=e.clientX;else if(e.button==0&&!off()){if(ui.moreOpen())ui.hideMore();if(G.build)ui.tryPlace();else if(!G.drv)I.fire=true}});addEventListener('pointerup',e=>{if(e.pointerType=='mouse'){rot=null;I.fire=false}});
+addEventListener('wheel',e=>{if(off())return;X.zoom=Math.min(1.9,Math.max(.6,X.zoom*(1+Math.sign(e.deltaY)*.08)))},{passive:true});
+// ---- 觸控：左半邊搖桿、右半邊轉鏡頭、雙指縮放
+const st=$('#stick'),kn=st.firstElementChild;let js=null;const tp=new Map();let pin=0;
+const joy=(x,y)=>{const r=st.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let dx=(x-cx)/52,dz=(y-cy)/52;const l=Math.hypot(dx,dz);if(l>1){dx/=l;dz/=l}I.mx=l<.14?0:dx;I.mz=l<.14?0:dz;kn.style.transform=`translate(${dx*42}px,${dz*42}px)`};
+const jend=()=>{js=null;I.mx=I.mz=0;kn.style.transform='';st.style.left=st.style.bottom=st.style.top=''};
+function tdown(e){if(e.pointerType=='mouse')return;I.mouse=false;unlock();if(off())return;if(ui.moreOpen())ui.hideMore();const x=e.clientX,y=e.clientY;if(js==null&&x<innerWidth*.46&&y>innerHeight*.42){js=e.pointerId;const r=st.getBoundingClientRect();if(Math.hypot(x-r.left-r.width/2,y-r.top-r.height/2)>70){st.style.left=(x-66)+'px';st.style.bottom='auto';st.style.top=(y-66)+'px'}joy(x,y);return}tp.set(e.pointerId,[x,y])}
+cv.addEventListener('pointerdown',tdown);st.addEventListener('pointerdown',tdown);
+addEventListener('pointermove',e=>{if(e.pointerId===js)return joy(e.clientX,e.clientY);if(fp&&e.pointerId===fp.id){const dx=e.clientX-fp.x,dy=e.clientY-fp.y;if(Math.hypot(dx,dy)>22){I.aim=true;const l=Math.hypot(dx,dy);I.ax=dx/l;I.az=dy/l}return}const t=tp.get(e.pointerId);if(!t)return;if(tp.size>=2){t[0]=e.clientX;t[1]=e.clientY;const[a,b]=[...tp.values()];const d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pin)X.zoom=Math.min(1.9,Math.max(.6,X.zoom*pin/d));pin=d}else{X.az-=(e.clientX-t[0])*.007;t[0]=e.clientX;t[1]=e.clientY}});
+const tup=e=>{if(e.pointerId===js)jend();if(fp&&e.pointerId===fp.id){fp=null;I.fire=I.aim=false;ui.pb.fire.classList.remove('dn')}tp.delete(e.pointerId);if(tp.size<2)pin=0};addEventListener('pointerup',tup);addEventListener('pointercancel',tup);
+let fp=null;ui.pb.fire.addEventListener('pointerdown',e=>{e.preventDefault();if(e.pointerType!='mouse')I.mouse=false;fp={id:e.pointerId,x:e.clientX,y:e.clientY};I.fire=true;ui.pb.fire.classList.add('dn')});
+document.addEventListener('gesturestart',e=>e.preventDefault());document.addEventListener('dblclick',e=>e.preventDefault());
+for(const e of['touchend','click'])addEventListener(e,unlock,{passive:true});addEventListener('resize',resize);document.addEventListener('visibilitychange',()=>{if(document.hidden){I.fire=false;if(G.net){if(G.auth&&!G.title)g.save();return}if(!G.title&&!G.over){if(!G.paused&&!g.nearDanger(14)&&!G.carry)g.save();if(!G.paused&&!G.carry)ui.open('gear')}}});
+
+// ---- 迴圈：高更新率螢幕不多畫（省電、不燙）；跑不動先降解析度，還是不行才降畫質
+let last=performance.now(),slow=0,az=0;
+const F={lt:0,iv:[],hz:60,k:0,n:0,ms:0,bad:0,good:0,top:1,hold:0,fps:60,cap:()=>G.M.fps||60};
+function pace(t){const d=t-F.lt;F.lt=t;if(d>2&&d<60){F.iv.push(d);if(F.iv.length>=50){F.iv.sort((a,b)=>a-b);F.hz=1000/F.iv[12];F.iv.length=0}}return Math.max(1,Math.ceil(F.hz/(F.cap()*1.5)-.08))}
+function tune(ms,div){F.n++;F.ms+=ms;if(F.ms<1200)return;const a=F.ms/F.n;F.fps=1000/a;F.n=F.ms=0;const e=1000*div/F.hz,r=X.rs||1;if(a>Math.max(21,e*1.22)){F.good=0;if(++F.bad>=2&&r>fl()+.02&&G.M.q!==2){F.bad=0;F.top=Math.max(fl(),r-.02);F.hold=t0()+45000;scale(Math.max(fl(),r-.13))}}else{F.bad=0;if(a<e*1.07&&r<1&&++F.good>=7){F.good=0;const m=t0()>F.hold?1:F.top;if(r+.06<=m)scale(Math.min(1,r+.08))}}
+ const f=$('#fps');if(f){const s=!!G.M.sf&&!G.title;f.hidden=!s;if(s)f.textContent=`${Math.round(F.fps)} 幀・解析度 ${Math.round((X.rs||1)*100)}%`}}
+const t0=()=>performance.now(),fl=()=>[.76,.64,.55][X.q];
+function frame(t){requestAnimationFrame(frame);if(self.__hold)return;const div=pace(t);if(++F.k<div)return;F.k=0;const ms=t-last;last=t;step(Math.max(0,Math.min(.05,ms/1000)));if(!document.hidden&&ms<400){tune(ms,div);if(!G.title){slow=ms>42&&F.cap()>30||ms>58?slow+ms:Math.max(0,slow-ms*2);if(slow>7000&&X.q>0){slow=0;if(G.M.q!=null){if(!F.tip){F.tip=1;ui.toast(`畫面有點卡，可以到設定改成「${X.q>1?'均衡':'流暢'}」`)}}else{F.top=1;F.hold=0;g.setQ(X.q-1);ui.toast('為了順暢，已自動調低畫質')}}}}}
+export function step(dt){if(G.title){az+=dt*.045;U.time.value+=dt;X.az=Math.sin(az)*.5+.25;const zs=X.zoom;X.tilt=.2;X.zoom=X.H>X.W?2.1:1.95;const h=TN.home;const p={x:h.cx+(X.H>X.W?4:-1),z:h.z1+(X.H>X.W?8:5)};const nt=sky(1112,{indoor:0,red:0,rain:0});G.P.k.mixer.update(dt);C.carsTick(dt);CUT.on.value=0;for(const e of ST.bl.values())e.roof.visible=true;camera(dt,p,{x:0,z:0},true);lamps([...ST.lamps,...h.lights],p,.95);fxTick(dt,p,0);Mood.tick(dt,{G,ST,TN,Gd,bldAt,sfx:()=>{},p,nt,rain:0,ind:null,car:true,hour:18.6,power:true,live:false});render();ui.overlay();CUT.on.value=1;X.zoom=zs;return}
+ {const k=(a,b)=>(K[a]||K[b]?1:0);const mx=k('KeyD','ArrowRight')-k('KeyA','ArrowLeft'),mz=k('KeyS','ArrowDown')-k('KeyW','ArrowUp');if(js==null){const l=Math.hypot(mx,mz)||1;I.mx=mx/l*.9;I.mz=mz/l*.9;I.kx=mx;I.kz=mz;if(mx||mz)I.touchDrive=false}else I.touchDrive=true;I.run=!!(K.ShiftLeft||K.ShiftRight)||!!I.runT;if(G.drv&&js==null)I.brake=!!K.Space||ui.pb.brk.classList.contains('dn')}
+ if(I.mouse)I.aimP=ground(I.sx,I.sy,.9);ghost();if(G.build||G.drv||G.ride||G.hold)I.fire=false;if(G.net&&G.paused){I.mx=I.mz=I.kx=I.kz=0;I.fire=I.brake=false}g.update(dt)}
+requestAnimationFrame(frame);
+self.__g={Ev,Wh,F,G,g,ui,X,step,I,O,C,L,ST,TN,Gd,T,A,acts,co};
+// 給手機 App 的返回鍵用：能關的先關，遊戲中開設定，標題畫面才真的離開
+self.__back=()=>{if(ui.moreOpen()){ui.hideMore();return true}if(G.build&&!G.carry){ui.endBuild();return true}if(!$('#panel').hidden){const a=$('#panel [data-a="close"]');if(a){ui.close();return true}return true}if(G.title)return false;if(!G.over&&!G.sleep&&!G.carry)ui.open('gear');return true};
+self.__save=()=>{if(G.title||G.over||!G.S||G.carry||g.nearDanger(14)&&G.S.phase!='prep')return false;g.save();return true};

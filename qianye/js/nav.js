@@ -1,0 +1,12 @@
+// 尋路：以主角為中心的 80 公尺範圍流場。殭屍照著距離往下走，遇到可破壞的東西就開打
+import {Gd,CW,CH} from './town.js';
+const N=160,B=512,DX=[1,-1,0,0,1,1,-1,-1],DZ=[0,0,1,-1,1,-1,1,-1],DC=[10,10,10,10,14,14,14,14];
+const bk=[];for(let i=0;i<B;i++)bk.push([]);
+export class Field{constructor(){this.d=new Uint16Array(N*N).fill(65535);this.ox=0;this.oz=0;this.ok=false}
+ flow(x,z,lim=2600){const D=this.d,cx=Math.floor(x*2),cz=Math.floor(z*2);this.ox=Math.max(0,Math.min(CW-N,cx-N/2));this.oz=Math.max(0,Math.min(CH-N,cz-N/2));this.x=x;this.z=z;D.fill(65535);for(const b of bk)b.length=0;const s=(cz-this.oz)*N+cx-this.ox;if(s<0||s>=N*N){this.ok=false;return}let n=0,c=0;if(!Gd.base[cz*CW+cx]){D[s]=0;bk[0].push(s);n=1}else for(let r=1;r<5&&!n;r++)for(let a=-r;a<=r;a++)for(let b=-r;b<=r;b++){if(Math.max(Math.abs(a),Math.abs(b))!==r)continue;const gx=cx+a,gz=cz+b,i=gx-this.ox,j=gz-this.oz;if(i<0||j<0||i>=N||j>=N||Gd.base[gz*CW+gx])continue;const ux=(gx+.5)/2-x,uz=(gz+.5)/2-z,l=Math.hypot(ux,uz)||1;if(Gd.los(x,z,ux/l,uz/l,l)<l-.05)continue;D[j*N+i]=r*10;bk[r*10].push(j*N+i);n++}const ox=this.ox,oz=this.oz,base=Gd.base,bf=Gd.bf,cm=Gd.cm;
+  while(n>0&&c<lim){const q=bk[c%B];if(!q.length){c++;continue}const k=q.pop();n--;if(D[k]!==c)continue;const i=k%N,j=k/N|0;for(let e=0;e<8;e++){const a=i+DX[e],b=j+DZ[e];if(a<0||b<0||a>=N||b>=N)continue;const g=(b+oz)*CW+a+ox;if(base[g])continue;if(e>3&&(base[g-DX[e]]||base[g-DZ[e]*CW]||bf[g-DX[e]]||bf[g-DZ[e]*CW]))continue;let w=DC[e];if(cm[g])w+=160;if(bf[g]){const o=Gd.brk.get(g);w+=o?(o.k=='win'?95:o.fence?60:o.ref?80:55)+Math.min(150,(o.hp||0)*.18|0):0}const d=c+w,m=b*N+a;if(d<D[m]){D[m]=d;bk[d%B].push(m);n++}}}
+  this.ok=true}
+ at(x,z){const i=Math.floor(x*2)-this.ox,j=Math.floor(z*2)-this.oz;return i<0||j<0||i>=N||j>=N?65535:this.d[j*N+i]}
+ // 回傳前進方向，前方有障礙物時回傳那個物件
+ dir(x,z,o){o.out=0;const i=Math.floor(x*2)-this.ox,j=Math.floor(z*2)-this.oz;if(i<1||j<1||i>=N-1||j>=N-1){const d=Math.hypot(this.x-x,this.z-z)||1;o.x=(this.x-x)/d;o.z=(this.z-z)/d;o.out=1;return null}let best=this.d[j*N+i],bi=-1;if(best===65535)best=65534;for(let e=0;e<8;e++){const a=i+DX[e],b=j+DZ[e],v=this.d[b*N+a];if(v<best){const g=(b+this.oz)*CW+a+this.ox;if(e>3&&(Gd.base[g-DX[e]]||Gd.base[g-DZ[e]*CW]))continue;best=v;bi=e}}
+  if(bi<0){const d=Math.hypot(this.x-x,this.z-z)||1;o.x=(this.x-x)/d;o.z=(this.z-z)/d;return Gd.brk.get(Gd.i(x+o.x*.6,z+o.z*.6))||null}const a=i+DX[bi]+this.ox,b=j+DZ[bi]+this.oz;const tx=(a+.5)/2-x,tz=(b+.5)/2-z,l=Math.hypot(tx,tz)||1;o.x=tx/l;o.z=tz/l;return Gd.brk.get(b*CW+a)||null}}

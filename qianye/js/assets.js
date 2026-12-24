@@ -1,0 +1,78 @@
+// 素材載入：把打包好的模型、角色、動作、材質還原成 three.js 物件
+import * as T from '../vendor/three.js';
+export const A={lite:false,geo:{},size:{},tex:{},clips:{},chars:null,mats:{},leafOf:{}};
+const TEX=['floor','grass','ground','paving','plaster','wood','carpet','asphalt','concrete','tile','tile2','tilew','siding','brick','corr'];
+const LEAF=['Leaf_Pine_C','Leaves_NormalTree_C','Leaves_TwistedTree_C'];
+export const U={night:{value:0},time:{value:0},wind:{value:.6}};
+
+function b64(s){const b=atob(s),n=b.length,u=new Uint8Array(n);for(let i=0;i<n;i++)u[i]=b.charCodeAt(i);return u.buffer}
+async function grab(url,cb){const r=await fetch(url);if(!r.ok)throw Error(url+' '+r.status);if(!r.body?.getReader)return r.json();const rd=r.body.getReader();const ch=[];let n=0;for(;;){const{done,value}=await rd.read();if(done)break;ch.push(value);n+=value.length;cb(n)}return JSON.parse(await new Blob(ch).text())}
+
+function geo(buf,m){const g=new T.BufferGeometry(),n=m.n;const P=new Uint16Array(buf,m.p,n*3),F=new Float32Array(n*3),k=m.s/65535;for(let i=0;i<n*3;i++)F[i]=P[i]*k+m.min[i%3];
+ g.setAttribute('position',new T.BufferAttribute(F,3));g.setAttribute('normal',new T.BufferAttribute(new Int8Array(buf,m.nn,n*3).slice(),3,true));
+ g.setAttribute('acol',new T.BufferAttribute(new Uint8Array(buf,m.c,n*4).slice(),4,true));g.setAttribute('mr',new T.BufferAttribute(new Uint8Array(buf,m.r,n*2).slice(),2,true));
+ g.setIndex(new T.BufferAttribute(new Uint16Array(buf,m.i,m.ni).slice(),1));
+ if(m.c2!=null){const h=new T.BufferGeometry();for(const k in g.attributes)h.setAttribute(k,g.attributes[k]);h.setIndex(g.index);h.setAttribute('acol',new T.BufferAttribute(new Uint8Array(buf,m.c2,n*4).slice(),4,true));g.userData.alt=h}
+ if(m.uv!=null)g.setAttribute('uv',new T.BufferAttribute(new Float32Array(buf,m.uv,n*2).slice(),2));
+ if(m.j!=null){g.setAttribute('skinIndex',new T.BufferAttribute(new Uint8Array(buf,m.j,n*4).slice(),4));g.setAttribute('skinWeight',new T.BufferAttribute(new Uint8Array(buf,m.w,n*4).slice(),4,true));if(g.userData.alt){g.userData.alt.setAttribute('skinIndex',g.attributes.skinIndex);g.userData.alt.setAttribute('skinWeight',g.attributes.skinWeight)}}
+ return g}
+
+// 頂點色材質：一種材質畫完所有道具，省下大量繪製次數
+// 原版和簡化版兩套都留著，畫質設定決定用哪一套
+function pack(g,ix){const M=new Map(),I=new Uint16Array(ix.length);for(let i=0;i<ix.length;i++){let v=M.get(ix[i]);if(v===undefined)M.set(ix[i],v=M.size);I[i]=v}const keep=[...M.keys()],sh=new Map();const cv=g=>{const h=new T.BufferGeometry();for(const k in g.attributes){const a=g.attributes[k];let b=sh.get(a);if(!b){const n=a.itemSize,s=a.array,d=new s.constructor(keep.length*n);keep.forEach((v,i)=>{for(let q=0;q<n;q++)d[i*n+q]=s[v*n+q]});b=new T.BufferAttribute(d,n,a.normalized);sh.set(a,b)}h.setAttribute(k,b)}h.setIndex(h_i);return h},h_i=new T.BufferAttribute(I,1);const h=cv(g);if(g.userData.alt)h.userData.alt=cv(g.userData.alt);return h}
+const both=[],snap=g=>({a:{...g.attributes},i:g.index,t:g.userData.alt?snap(g.userData.alt):null});
+const wear=(g,v)=>{for(const k in v.a)g.setAttribute(k,v.a[k]);g.setIndex(v.i);g.boundingBox=null;g.computeBoundingSphere();if(v.t)wear(g.userData.alt,v.t)};
+const dress=(b,lite)=>{if(lite&&!b.lo)b.lo=snap(pack(b.g,b.ix));b.g.userData.vs=[b.hi,b.lo].filter(Boolean);wear(b.g,lite?b.lo:b.hi)};
+const fit=(g,buf,m)=>{if(m.i2==null)return g;const b={g,hi:snap(g),lo:null,ix:new Uint16Array(buf,m.i2,m.n2)};both.push(b);if(A.lite)dress(b,true);return g};
+// 直接改模型本體時，原版和簡化版要一起改，不然切換畫質後會變回原樣
+// 改模型顏色，原版和簡化版一起改
+export function tone(k,r,g_,b_){const g=A.geo[k];if(!g)return;const S=new Set();for(const v of[g.attributes,...both.filter(b=>b.g===g).flatMap(b=>[b.hi,b.lo].filter(Boolean).map(q=>q.a))]){const a=v.acol;if(!a||S.has(a))continue;S.add(a);const d=a.array;for(let i=0;i<d.length;i+=4){d[i]*=r;d[i+1]*=g_;d[i+2]*=b_}a.needsUpdate=true}}
+export function bake(k,M){const g=A.geo[k];if(!g)return;const N=new T.Matrix3().getNormalMatrix(M),S=new Set();for(const v of[{a:g.attributes},...both.filter(b=>b.g===g).flatMap(b=>[b.hi,b.lo].filter(Boolean))])for(const[n,f]of[['position',a=>a.applyMatrix4(M)],['normal',a=>a.applyNormalMatrix(N)]]){const a=v.a[n];if(a&&!S.has(a)){S.add(a);f(a);a.needsUpdate=true}}g.computeBoundingBox();g.computeBoundingSphere();const b=g.boundingBox;A.size[k]=[b.max.x-b.min.x,b.max.y-b.min.y,b.max.z-b.min.z]}
+export function models(lite){if(A.lite===lite)return false;A.lite=lite;for(const b of both)dress(b,lite);return true}
+
+export function vmat(o={}){const {glow=1,flash=null,sway=0,...rest}=o;const m=new T.MeshStandardMaterial({roughness:1,metalness:1,envMapIntensity:.7,...rest});const fl=flash||{value:0};m.userData.flash=fl;
+ m.onBeforeCompile=s=>{s.uniforms.uNight=U.night;s.uniforms.uFlash=fl;s.uniforms.uTime=U.time;
+  s.vertexShader='attribute vec4 acol;attribute vec2 mr;varying vec4 vCol;varying vec2 vMR;uniform float uTime;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvCol=vec4(pow(acol.rgb,vec3(2.2)),acol.a);vMR=mr;\n'+(sway?`{vec4 wp=modelMatrix*vec4(position,1.);\n#ifdef USE_INSTANCING\nwp=modelMatrix*instanceMatrix*vec4(position,1.);\n#endif\nfloat k=position.y*${sway.toFixed(2)};transformed.x+=sin(uTime*1.7+wp.x*.6+wp.z*.4)*k;transformed.z+=cos(uTime*1.3+wp.z*.7)*k*.6;}`:''));
+  s.fragmentShader='varying vec4 vCol;varying vec2 vMR;uniform float uNight;uniform vec3 uFlashC;uniform float uFlash;\n'.replace('uniform vec3 uFlashC;','')+s.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb*=vCol.rgb;').replace('#include <roughnessmap_fragment>','float roughnessFactor=clamp(vMR.x,.25,1.);').replace('#include <metalnessmap_fragment>','float metalnessFactor=vMR.y*.75;').replace('#include <emissivemap_fragment>',`totalEmissiveRadiance+=vCol.rgb*vCol.a*(.15+uNight*${(2.2*glow).toFixed(1)})+vec3(1.,.25,.15)*uFlash;`)};
+ m.customProgramCacheKey=()=>'v'+glow+sway;return m}
+function leafMat(t){const m=new T.MeshStandardMaterial({map:t,alphaTest:.45,side:T.DoubleSide,roughness:.95,metalness:0,envMapIntensity:.5});m.onBeforeCompile=s=>{s.uniforms.uTime=U.time;s.vertexShader='uniform float uTime;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+ {float k=clamp(position.y*.02,0.,.14);transformed.x+=sin(uTime*1.1+position.y*.8+position.z)*k;transformed.z+=cos(uTime*.9+position.x)*k;}`)};m.customProgramCacheKey=()=>'leaf';return m}
+export function surf(name,o={}){const key=name+JSON.stringify(o);if(A.mats[key])return A.mats[key];const{ns,wet,...po}=o;const m=new T.MeshStandardMaterial({map:A.tex[name],normalMap:A.tex[name+'_n'],roughness:.92,metalness:0,envMapIntensity:.6,...po});if(wet!=null)m.defines.OUTW=wet;if(o.ns)m.normalScale.set(o.ns,o.ns);return A.mats[key]=m}
+
+export async function load(cb){
+ const est={chars:3.11e6,props:8.16e6},got={chars:0,props:0,tex:0};const total=est.chars+est.props+1.5e6;const rep=()=>cb(Math.min(1,(got.chars+got.props+got.tex)/total));
+ const tl=new T.TextureLoader();const T1=(n,srgb,rep_=true)=>fetch('assets/tex/'+n+'.webp').then(r=>{if(!r.ok)throw Error(n);return r.blob()}).then(b=>tl.loadAsync(URL.createObjectURL(b))).then(t=>{if(rep_)t.wrapS=t.wrapT=T.RepeatWrapping;if(srgb)t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;A.tex[n]=t;got.tex+=4e4;rep()});
+ const job=[...TEX.flatMap(n=>[T1(n,true),T1(n+'_n',false)]),T1('dirt',true),T1('smoke',true,false),...LEAF.map(n=>T1(n,true).then(()=>{A.tex[n].flipY=false;A.tex[n].needsUpdate=true}))];
+ const [C,P]=await Promise.all([grab('assets/chars.json',n=>{got.chars=n;rep()}),grab('assets/props.json',n=>{got.props=n;rep()}),...job]);
+ const pb=b64(P.data);for(const k in P.meta){const m=P.meta[k],g=geo(pb,m);/* 要在換成簡化版之前先切，不然頂點對不上，貨架上的東西會整個消失 */if(m.i3!=null)A.geo[k+'~']=pack(g,new Uint16Array(pb,m.i3,m.n3));A.geo[k]=fit(g,pb,m);A.size[k]=P.meta[k].sz}A.leafOf={...P.leaf,bush:P.leaf.tree1};
+ const cb_=b64(C.data);const nm=s=>s.replace('.','');A.chars={geo:{},joints:C.joints,arm:new T.Matrix4().fromArray(C.arm),fingers:C.fingers};for(const k in C.meta)A.chars.geo[k]=fit(geo(cb_,C.meta[k]),cb_,C.meta[k]);
+ const low=/^(Hips|UpperLeg|LowerLeg|Foot)/;
+ for(const k in C.clips){const c=C.clips[k],nb=C.bones.length;const q=new Int16Array(cb_,c.q,c.n*nb*4),h=new Float32Array(cb_,c.h,c.n*3);const ts=Float32Array.from({length:c.n},(_,i)=>c.d*i/(c.n-1));const tr=[];C.bones.forEach((b,bi)=>{const v=new Float32Array(c.n*4);for(let f=0;f<c.n;f++)for(let j=0;j<4;j++)v[f*4+j]=q[(f*nb+bi)*4+j]/32767;tr.push(new T.QuaternionKeyframeTrack(nm(b)+'.quaternion',ts,v))});tr.push(new T.VectorKeyframeTrack('Hips.position',ts,h));
+  A.clips[k]=new T.AnimationClip(k,c.d,tr);A.clips[k+'|up']=new T.AnimationClip(k+'|up',c.d,tr.filter(t=>!low.test(t.name)));A.clips[k+'|lo']=new T.AnimationClip(k+'|lo',c.d,tr.filter(t=>low.test(t.name)))}
+ A.mats.prop=vmat();A.mats.char=vmat({glow:.6});A.mats.grass=vmat({sway:.22,side:T.DoubleSide,color:0x9db76a});A.mats.crop=vmat({sway:.08,side:T.DoubleSide});for(const n of LEAF)A.mats['leaf_'+n]=leafMat(A.tex[n]);
+ A.boneInv=C.joints.map(j=>new T.Matrix4().fromArray(j.ib))}
+
+export function prop(name){const m=new T.Mesh(A.geo[name],A.mats.prop);m.castShadow=m.receiveShadow=true;return m}
+export function character(name,mat){const J=A.chars.joints,nm=s=>s.replace('.','');const bones=J.map(j=>{const b=new T.Bone();b.name=nm(j.n);b.position.fromArray(j.t);b.quaternion.fromArray(j.q);return b});J.forEach((j,i)=>{if(j.p>=0)bones[j.p].add(bones[i])});
+ const root=new T.Group(),arm=new T.Group();A.chars.arm.decompose(arm.position,arm.quaternion,arm.scale);arm.add(bones[0]);root.add(arm);
+ const sk=new T.Skeleton(bones,A.boneInv);const mesh=new T.SkinnedMesh(A.chars.geo[name],mat||A.mats.char);mesh.bind(sk,new T.Matrix4());mesh.castShadow=true;mesh.receiveShadow=true;mesh.frustumCulled=false;root.add(mesh);root.updateMatrixWorld=function(f){if(this.visible)T.Object3D.prototype.updateMatrixWorld.call(this,f)};
+ const B={};bones.forEach(b=>B[b.name]=b);const pose=k=>{for(const n in A.chars.fingers[k])B[nm(n)].quaternion.fromArray(A.chars.fingers[k][n])};pose('rest');
+ const mixer=new T.AnimationMixer(root),acts={};
+ const act=n=>acts[n]||(acts[n]=mixer.clipAction(A.clips[n]));
+ return {root,mesh,B,mixer,act,pose}}
+
+// 靜態場景合批：同材質的東西併成一個 mesh
+export class Batch{constructor(){this.p=[];this.s=new Map();this.m=new T.Matrix4()}
+ add(name,x,y,z,ry=0,s=1,tint=null,rx=0,rz=0){const M=new T.Matrix4().compose(new T.Vector3(x,y,z),new T.Quaternion().setFromEuler(new T.Euler(rx,ry,rz)),typeof s=='number'?new T.Vector3(s,s,s):new T.Vector3(...s));this.p.push([name,M,tint]);return this}
+ tree(name,x,z,ry=0,s=1,y=0){if(A.geo[name+'_bark'])this.add(name+'_bark',x,y,z,ry,s);const M=new T.Matrix4().compose(new T.Vector3(x,y,z),new T.Quaternion().setFromAxisAngle(new T.Vector3(0,1,0),ry),new T.Vector3(s,s,s));const g=A.geo[name+'_leaf'].clone();g.applyMatrix4(M);g.deleteAttribute('acol');g.deleteAttribute('mr');const mt='leaf_'+A.leafOf[name];(this.s.get(mt)||this.s.set(mt,[]).get(mt)).push(g);return this}
+ // 貼圖方塊，uv 以公尺計；mat 是 surf() 的回傳
+ box(mat,w,h,d,x,y,z,ry=0,uv=2,rx=0,rz=0){const g=new T.BoxGeometry(w,h,d);const P=g.attributes.position,N=g.attributes.normal,V=g.attributes.uv;for(let i=0;i<P.count;i++){const px=P.getX(i)+(ry?0:x),py=P.getY(i)+y,pz=P.getZ(i)+(ry?0:z);const nx=Math.abs(N.getX(i)),ny=Math.abs(N.getY(i));if(ny>.5)V.setXY(i,px/uv,pz/uv);else if(nx>.5)V.setXY(i,pz/uv,py/uv);else V.setXY(i,px/uv,py/uv)}g.applyMatrix4(new T.Matrix4().compose(new T.Vector3(x,y,z),new T.Quaternion().setFromEuler(new T.Euler(rx,ry,rz)),new T.Vector3(1,1,1)));(this.s.get(mat)||this.s.set(mat,[]).get(mat)).push(g);return this}
+ plane(mat,w,d,x,y,z,uv=3,ry=0){const g=new T.PlaneGeometry(w,d);g.rotateX(-Math.PI/2);const P=g.attributes.position,V=g.attributes.uv;for(let i=0;i<P.count;i++)V.setXY(i,(P.getX(i)+x)/uv,-(P.getZ(i)+z)/uv);if(ry)g.rotateY(ry);g.translate(x,y,z);(this.s.get(mat)||this.s.set(mat,[]).get(mat)).push(g);return this}
+ build(cell=20){const G=new T.Group();const by=new Map();for(const it of this.p){const e=it[1].elements,k=Math.round(e[12]/cell)+','+Math.round(e[14]/cell);(by.get(k)||by.set(k,[]).get(k)).push(it)}
+  for(const L of by.values()){let n=0,ni=0;for(const[a]of L){n+=A.geo[a].attributes.position.count;ni+=A.geo[a].index.count}const P=new Float32Array(n*3),N=new Int8Array(n*3),C=new Uint8Array(n*4),R=new Uint8Array(n*2),I=new Uint32Array(ni);let o=0,oi=0;const v=new T.Vector3(),nm=new T.Matrix3();
+   for(const[a,M,t]of L){const g=A.geo[a],p=g.attributes.position,q=g.attributes.normal;nm.getNormalMatrix(M);const c=p.count;for(let i=0;i<c;i++){v.fromBufferAttribute(p,i).applyMatrix4(M);v.toArray(P,(o+i)*3);v.fromBufferAttribute(q,i).applyMatrix3(nm).normalize();N[(o+i)*3]=v.x*127;N[(o+i)*3+1]=v.y*127;N[(o+i)*3+2]=v.z*127}
+    C.set(g.attributes.acol.array,o*4);if(t)for(let i=0;i<c;i++)for(let k=0;k<3;k++)C[(o+i)*4+k]=Math.min(255,C[(o+i)*4+k]*t[k]);R.set(g.attributes.mr.array,o*2);const ix=g.index.array;for(let i=0;i<ix.length;i++)I[oi+i]=ix[i]+o;o+=c;oi+=ix.length}
+   const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(P,3));g.setAttribute('normal',new T.BufferAttribute(N,3,true));g.setAttribute('acol',new T.BufferAttribute(C,4,true));g.setAttribute('mr',new T.BufferAttribute(R,2,true));g.setIndex(new T.BufferAttribute(I,1));const m=new T.Mesh(g,A.mats.prop);m.castShadow=m.receiveShadow=true;m.matrixAutoUpdate=false;G.add(m)}
+  for(const[mt,gs]of this.s){const g=T.BufferGeometryUtils.mergeGeometries(gs);const m=new T.Mesh(g,typeof mt=='string'?A.mats[mt]:mt);m.castShadow=!(mt.userData?.noShadow);m.receiveShadow=true;m.matrixAutoUpdate=false;if(typeof mt=='string'&&mt.startsWith('leaf'))m.customDepthMaterial=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking,map:A.mats[mt].map,alphaTest:.45,side:T.DoubleSide});G.add(m)}
+  return G}}
+export {T};
