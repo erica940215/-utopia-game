@@ -162,3 +162,6 @@ svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-lin
 @media(min-width:621px) and (min-height:461px){.mm3 #talk{left:calc(140px + var(--mw,120px) + var(--sa));top:calc(100px + var(--st))}.mm3 #say{left:calc(140px + var(--mw,120px) + var(--sa));top:calc(142px + var(--st))}.mm3 #obj{top:calc(max(222px,108px + var(--mh,52px)) + var(--st))}}
 @media(max-height:460px){#talk{left:calc(118px + var(--mw,120px) + var(--sa));top:calc(100px + var(--st))}#mate.m3~#talk{left:calc(118px + var(--mw,120px) + var(--sa))}#say{top:calc(152px + var(--st))}.mm3 #obj{top:calc(max(192px,106px + var(--mh,52px)) + var(--st))}}
 #mate .mm b{max-width:6.6em;overflow:hidden;text-overflow:ellipsis}
+#title .gw{margin-top:12px;align-self:flex-start;text-align:left;font-weight:900;font-size:14px;color:#1b1e17;background:var(--am);padding:9px 14px;border-radius:5px;max-width:100%}
+#fps{max-width:calc(100vw - 16px);white-space:normal;text-align:center}
+@media(max-width:620px){#fps{width:max-content}}

@@ -45,20 +45,38 @@ export function cutMat(name,o={}){const key='cut'+name+JSON.stringify(o);if(A.ma
 
 export function init(canvas,q){X.q=q;const r=X.r=new T.WebGLRenderer({canvas,antialias:q<1,powerPreference:'high-performance'});r.shadowMap.enabled=true;r.shadowMap.type=q>1?T.PCFSoftShadowMap:T.PCFShadowMap;r.toneMapping=T.ACESFilmicToneMapping;r.info.autoReset=false;
  X.cam=new T.PerspectiveCamera(34,1,1,150);X.env=new T.PMREMGenerator(r).fromScene(new T.RoomEnvironment(),.04).texture;resize()}
-const ratio=()=>Math.max(.5,Math.min(devicePixelRatio||1,[1,1.5,2][X.q])*(X.rs||1));
+// 總像素有上限，4K 螢幕才不會一次要畫八百萬點
+const CAP=[1.3e6,2.3e6,4.2e6];
+const ratio=()=>{const p=Math.max(.5,Math.min(devicePixelRatio||1,[1,1.5,2][X.q])),k=Math.sqrt(CAP[X.q]/(X.W*X.H*p*p));return Math.max(.35,p*Math.min(1,k)*(X.rs||1))};
 // 動態解析度：只改渲染大小，不重建後製
-export function scale(v){X.rs=v;const p=ratio();X.r.setPixelRatio(p);X.r.setSize(X.W,X.H,false);if(X.comp){X.comp.setPixelRatio(p)}}
-export function resize(){const W=innerWidth,H=innerHeight;X.W=W;X.H=H;X.r.setPixelRatio(ratio());X.r.setSize(W,H,false);X.cam.aspect=W/H;X.cam.updateProjectionMatrix();if(X.scene)buildPost()}
-export function quality(q){X.q=q;X.rs=1;if(X.sun){X.sun.shadow.map?.dispose();X.sun.shadow.map=null;X.sun.shadow.mapSize.setScalar([1024,1536,2048][q])}resize()}
+export function scale(v){X.rs=v;const p=ratio();X.r.setPixelRatio(p);X.r.setSize(X.W,X.H,false);if(X.comp)X.comp.setPixelRatio(p)}
+export function resize(){const W=innerWidth,H=innerHeight;X.W=W;X.H=H;const p=ratio();X.r.setPixelRatio(p);X.r.setSize(W,H,false);X.cam.aspect=W/H;X.cam.updateProjectionMatrix();if(!X.scene)return;if(X.comp&&X.cq===X.q){X.comp.setPixelRatio(p);X.comp.setSize(W,H)}else buildPost()}
+export function quality(q,rs=1){X.q=q;X.rs=rs;X.fn=0;if(X.sun){X.sun.shadow.map?.dispose();X.sun.shadow.map=null;X.sun.shadow.mapSize.setScalar([1024,1536,2048][q])}resize()}
+// 顯示卡的名字，還有瀏覽器是不是根本沒用到它
+export function gpu(gl){let n='';try{const e=gl.getExtension('WEBGL_debug_renderer_info');n=String(gl.getParameter(e?e.UNMASKED_RENDERER_WEBGL:gl.RENDERER)||'')}catch{}const soft=/swiftshader|llvmpipe|softpipe|basic render|software/i.test(n),disc=/nvidia|geforce|\brtx|\bgtx|quadro|radeon (rx|pro|r9|r7|hd [78])|\barc.{0,6}[ab]\d{3}/i.test(n),weak=!soft&&!disc&&/intel|\buhd\b|iris|radeon.{0,6}(graphics|vega|\d{3}m)|vega \d+/i.test(n);const m=/^ANGLE \([^,]*, ?(.+?)(?: \(0x|,| Direct3D| OpenGL|\)$)/.exec(n);return{raw:n,name:soft?'沒有使用（用處理器代替）':(m?m[1]:n).replace(/\((TM|R)\)/gi,'').replace(/\s+/g,' ').trim(),soft,weak,disc}}
 
+// 色調對應、轉色彩空間、調色一次做完，少畫兩輪
 const Grade={uniforms:{tDiffuse:{value:null},uT:{value:0},uHurt:{value:0},uNight:{value:0},uRed:{value:0}},vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
  fragmentShader:`varying vec2 vUv;uniform sampler2D tDiffuse;uniform float uT,uHurt,uNight,uRed;float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
- void main(){vec3 c=texture2D(tDiffuse,vUv).rgb;float l=dot(c,vec3(.299,.587,.114));vec2 q=vUv-.5;float v=dot(q,q);
+ void main(){gl_FragColor=texture2D(tDiffuse,vUv);
+ #include <tonemapping_fragment>
+ #include <colorspace_fragment>
+ vec3 c=gl_FragColor.rgb;float l=dot(c,vec3(.299,.587,.114));vec2 q=vUv-.5;float v=dot(q,q);
  c=mix(vec3(l),c,mix(1.12,.86,uNight));c+=mix(vec3(.012,.006,-.012),vec3(-.012,.0,.02),1.-smoothstep(.0,.5,l))*.9;c=mix(c,c*c*(3.-2.*c),.32);c=mix(c,vec3(l)*vec3(1.15,.55,.42),uRed*.35);
  c*=1.-v*(.62+uNight*.35);c+=(h(vUv+fract(uT))-.5)*.022;c=mix(c,vec3(.45,.02,.01),clamp(uHurt*v*2.6,0.,.75));gl_FragColor=vec4(c,1.);}`};
-function buildPost(){X.comp?.dispose?.();const {r,scene,cam,W,H,q}=X;if(q<1){X.comp=null;return}const pr=r.getPixelRatio();const rt=new T.WebGLRenderTarget(W*pr,H*pr,{type:T.HalfFloatType,samples:q>1?4:2});const c=X.comp=new T.EffectComposer(r,rt);c.setPixelRatio(pr);c.setSize(W,H);c.addPass(new T.RenderPass(scene,cam));
- if(q>1&&!isPhone){const g=new T.GTAOPass(scene,cam,W,H);g.updateGtaoMaterial({radius:.55,distanceExponent:1.4,thickness:1,scale:1.1,samples:12,screenSpaceRadius:false});g.blendIntensity=.85;const vc=new Map();g.overrideVisibility=()=>{scene.traverse(o=>{vc.set(o,o.visible);const m=o.material;if(o.isPoints||o.isLine||m&&!Array.isArray(m)&&m.transparent)o.visible=false})};g.restoreVisibility=()=>{scene.traverse(o=>{const v=vc.get(o);if(v!==undefined)o.visible=v});vc.clear()};c.addPass(g)}
- const b=X.bloom=new T.UnrealBloomPass(new T.Vector2(W/2,H/2),.42,.55,.86);c.addPass(b);c.addPass(new T.OutputPass());X.grade=new T.ShaderPass(Grade);c.addPass(X.grade)}
+// 牆角陰影需要的法線直接從深度算，不用把整個場景再畫一遍
+const Nrm={uniforms:{tDepth:{value:null},pi:{value:new T.Matrix4()}},vertexShader:Grade.vertexShader,fragmentShader:`varying vec2 vUv;uniform highp sampler2D tDepth;uniform mat4 pi;float d(ivec2 p){return texelFetch(tDepth,p,0).x;}vec3 w(vec2 u,float z){vec4 c=pi*vec4(vec3(u,z)*2.-1.,1.);return c.xyz/c.w;}
+ void main(){vec2 s=vec2(textureSize(tDepth,0));ivec2 p=ivec2(vUv*s);float c=d(p);if(c>=1.){gl_FragColor=vec4(.5,.5,1.,1.);return;}float l2=d(p-ivec2(2,0)),l1=d(p-ivec2(1,0)),r1=d(p+ivec2(1,0)),r2=d(p+ivec2(2,0)),b2=d(p-ivec2(0,2)),b1=d(p-ivec2(0,1)),t1=d(p+ivec2(0,1)),t2=d(p+ivec2(0,2));vec2 u=(vec2(p)+.5)/s,e=1./s;vec3 o=w(u,c);
+ vec3 x=abs(2.*l1-l2-c)<abs(2.*r1-r2-c)?o-w(u-vec2(e.x,0.),l1):w(u+vec2(e.x,0.),r1)-o;vec3 y=abs(2.*b1-b2-c)<abs(2.*t1-t2-c)?o-w(u-vec2(0.,e.y),b1):w(u+vec2(0.,e.y),t1)-o;gl_FragColor=vec4(normalize(cross(x,y))*.5+.5,1.);}`};
+function buildPost(){const old=X.comp;if(old){for(const p of old.passes)p.dispose?.();X.nr?.dispose();X.nr=null;old.dispose()}const {r,scene,cam,W,H,q}=X;X.cq=q;X.comp=X.grade=null;if(q<1)return;const pr=r.getPixelRatio(),rt=new T.WebGLRenderTarget(W*pr,H*pr,{type:T.HalfFloatType,depthBuffer:false});const c=X.comp=new T.EffectComposer(r,rt);
+ // 只有畫場景的那張需要反鋸齒和深度，後面幾輪都用普通的
+ const A_=c.renderTarget1,B_=c.renderTarget2;B_.depthBuffer=true;B_.samples=q>1?(pr>1.4?2:4):2;const cr=c.render.bind(c);c.render=dt=>{c.writeBuffer=A_;c.readBuffer=B_;cr(dt)};
+ c.addPass(new T.RenderPass(scene,cam));
+ if(q>1&&!isPhone){const g=new T.GTAOPass(scene,cam,W,H),D=new g.depthTexture.constructor(W,H);D.format=1026;D.type=1014;B_.depthTexture=D;const N=X.nr=new T.WebGLRenderTarget(W/2,H/2,{depthBuffer:false}),np=new T.ShaderPass(Nrm);np.uniforms.tDepth.value=D;const nm=N.texture;g.normalRenderTarget.dispose();g.setGBuffer(D,nm);
+  g.updateGtaoMaterial({radius:.55,distanceExponent:1.4,thickness:1,scale:1.1,samples:12,screenSpaceRadius:false});g.blendIntensity=.85;
+  // 半解析度算就夠，反正最後會模糊
+  const ss=g.setSize.bind(g),gr=g.render.bind(g),gd=g.dispose.bind(g);g.setSize=(w,h)=>{w=Math.max(1,w>>1);h=Math.max(1,h>>1);N.setSize(w,h);ss(w,h)};g.render=(r,w,b,dt,m)=>{np.uniforms.pi.value.copy(cam.projectionMatrixInverse);np.renderToScreen=false;np.render(r,N,b,dt,m);gr(r,w,b,dt,m)};g.dispose=()=>{gd();np.dispose()};c.addPass(g)}
+ const b=X.bloom=new T.UnrealBloomPass(new T.Vector2(W/2,H/2),.42,.55,.86);c.addPass(b);X.grade=new T.ShaderPass(Grade);c.addPass(X.grade);c.setPixelRatio(pr);c.setSize(W,H)}
 
 // ---- 場景共用的燈光組（數量固定，避免重編譯）
 export function newScene(){const s=X.scene=new T.Scene();s.environment=X.env;s.environmentIntensity=.45;s.fog=new T.FogExp2(0x9aa39a,.012);s.background=new T.Color(0x9aa39a);
@@ -116,7 +134,9 @@ export function fxTick(dt,p,rain){for(let i=0;i<N;i++){if(P.life[i]<=0){P.siz[i]
  P.g.attributes.position.needsUpdate=P.g.attributes.pc.needsUpdate=P.g.attributes.ps.needsUpdate=true;P.m.uniforms.h.value=(X.comp?X.r.getPixelRatio():X.r.getPixelRatio())*X.H/(2*Math.tan(X.cam.fov*Math.PI/360));
  for(const m of P.tr)if(m.visible){m.t-=dt;m.material.opacity=Math.max(0,m.t/.07);if(m.t<=0)m.visible=false}X.muz.intensity*=Math.exp(-dt*22);if(X.muz.intensity<.05)X.muz.intensity=0;
  P.rm.visible=rain>0;if(rain>0){P.rm.position.set(p.x,0,p.z);const a=P.rain,n=rain>1?1100:520;P.rm.geometry.setDrawRange(0,n*2);P.rm.material.opacity=rain>1?.36:.28;for(let i=0;i<(rain>1?5:2);i++)if(Math.random()<dt*40)puff(p.x+rn(-13,13),.05,p.z+rn(-11,11),{vy:.5,c:0xb8c8d4,a:.32,s0:.1,s1:.3,life:.22});for(let i=0;i<n;i++){let y=a[i*6+1]-dt*17;if(y<0){y+=16;a[i*6]=rn(-20,20);a[i*6+2]=rn(-20,20)}a[i*6+1]=y;a[i*6+3]=a[i*6]+.06;a[i*6+4]=y+.55;a[i*6+5]=a[i*6+2]}P.rm.geometry.attributes.position.needsUpdate=true}}
-export function render(){X.pre?.();if(self.__nr)return;X.r.info.reset();if(isPhone){const m=X.r.shadowMap;m.autoUpdate=false;m.needsUpdate=(X.fn=(X.fn||0)+1)%2==1}if(X.comp){X.grade.uniforms.uT.value=U.time.value%10;X.comp.render()}else X.r.render(X.scene,X.cam)}
+export function render(){X.pre?.();if(self.__nr)return;X.r.info.reset();{const m=X.r.shadowMap,k=X.soft?6:isPhone||X.q<2?2:1;m.autoUpdate=k<2;if(k>1)m.needsUpdate=(X.fn=(X.fn||0)+1)%k==1||!X.sun?.shadow.map}const q=X.diag&&tq();if(X.comp){X.grade.uniforms.uT.value=U.time.value%10;X.comp.render()}else X.r.render(X.scene,X.cam);q&&q()}
+// 量顯示卡真正花的時間（打開「顯示幀數」才量）
+const TQ={e:undefined,w:[],b:null};function tq(){const gl=X.r.getContext();if(TQ.e===undefined)TQ.e=gl.getExtension('EXT_disjoint_timer_query_webgl2')||null;const e=TQ.e;if(!e)return;while(TQ.w.length&&gl.getQueryParameter(TQ.w[0],gl.QUERY_RESULT_AVAILABLE)){const o=TQ.w.shift();if(!gl.getParameter(e.GPU_DISJOINT_EXT)){const v=gl.getQueryParameter(o,gl.QUERY_RESULT)/1e6;X.gms=X.gms==null?v:X.gms+(v-X.gms)*.1}gl.deleteQuery(o)}if(TQ.w.length>5)return;const o=gl.createQuery();gl.beginQuery(e.TIME_ELAPSED_EXT,o);return()=>{gl.endQuery(e.TIME_ELAPSED_EXT);TQ.w.push(o)}}
 export function project(x,y,z,o){V.set(x,y,z).project(X.cam);o.x=(V.x*.5+.5)*X.W;o.y=(-V.y*.5+.5)*X.H;return V.z<1}
 const ray=new T.Raycaster(),pl=new T.Plane(new T.Vector3(0,1,0),0);
 export function ground(sx,sy,h=0){ray.setFromCamera(new T.Vector2(sx/X.W*2-1,-(sy/X.H)*2+1),X.cam);pl.constant=-h;return ray.ray.intersectPlane(pl,new T.Vector3())}
