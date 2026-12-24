@@ -21,7 +21,9 @@ export const atHome=()=>!!(G.S&&TN.home&&inH(G.P.x,G.P.z,G.drv?14:7));
 export function spots(){const S=G.S,L=[];for(const f of TN.home.fur){const d=FT[f.t];if(f.gone||!d?.cap)continue;L.push({id:f.id,t:f.t,n:d.n,r:ROLE[f.t],low:LOW.has(f.t),cap:O.capOf(f),x:f.x,z:f.z,cold:d.cold,f,c:O.cont(f)})}
  for(const b of G.B){if(b.hp<=0||!inH(b.x,b.z,12))continue;if(b.t=='crate'){const id='B'+b.id;L.push({id,t:'crate',n:BUILD.crate.n,r:'mat',cap:BUILD.crate.box,x:b.x,z:b.z,c:S.cont[id]||(S.cont[id]={})})}else if(b.t=='fur'&&FT[b.ft]?.cap&&b.fid){const d=FT[b.ft];L.push({id:b.fid,t:b.ft,n:d.n,r:ROLE[b.ft],low:LOW.has(b.ft),cap:d.cap,x:b.x,z:b.z,cold:d.cold,c:S.cont[b.fid]||(S.cont[b.fid]={})})}}return L}
 // 停在家旁邊、後車廂有東西的車
-export const trunks=()=>G.cars.filter(c=>!c.ai&&!c.rem&&Math.abs(c.v||0)<.5&&inH(c.x,c.z,14)&&(c.own||c.key||G.S.cont['c'+c.id])&&Object.keys(G.S.cont['c'+c.id]||{}).length);
+export const trunks=()=>G.cars.filter(c=>!c.ai&&!c.rem&&Math.abs(c.v||0)<.5&&inH(c.x,c.z,14)&&(c.own||c.key||G.S.cont['c'+c.id])&&Object.keys(goods(G.S.cont['c'+c.id])).length);
+// 後車廂裡的動物不算貨
+export const goods=c=>{const o={};for(const k in c||{})if(!ITEMS[k]?.live)o[k]=c[k];return o};
 const free=L=>{for(const s of L)s.free=s.cap-O.wt(s.c);return L};
 // 把 n 個 k 分進櫃子。put 決定真的放還是只試算
 function place(L,k,n,put){const gr=group(k),w=O.itm(k).w||.001;const sc=s=>{let v=s.low?40:s.r==gr?0:1+NEXT[gr].indexOf(s.r);if(!s.low&&v==0&&s.r!=gr)v=20;if(s.r=='fresh'&&gr!='fresh')v=gr=='drink'||gr=='food'?18:60;return v-(s.c[k]?.5:0)-s.cap*.0005};
@@ -39,13 +41,13 @@ export const keepTxt=k=>{const v=keepOf(k);return ITEMS[k].cat=='任務'?'':!v?'
 export function keptW(){const S=G.S,K=new Set();S.weps.forEach((w,i)=>{if(w.lk||i==S.cur)K.add(i)});for(const t of['gun','melee']){if([...K].some(i=>WEAPONS[S.weps[i].id].t==t))continue;let b=-1,v=-1;S.weps.forEach((w,i)=>{const x=WEAPONS[w.id];if(x.t!=t)return;const q=x.dmg*(x.pel||1)/x.rate*(t=='gun'&&!(S.inv[x.ammo]>0||w.mag)?.2:1);if(q>v){v=q;b=i}});if(b>=0)K.add(b)}return K}
 export function stay(k,n,K=keptW()){const it=ITEMS[k];if(!it||it.cat=='任務')return n;let q=Math.min(n,keepOf(k));if(it.cat=='彈藥')for(const i of K){const x=WEAPONS[G.S.weps[i].id];if(x.ammo==k)q=Math.max(q,Math.min(n,Math.max(30,x.mag*4)))}return q}
 // 背包裡會被收走的東西
-export function out(){const S=G.S,K=keptW(),it={},wi=[];for(const k in S.inv){const n=S.inv[k]-stay(k,S.inv[k],K);if(n>0)it[k]=n}S.weps.forEach((w,i)=>{if(K.has(i))return;wi.push(i);const x=WEAPONS[w.id],k='w:'+w.id+(x.dur?':'+Math.round(w.dur):'');it[k]=(it[k]||0)+1});return{it,wi,K}}
+export function out(){const S=G.S,K=keptW(),it={},wi=[];for(const k in S.inv){if(ITEMS[k]?.live)continue;const n=S.inv[k]-stay(k,S.inv[k],K);if(n>0)it[k]=n}S.weps.forEach((w,i)=>{if(K.has(i))return;wi.push(i);const x=WEAPONS[w.id],k='w:'+w.id+(x.dur?':'+Math.round(w.dur):'');it[k]=(it[k]||0)+1});return{it,wi,K}}
 export const outW=()=>O.wt(out().it);
 
 // ---- 真的動手。多人時由房主執行，兩邊才不會同時搬同一個櫃子
 const busyC=s=>G.mates.some(m=>m.on&&m.open===s.id)||G.net&&G.ui.openId?.()===s.id;
 function exec(m){const S=G.S,L=free(spots().filter(s=>!busyC(s)));
- if(m.a=='in'){const lost={};for(const k of byG(m.it||{})){const r=place(L,k,m.it[k],1);if(r>0)lost[k]=r}if(Object.keys(lost).length)g.dropAt(m.x,m.z,lost);let left=0;for(const id of m.tr||[]){const c=S.cont[id];if(!c)continue;for(const k of byG(c)){const r=place(L,k,c[k],1);if(r>0){c[k]=r;left+=r}else delete c[k]}}clean(L);return left}
+ if(m.a=='in'){const lost={};for(const k of byG(m.it||{})){const r=place(L,k,m.it[k],1);if(r>0)lost[k]=r}if(Object.keys(lost).length)g.dropAt(m.x,m.z,lost);let left=0;for(const id of m.tr||[]){const c=S.cont[id];if(!c)continue;for(const k of byG(goods(c))){const r=place(L,k,c[k],1);if(r>0){c[k]=r;left+=r}else delete c[k]}}clean(L);return left}
  // 整理：全部拿出來，照類別重新放
  const all={};for(const s of L){for(const k in s.c){all[k]=(all[k]||0)+s.c[k];delete s.c[k]}s.free=s.cap}
  for(const k of byG(all)){const r=place(L,k,all[k],1);if(r>0){const s=L.reduce((a,b)=>b.free>a.free?b:a);s.c[k]=(s.c[k]||0)+r;s.free-=r*O.itm(k).w}}clean(L);return 0}
@@ -55,11 +57,11 @@ const run=m=>{if(G.auth)return exec(m);G.ev({e:'wh',...m});return 0};
 // mode：bag 背包、car 後車廂、both 兩個一起、tidy 整理
 export function start(mode){const S=G.S,P=G.P,ui=G.ui;if(G.drv)return g.say('先下車',1);if(P.busy)return;if(!atHome())return g.say('回到家才能用',1);const bag=mode=='bag'||mode=='both',car=mode=='car'||mode=='both';ui.close();ui.hideMore?.();
  if(mode=='tidy')return g.busy(4,'整理櫃子',()=>{if(!atHome())return;run({a:'tidy'});sfx('pack',.8);g.say('整理好了，同一類的東西都放在一起')});
- const w=(bag?outW():0)+(car?trunks().reduce((s,c)=>s+O.wt(S.cont['c'+c.id]),0):0);if(w<=0)return g.say(car&&!bag?'後車廂是空的':'沒有要收的東西');
+ const w=(bag?outW():0)+(car?trunks().reduce((s,c)=>s+O.wt(goods(S.cont['c'+c.id])),0):0);if(w<=0)return g.say(car&&!bag?'後車廂是空的':'沒有要收的東西');
  g.busy(clamp(2.6+w*.05,3,8),car?'把東西搬進家裡':'把東西收進櫃子',()=>{if(!atHome())return;let left=0,kinds=0,sent={};const L=free(spots().filter(s=>!busyC(s)));
   if(bag){const o=out();const T=trial(L,o.it);const got={};for(const k in o.it){const n=o.it[k]-(T[k]||0);if(n>0){got[k]=n;kinds++}left+=T[k]||0}
    const cw=S.weps[S.cur],dead=new Set(),q={...got};for(const i of o.wi){const e=S.weps[i],x=WEAPONS[e.id],k='w:'+e.id+(x.dur?':'+Math.round(e.dur):'');if(!(q[k]>0))continue;q[k]--;dead.add(e);if(x.ammo&&e.mag)O.give(x.ammo,e.mag)}S.weps=S.weps.filter(e=>!dead.has(e));S.cur=cw?S.weps.indexOf(cw):-1;P.setW();for(const k in got)if(!k.startsWith('w:'))O.take(k,got[k]);sent=got}
-  const tr=car?trunks():[];for(const c of tr)kinds+=Object.keys(S.cont['c'+c.id]).length;let r;if(G.auth)r=run({a:'in',it:sent,tr:tr.map(c=>'c'+c.id),x:P.x,z:P.z});else{r=0;for(const c of tr){const T=trial(L,S.cont['c'+c.id]);for(const k in T)r+=T[k]}run({a:'in',it:sent,tr:tr.map(c=>'c'+c.id),x:+P.x.toFixed(1),z:+P.z.toFixed(1)})}
+  const tr=car?trunks():[];for(const c of tr)kinds+=Object.keys(goods(S.cont['c'+c.id])).length;let r;if(G.auth)r=run({a:'in',it:sent,tr:tr.map(c=>'c'+c.id),x:P.x,z:P.z});else{r=0;for(const c of tr){const T=trial(L,goods(S.cont['c'+c.id]));for(const k in T)r+=T[k]}run({a:'in',it:sent,tr:tr.map(c=>'c'+c.id),x:+P.x.toFixed(1),z:+P.z.toFixed(1)})}
   left+=r;sfx('drop',.8);sfx('pack',.6);g.say(left?`${kinds} 種東西入庫。櫃子滿了，還有 ${left} 個放不下`:`${kinds} 種東西入庫了`,left>0);ui.hud();ui.carUI?.()})}
 // 試算：放不下的會剩多少。會用掉 L 的 free
 function trial(L,it){const T={};for(const k of byG(it)){const r=place(L,k,it[k],0);if(r>0)T[k]=r}return T}
@@ -67,10 +69,10 @@ function trial(L,it){const T={};for(const k of byG(it)){const r=place(L,k,it[k],
 // ---- 給畫面看的數字
 export function stock(){const L=spots(),o={};let used=0,cap=0;for(const s of L){cap+=s.cap;used+=O.wt(s.c);for(const k in s.c){if(!(s.c[k]>0))continue;const e=o[k]||(o[k]={n:0,at:[]});e.n+=s.c[k];const a=e.at.find(a=>a[0]==s.n);if(a)a[1]+=s.c[k];else e.at.push([s.n,s.c[k]])}}return{o,used,cap,L}}
 export function total(k){let n=0;for(const f of TN.home?.fur||[])if(!f.gone)n+=G.S.cont[f.id]?.[k]||0;for(const b of G.B)if(b.t=='crate'||b.fid)n+=G.S.cont[b.fid||'B'+b.id]?.[k]||0;return n}
-export function days(st){let f=0,w=0;for(const k in st.o){const i=ITEMS[k];if(!i||i.cat!='食物')continue;f+=(i.food||0)*st.o[k].n;w+=(i.water||0)*st.o[k].n}const k=[.8,1,1.15][G.S.diff]*1440*.85*(1+G.mates.length);return[f/(.042*k),w/(.056*k)]}
+export function days(st){let f=0,w=0;for(const k in st.o){const i=ITEMS[k];if(!i||i.cat!='食物')continue;f+=(i.food||0)*st.o[k].n;w+=(i.water||0)*st.o[k].n}const k=[.8,1,1.15,.65][G.S.diff]*1440*.85*(1+G.mates.length);return[f/(.042*k),w/(.056*k)]}
 // 沒有放在通電的冰箱裡、會壞的東西
 export function spoil(st){const o={};for(const s of st.L){if(s.cold&&g.powered(s.x,s.z))continue;for(const k in s.c)if(ITEMS[k]?.rot)o[k]=(o[k]||0)+s.c[k]}return Object.entries(o).sort((a,b)=>ITEMS[a[0]].rot-ITEMS[b[0]].rot)}
 export function take(k,n){let m=0;const w=O.itm(k).w||.001;const L=spots().filter(s=>s.c[k]>0).sort((a,b)=>(a.cold?1:0)-(b.cold?1:0)||a.c[k]-b.c[k]);n=Math.min(n,Math.floor((O.bagCap()*1.5-O.bagW())/w+1e-6));for(const s of L){const q=Math.min(n-m,s.c[k]);if(q<=0)break;s.c[k]-=q;m+=q}if(m)O.give(k,m);clean(L);return m}
 // 第一次帶東西回家時提醒一次
 let ht=0;
-export function hint(){if(G.M.hw||G.paused||G.drv||G.title||performance.now()-ht<1500)return;ht=performance.now();if(!atHome()||G.P.busy)return;if(outW()+trunks().reduce((s,c)=>s+O.wt(G.S.cont['c'+c.id]),0)<14)return;G.M.hw=1;g.saveMeta();g.say('按倉庫鈕，可以一次把背包和車上的東西收進櫃子')}
+export function hint(){if(G.M.hw||G.paused||G.drv||G.title||performance.now()-ht<1500)return;ht=performance.now();if(!atHome()||G.P.busy)return;if(outW()+trunks().reduce((s,c)=>s+O.wt(goods(G.S.cont['c'+c.id])),0)<14)return;G.M.hw=1;g.saveMeta();g.say('按倉庫鈕，可以一次把背包和車上的東西收進櫃子')}

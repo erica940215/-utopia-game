@@ -1,7 +1,7 @@
 // 隨機事件。排程只在單人或房主這邊跑；地圖上留下來的東西（空投箱、求救的人……）記在 S.mk，會存檔也會同步給隊友
 import {T,prop,character} from './assets.js';
 import {X,fx,puff,isPhone,seen} from './gfx.js';
-import {G,rn,pick,clamp,minD,people,blast,burn,gain} from './actors.js';
+import {G,rn,pick,clamp,minD,people,blast,burn,gain,late} from './actors.js';
 import {TN,Gd,W,H} from './town.js';
 import {bldAt} from './stream.js';
 import * as O from './ops.js';
@@ -30,20 +30,20 @@ const add=(c,o)=>{for(const k in o)c[k]=(c[k]||0)+o[k]};
 const zs=(x,z,n,ty,r=6,tm=160)=>{for(let i=0;i<n;i++){const p=L.spot(x,z,r*.5,r*1.6,true)||[x+rn(-r,r),z+rn(-r,r)];G.mz.push({x:p[0],z:p[1],t:pick(ty),tx:x+rn(-2,2),tz:z+rn(-2,2),tm})}};
 const log=t=>{const S=G.S;S.log.push([Math.max(0,S.day),t]);if(S.log.length>90)S.log.splice(1,1)};
 const fire=m=>{if(G.net)G.ev({e:'ev',...m});recv(m)};
-const lock=()=>[1.2,1,.85][G.S.diff];
+const lock=()=>[1.2,1,.85,1.4][G.S.diff];
 
 // ---- 各種事件。回傳 false 表示這次不成立，換別的
 const E={
  air(){const p=open(38,72,2.2);if(!p)return false;const q=people().sort((a,b)=>Math.hypot(a.x-p[0],a.z-p[1])-Math.hypot(b.x-p[0],b.z-p[1]))[0];const m=mark('drop',p[0],p[1],{air:1,sm:G.S.min+210});const c=loot(m,[['army',1],['ward',.8],[pick(['armory','kitchen','ammo','tools']),.8]],lock());add(c,{water:2,mre:2});if(Math.random()<.3)add(c,{serum:1});fire({k:'air',i:m.id,x:p[0],z:p[1],px:q.x,pz:q.z});g.wban('運輸機飛過','降落傘掛著一箱補給，紅煙會標出位置');log(`運輸機在${zone(p[0],p[1])}附近投下一箱補給。`)},
  alarm(){const c=near(24,46,c=>!c.wreck&&!c.own&&!c.siren);if(!c)return false;fire({k:'alarm',i:c.id})},
- surv(){const c=near(32,78,c=>(c.wreck||c.hp<=0)&&c.h<2.6)||near(32,78,c=>!c.own&&c.key!=2&&c.h<2.4);if(!c)return false;if(c.hp>0){c.hp=0;c.alarm=false;C.saveCar(c)}const m=mark('surv',+c.x.toFixed(2),+c.z.toFixed(2),{y:+(c.h*.98).toFixed(2),d:G.S.min+260,v:pick(['npc1','npc2','npc3','npc4']),r:+rn(0,6.28).toFixed(2),ci:c.id});zs(c.x,c.z,Math.round(ri(4,6)*[.7,1,1.3][G.S.diff]+G.S.day*.3),['walker','walker','walker','runner'],4,240);fire({k:'help',i:m.id});g.wsay('有人在喊救命。'+zone(c.x,c.z)+'附近，他被困在車頂上');log(`有人被殭屍困在${zone(c.x,c.z)}附近的車頂上求救。`)},
- herd(){const q=pick(people()),a=rn(0,6.283),s=pick([-1,1])*rn(13,20),sx=Math.sin(a),cz=Math.cos(a),x0=clamp(q.x-sx*58+cz*s,6,W-6),z0=clamp(q.z-cz*58-sx*s,6,H-6),x1=clamp(q.x+sx*95+cz*s,6,W-6),z1=clamp(q.z+cz*95-sx*s,6,H-6);if(Math.hypot(x0-q.x,z0-q.z)<34)return false;const n=Math.min(isPhone?18:26,Math.round((11+G.S.day*1.2)*[.7,1,1.25][G.S.diff]));for(let i=0;i<n;i++)G.mz.push({x:clamp(x0+rn(-7,7),3,W-3),z:clamp(z0+rn(-7,7),3,H-3),t:Math.random()<.08?'runner':'walker',tx:x1+rn(-5,5),tz:z1+rn(-5,5),tm:260});fire({k:'herd',x:x0,z:z0});g.wsay(`一大群殭屍從${D8[Math.round(Math.atan2(x0-q.x,z0-q.z)/(Math.PI/4)+8)%8]}走過來。牠們只是路過，別出聲`,1)},
+ surv(){const c=near(32,78,c=>(c.wreck||c.hp<=0)&&c.h<2.6)||near(32,78,c=>!c.own&&c.key!=2&&c.h<2.4);if(!c)return false;if(c.hp>0){c.hp=0;c.alarm=false;C.saveCar(c)}const m=mark('surv',+c.x.toFixed(2),+c.z.toFixed(2),{y:+(c.h*.98).toFixed(2),d:G.S.min+260,v:pick(['npc1','npc2','npc3','npc4']),r:+rn(0,6.28).toFixed(2),ci:c.id});zs(c.x,c.z,Math.round(ri(4,6)*[.7,1,1.3,.45][G.S.diff]+late()*.3),['walker','walker','walker','runner'],4,240);fire({k:'help',i:m.id});g.wsay('有人在喊救命。'+zone(c.x,c.z)+'附近，他被困在車頂上');log(`有人被殭屍困在${zone(c.x,c.z)}附近的車頂上求救。`)},
+ herd(){const q=pick(people()),a=rn(0,6.283),s=pick([-1,1])*rn(13,20),sx=Math.sin(a),cz=Math.cos(a),x0=clamp(q.x-sx*58+cz*s,6,W-6),z0=clamp(q.z-cz*58-sx*s,6,H-6),x1=clamp(q.x+sx*95+cz*s,6,W-6),z1=clamp(q.z+cz*95-sx*s,6,H-6);if(Math.hypot(x0-q.x,z0-q.z)<34)return false;const n=Math.min(isPhone?18:26,Math.round((11+late()*1.2)*[.7,1,1.25,.45][G.S.diff]));for(let i=0;i<n;i++)G.mz.push({x:clamp(x0+rn(-7,7),3,W-3),z:clamp(z0+rn(-7,7),3,H-3),t:Math.random()<.08?'runner':'walker',tx:x1+rn(-5,5),tz:z1+rn(-5,5),tm:260});fire({k:'herd',x:x0,z:z0});g.wsay(`一大群殭屍從${D8[Math.round(Math.atan2(x0-q.x,z0-q.z)/(Math.PI/4)+8)%8]}走過來。牠們只是路過，別出聲`,1)},
  storm(){const S=G.S;if(storm()||S.rain)return false;S.stE=S.min+rn(130,230);S.rain=1;fire({k:'bolt'});g.wban('雷雨','雨聲會蓋掉你的腳步和開門聲');log('下起雷雨。雨聲很大，牠們比較聽不見。')},
  fog(){const S=G.S;if(fog()>0||storm())return false;S.fogS=S.min;S.fogE=S.min+rn(150,250);g.wban('起霧了','你看不遠，牠們也一樣')},
  fire(){const c=near(24,48,c=>!c.wreck&&!c.own&&c.key!=2&&c.hp>0&&!bldAt(c.x,c.z));if(!c)return false;fire({k:'fire',i:c.id});g.wsay(`${dir(c.x,c.z)}有輛車燒起來了，離它遠一點！`,1)},
  radio(){const p=open(60,150,1.2);if(!p)return false;const m=mark('cache',p[0],p[1],{r:+rn(0,6.28).toFixed(2)});add(loot(m,[[pick(['ward','kitchen']),1],[pick(['armory','tools','army']),.8]],lock()),{can:2,bandage:1});fire({k:'radio'});g.wsay(`收音機：「……我在${zone(p[0],p[1])}附近埋了一箱東西，我回不去了，給你們吧……」`);log(`收音機裡有人說，他在${zone(p[0],p[1])}附近藏了一箱補給。位置標在地圖上。`)},
  power(){const S=G.S;if(g.gridOn())return false;S.gridB=S.min+rn(80,140);fire({k:'power',on:1});g.wban('電來了','全鎮的燈突然亮起，不知道能撐多久');log('停電的小鎮突然恢復供電一下子。')},
- crash(){const S=G.S;if(S.flags.hcr)return false;const p=open(52,95,4.2);if(!p)return false;S.flags.hcr=1;const m=mark('heli',p[0],p[1],{air:1,sm:S.min+900,r:+rn(0,6.28).toFixed(2)});add(loot(m,[['army',1.4],['armory',1],['ward',.7]],lock()),{antib:1,a556:30});zs(p[0],p[1],Math.round(ri(5,7)*[.7,1,1.3][S.diff]),['armor','walker','armor','runner'],7,60);fire({k:'crash',i:m.id,x:p[0],z:p[1]});g.wban('直升機失控了',`它拖著黑煙往${zone(p[0],p[1])}墜落`,true);log(`一架軍用直升機墜毀在${zone(p[0],p[1])}附近。上面應該還有軍方物資。`)},
+ crash(){const S=G.S;if(S.flags.hcr)return false;const p=open(52,95,4.2);if(!p)return false;S.flags.hcr=1;const m=mark('heli',p[0],p[1],{air:1,sm:S.min+900,r:+rn(0,6.28).toFixed(2)});add(loot(m,[['army',1.4],['armory',1],['ward',.7]],lock()),{antib:1,a556:30});zs(p[0],p[1],Math.round(ri(5,7)*[.7,1,1.3,.45][S.diff]),['armor','walker','armor','runner'],7,60);fire({k:'crash',i:m.id,x:p[0],z:p[1]});g.wban('直升機失控了',`它拖著黑煙往${zone(p[0],p[1])}墜落`,true);log(`一架軍用直升機墜毀在${zone(p[0],p[1])}附近。上面應該還有軍方物資。`)},
  // 災變前
  police(){if(!C.aiCar('police',19))return false;g.wsay(pick(['一輛警車鳴著笛衝過去。','警笛聲從醫院方向傳來。']))},
  conv(){const map={};let n=0;for(let i=0;i<3;i++)if(C.aiCar(i==1?'truck':'trucka',9.5,{cv:map,lag:i}))n++;if(!n)return false;g.wsay('軍方車隊開進鎮上。沒有人說是為了什麼。')},

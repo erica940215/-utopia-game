@@ -1,39 +1,43 @@
 // 整座鎮的活物：殭屍群（遠的只記座標）、災變前的居民、聲音傳播、屍群來襲
 import {A,T,character,prop} from './assets.js';
 import {X,fx,puff,isPhone,seen} from './gfx.js';
-import {G,Zombie,rn,pick,angd,clamp,collide,lvl,nearP,minD,people} from './actors.js';
+import {G,Zombie,rn,pick,angd,clamp,collide,lvl,nearP,minD,people,late} from './actors.js';
 import {TN,Gd,P,GX,GZ,W,H,typ,DENS,roadV,roadH} from './town.js';
 import {bldAt} from './stream.js';
 import {rng} from './ops.js';
 import {ZT,HORDES} from './data.js';
 import * as Sr from './search.js';
 import {sfx} from './sfx.js';
-const TY=Object.keys(ZT),df=()=>[.72,1,1.35][G.S.diff];
+const TY=Object.keys(ZT),df=()=>[.72,1,1.35,.5][G.S.diff];
 export const mz=()=>G.mz;
 const mixPick=(day)=>{const r=Math.random();if(r<.02+day*.006)return'brute';if(r<.055+day*.012)return'runner';if(r<.06+day*.016)return'armor';if(r<.065+day*.019)return'scream';return r<.24?'crawler':'walker'};
 const free=(x,z)=>x>1&&z>1&&x<W-1&&z<H-1&&!Gd.blocked(x,z);
 export function spot(x,z,r0,r1,out){for(let i=0;i<24;i++){const a=rn(0,6.283),r=rn(r0,r1),u=x+Math.sin(a)*r,v=z+Math.cos(a)*r;if(free(u,v)&&(!out||!bldAt(u,v)))return[u,v]}return null}
+// 玩家分成幾群（45 公尺內算同一群）。分開走時，每一群身邊都要有殭屍
+const crowd=PL=>{const n=PL.length;if(n<2)return 1;const C=[];for(const p of PL)if(!C.some(c=>Math.hypot(c.x-p.x,c.z-p.z)<45))C.push(p);const k=C.length;return Math.min(1+.55*(k-1)+.3*(n-k),(isPhone?80:150)/G.maxZ)};
+// 人最多的那一群的中心，屍群往那裡走
+const hub=()=>{const PL=people();if(PL.length<3)return G.P;let b=G.P,m=-1;for(const p of PL){const n=PL.filter(q=>Math.hypot(q.x-p.x,q.z-p.z)<40).length;if(n>m){m=n;b=p}}return b};
 // 災變時把整座鎮填滿。住宅區和商店街最密
 export function populate(n){const cs=[];let tot=0;for(let j=0;j<GZ;j++)for(let i=0;i<GX;i++){const w=DENS[typ(i,j)]||.3;tot+=w;cs.push([i,j,tot])}const Pl=G.P;let k=0;while(k<n){let r=Math.random()*tot;const c=cs.find(c=>r<=c[2]);const x=(c[0]+Math.random())*P,z=(c[1]+Math.random())*P;const d=minD(x,z);k++;if(d<(G.S.day>1?80:30)||!free(x,z)||bldAt(x,z))continue;const h=TN.home;if(Math.hypot(x-h.cx,z-h.cz)<34&&Math.random()<.8)continue;G.mz.push({x,z,t:mixPick(G.S.day)})}}
 // 房子裡的殭屍：第一次靠近才決定
 const IN={house:[.4,1,3],shop:[.12,2,5],public:[0,6,12],barn:[.4,1,3],shed:[.8,1,1],motel:[.2,2,4]},IP={hosp:16,school:13,police:8,ware:7,lab:15,hangar:8,church:7,mart:9};
-function fill(b){const S=G.S;S.seen[b.id]=1;if(b.own||S.flags.clr?.[b.id])return;const q=IN[b.kind]||IN.house;if(!IP[b.plan]&&Math.random()<q[0])return;let n=IP[b.plan]?IP[b.plan]*rn(.75,1.15):rn(q[1],q[2]+.99);if(Sr.again(b))n*=.5;/* 清過的房子，後來晃進去的少一些 */n=Math.max(1,Math.floor(n*[.7,.95,1.25][S.diff]*(1+S.day*.025)));for(let i=0;i<n;i++){for(let t=0;t<12;t++){const x=rn(b.x0+.6,b.x1-.6),z=rn(b.z0+.6,b.z1-.6);if(bldAt(x,z)!==b||Gd.blocked(x,z)||minD(x,z)<5)continue;const ty=b.plan=='lab'?pick(['armor','walker','runner','walker','brute']):b.plan=='police'||b.plan=='hangar'?(Math.random()<.35?'armor':'walker'):mixPick(S.day);G.mz.push({x,z,t:ty,h:b.id});break}}if(b.plan=='lab'&&!S.flags.boss){const c=b.core;G.mz.push({x:c.x,z:c.z+3,t:'boss',h:b.id})}}
+function fill(b){const S=G.S;S.seen[b.id]=1;if(b.own||S.flags.clr?.[b.id])return;const q=IN[b.kind]||IN.house;if(!IP[b.plan]&&Math.random()<q[0])return;let n=IP[b.plan]?IP[b.plan]*rn(.75,1.15):rn(q[1],q[2]+.99);if(Sr.again(b))n*=.5;/* 清過的房子，後來晃進去的少一些 */n=Math.max(1,Math.floor(n*[.7,.95,1.25,.45][S.diff]*(1+late()*.025)));for(let i=0;i<n;i++){for(let t=0;t<12;t++){const x=rn(b.x0+.6,b.x1-.6),z=rn(b.z0+.6,b.z1-.6);if(bldAt(x,z)!==b||Gd.blocked(x,z)||minD(x,z)<5)continue;const ty=b.plan=='lab'?pick(['armor','walker','runner','walker','brute']):b.plan=='police'||b.plan=='hangar'?(Math.random()<.35?'armor':'walker'):mixPick(S.day);G.mz.push({x,z,t:ty,h:b.id});break}}if(b.plan=='lab'&&!S.flags.boss){const c=b.core;G.mz.push({x:c.x,z:c.z+3,t:'boss',h:b.id})}}
 const rec=z=>({x:z.x,z:z.z,t:z.type,h:z.home,hp:z.hp,v:z.v,u:z.hunt?1:0,...(z.mode?{tx:z.mode==2?(z.tg||G.P).x:z.tx,tz:z.mode==2?(z.tg||G.P).z:z.tz,tm:14}:{})});
-export function life(dt){if(!G.auth){npcs(dt);return}const S=G.S,Pl=G.P,PL=people(),maxZ=Math.round(G.maxZ*[1,1,1.4,1.7][PL.length]);G.lT=(G.lT||0)-dt;const px=Pl.x,pz=Pl.z,L=G.mz;const live=S.phase!='prep';
+export function life(dt){if(!G.auth){npcs(dt);return}const S=G.S,Pl=G.P,PL=people();if(G.tick%30==1||!G.mzN)G.mzN=Math.round(G.maxZ*crowd(PL));const maxZ=G.mzN;G.lT=(G.lT||0)-dt;const px=Pl.x,pz=Pl.z,L=G.mz;const live=S.phase!='prep';
  if(live&&G.lT<0){G.lT=.25;for(const b of TN.blds)if(!S.seen[b.id]){for(const p of PL)if(Math.hypot(Math.max(0,b.x0-p.x,p.x-b.x1),Math.max(0,b.z0-p.z,p.z-b.z1))<34){fill(b);break}}
   const R=PL.some(p=>p.car)?62:isPhone?44:50;let act=0;for(let i=G.Z.length-1;i>=0;i--){const z=G.Z[i];if(z.dead)continue;if(minD(z.x,z.z)>R+14){L.push(rec(z));z.remove();G.Z.splice(i,1)}else act++}
   const c=[];for(let i=0;i<L.length;i++){const m=L[i],d=PL.length>1?Math.min(...PL.map(p=>(m.x-p.x)**2+(m.z-p.z)**2)):(m.x-px)**2+(m.z-pz)**2;if(d<R*R)c.push([d-(m.u?900:0),i])}c.sort((a,b)=>a[0]-b[0]);
   // 滿了就把最遠、沒注意到你的換出去
   if(act>=maxZ&&c.length){const fd=z=>minD(z.x,z.z);const far=G.Z.filter(z=>!z.dead&&z.mode<2).sort((a,b)=>fd(b)-fd(a))[0];if(far&&fd(far)**2>c[0][0]+260){L.push(rec(far));far.remove();G.Z.splice(G.Z.indexOf(far),1);act--}}
-  const rm=[];for(const[,i]of c){if(act>=maxZ||rm.length>=4)break;const m=L[i];if(!free(m.x,m.z)){const p=spot(m.x,m.z,.5,4,!m.h);if(!p){m.x+=rn(-3,3);m.z+=rn(-3,3);continue}m.x=p[0];m.z=p[1]}const z=Zombie.get(m.t,m.x,m.z,{home:m.h,hp:m.hp,v:m.v,hunt:m.u,mode:m.u?2:m.tm>0?1:0,tx:m.tx,tz:m.tz});if(m.tm>0)z.tm=m.tm;G.Z.push(z);if(z.t.boss)G.boss=z;act++;rm.push(i)}rm.sort((a,b)=>b-a).forEach(i=>{L[i]=L[L.length-1];L.pop()})}
+  const rm=[];for(const[,i]of c){if(act>=maxZ||rm.length>=(PL.length>3?8:4))break;const m=L[i];/* 只記座標的那些是直線走的，會穿牆。冒出來時不能直接在屋子裡 */const inn=!m.h&&m.t!='boss'&&bldAt(m.x,m.z);if(inn||!free(m.x,m.z)){const p=inn?spot(m.x,m.z,3,16,true):spot(m.x,m.z,.5,4,!m.h);if(!p){m.x+=rn(-3,3);m.z+=rn(-3,3);continue}m.x=p[0];m.z=p[1]}const z=Zombie.get(m.t,m.x,m.z,{home:m.h,hp:m.hp,v:m.v,hunt:m.u,mode:m.u?2:m.tm>0?1:0,tx:m.tx,tz:m.tz});if(m.tm>0)z.tm=m.tm;G.Z.push(z);if(z.t.boss)G.boss=z;act++;rm.push(i)}rm.sort((a,b)=>b-a).forEach(i=>{L[i]=L[L.length-1];L.pop()})}
  // 遠方的群體慢慢移動
- const k=G.tick%12;const e=dt*12;for(let i=k;i<L.length;i+=12){const m=L[i];if(m.u){const p=PL.length>1?nearP(m.x,m.z,1):Pl;m.tx=p.x;m.tz=p.z;m.tm=9}if(m.h&&!(m.tm>0))continue;if(m.tm>0){m.tm-=e;const dx=m.tx-m.x,dz=m.tz-m.z,d=Math.hypot(dx,dz);if(d<4){m.tm=0;continue}const v=(m.u?1.7:.95)*e;m.x+=dx/d*Math.min(v,d);m.z+=dz/d*Math.min(v,d);m.h=null}else{m.x=clamp(m.x+rn(-.5,.5)*e,2,W-2);m.z=clamp(m.z+rn(-.5,.5)*e,2,H-2)}}
+ const k=G.tick%12;const e=dt*12;for(let i=k;i<L.length;i+=12){const m=L[i];if(m.u){const p=PL.length>1?nearP(m.x,m.z,1):Pl;m.tx=p.x;m.tz=p.z;m.tm=9}if(m.h&&!(m.tm>0))continue;if(m.tm>0){m.tm-=e;const dx=m.tx-m.x,dz=m.tz-m.z,d=Math.hypot(dx,dz);if(m.u&&d<30)continue;/* 場上滿了的先在外圍等，不能直接走進屋裡 */if(d<4){m.tm=0;continue}const v=(m.u?1.7:.95)*e;m.x+=dx/d*Math.min(v,d);m.z+=dz/d*Math.min(v,d);m.h=null}else{m.x=clamp(m.x+rn(-.5,.5)*e,2,W-2);m.z=clamp(m.z+rn(-.5,.5)*e,2,H-2)}}
  npcs(dt)}
 // ---- 聲音。r 是能聽到的半徑，牆會擋掉一部分
 export function noise(x,z,r,kind){if(!G.S||G.S.phase=='prep')return;if(!G.auth){G.net?.noise(x,z,r,kind);return}if(G.S.stE>G.S.min&&kind!='horn'&&kind!='boom')r*=.55;const bi=bldAt(x,z);let any=false;for(const m of G.Z){if(m.dead||m.mode==2)continue;const d=Math.hypot(m.x-x,m.z-z);let q=r*(m.bi!==bi?(kind=='step'?.4:.72):1);if(d<q){m.wake(x+rn(-1,1)*d*.12,z+rn(-1,1)*d*.12,8+r*.25);any=true}}
  if(any&&(G.n2T||0)<G.tick){G.n2T=G.tick+(r>20?18:30);G.nav2.flow(x,z,900)}if(r>12)for(const m of G.mz){if(m.u)continue;const d=Math.hypot(m.x-x,m.z-z);const q=r*(m.h?.55:1)*(kind=='car'?1:1.25);if(d<q&&(kind!='car'||Math.random()<.25)){m.tx=x+rn(-4,4);m.tz=z+rn(-4,4);m.tm=12+d*.9;if(m.h)m.h=null}}}
 // ---- 屍群：從某個方向走過來，會一直追著你
-export function horde(h){const Pl=G.P,a=rn(0,6.283);let n=0;const mix=Object.entries(h.mix),tot=mix.reduce((s,[,v])=>s+v,0);const add=t=>{const p=spot(Pl.x+Math.sin(a)*66,Pl.z+Math.cos(a)*66,0,20,true);const q=p||[clamp(Pl.x+Math.sin(a)*60,4,W-4),clamp(Pl.z+Math.cos(a)*60,4,H-4)];G.mz.push({x:q[0]+rn(-2,2),z:q[1]+rn(-2,2),t,u:1});n++};for(let i=0;i<h.size*[1,1,1.3,1.6][people().length];i++){let r=Math.random()*tot;for(const[k,v]of mix){r-=v;if(r<=0){add(k);break}}}if(h.boss)add('boss');G.atk={h,tot:n,a};return n}
+export function horde(h){const Pl=hub(),np=people().length,a=rn(0,6.283);let n=0;const mix=Object.entries(h.mix),tot=mix.reduce((s,[,v])=>s+v,0);const add=t=>{const p=spot(Pl.x+Math.sin(a)*66,Pl.z+Math.cos(a)*66,0,20,true);const q=p||[clamp(Pl.x+Math.sin(a)*60,4,W-4),clamp(Pl.z+Math.cos(a)*60,4,H-4)];G.mz.push({x:q[0]+rn(-2,2),z:q[1]+rn(-2,2),t,u:1});n++};for(let i=0;i<h.size*(1+.3*Math.min(3,np-1)+.18*Math.max(0,np-4));i++){let r=Math.random()*tot;for(const[k,v]of mix){r-=v;if(r<=0){add(k);break}}}if(h.boss)add('boss');G.atk={h,tot:n,a};return n}
 export const hunters=()=>{let n=0;for(const m of G.mz)if(m.u)n++;for(const z of G.Z)if(!z.dead&&z.hunt)n++;return n};
 export const packMz=()=>{const o=[];for(const m of G.mz)o.push([Math.round(m.x*2),Math.round(m.z*2),TY.indexOf(m.t),m.h||0,m.u||0]);for(const z of G.Z)if(!z.dead)o.push([Math.round(z.x*2),Math.round(z.z*2),TY.indexOf(z.type),z.home||0,z.hunt?1:0]);return o};
 export const unpackMz=a=>(a||[]).map(m=>({x:m[0]/2,z:m[1]/2,t:TY[m[2]]||'walker',h:m[3]||null,u:m[4]||0}));

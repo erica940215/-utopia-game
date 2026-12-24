@@ -14,7 +14,7 @@ const shop=q=>TN.blds.find(b=>b.quest?.includes(q)&&b.kind=='shop');
 const near=(k,r)=>{const z=zone(k);return z&&dist(z.x,z.z)<r};
 const trunk=()=>O.wt(G.S.cont.cown||{}),wins=()=>home().ops.filter(o=>o.k=='win'),nailed=()=>wins().filter(o=>o.lvl>0).length,needW=()=>Math.min(4,wins().length);
 const FOOD=['can','canred','mre','ramen','potato','flour','jam','pickle'],WATER=['water','soda'];
-export const want=()=>{const n=G.mates.length;return[20+n*6,14+n*4]};
+export const want=()=>{const n=G.mates.length;const k=Math.min(n,2),r=n-k;return[20+k*6+r*3,14+k*4+r*2]};
 // 店門口 → 店裡最近、有要買的東西的架子
 const best=(L,f)=>{let b=null,m=1e9;for(const e of L){const d=f(e);if(d<m){m=d;b=e}}return b};
 function shelf(b,ks,n){if(!b||G.drv)return null;const P=G.P;if(bldAt(P.x,P.z)!==b){const d=best(b.ops.filter(o=>o.ext&&o.k!='win'),o=>dist(o.x,o.z));return d&&dist(d.x,d.z)<60?[d.x,2.5,d.z,'入口']:null}
@@ -33,13 +33,13 @@ const T=[
  {p:0,k:'tool',t:'去五金行',d:()=>'買 1 支鐵鎚、40 根釘子、12 片木板。晚上要靠這些封窗戶。',ok:S=>S.flags.o3,at:S=>near('tool',34)?shelf(shop('r_bat'),k=>{const h=n=>(S.inv[n]||0)+(S.cont.cown?.[n]||0)+Wh.total(n);return k=='hammer'&&!h('hammer')||k=='nails'&&h('nails')<40||k=='wood'&&h('wood')<12},'釘子和木板'):carAt()},
  {p:0,k:'gun',t:'去獵人用品店',d:()=>'買一把槍，再買它用的子彈。錢不夠的話，回家打電話還可以賣掉手錶。',ok:S=>S.flags.o4,at:()=>near('gun',34)?shelf(shop('c4'),k=>k.startsWith('w:')&&WEAPONS[k.split(':')[1]]?.t=='gun','槍'):carAt()},
  {p:0,k:'home',t:'回家，東西入庫',d:()=>'車停在家旁邊。按右上角的房子按鈕，再按「全部入庫」，背包和車上的東西會自動分類放進櫃子。',ok:()=>Wh.atHome()&&!G.drv&&Wh.outW()+trunk()<6,at:carAt},
- {p:0,k:'nail',t:'把窗戶釘起來',d:()=>`靠近窗戶按「釘木板」，材料會自己從櫃子拿。已經釘好 ${nailed()}/${needW()} 扇。`,ok:()=>nailed()>=needW(),at:()=>{const o=best(wins().filter(o=>!o.lvl),o=>dist(o.x,o.z));return o?[o.x,1.9,o.z,'窗戶']:null}},
+ {p:0,k:'nail',t:'把窗戶釘起來',d:()=>`靠近窗戶按「釘木板」，材料會自己從櫃子拿。紅點的還沒釘。已經釘好 ${nailed()}/${needW()} 扇。`,ok:()=>nailed()>=needW(),at:()=>{const o=best(wins().filter(o=>!o.lvl),o=>dist(o.x,o.z));return o?[o.x,1.9,o.z,'窗戶']:null}},
  {p:0,k:'dusk',t:'等天黑',d:()=>`晚上 19:00 災變，大家都會變成殭屍。還有空可以再去買東西，或在院子種菜。${G.net?'':'準備好了就按快轉。'}`,ok:S=>S.phase!='prep'},
  {p:1,k:'night',t:'災變了，先躲在家裡',d:()=>`現在外面都是殭屍。第一晚先別出門：關門、關燈、拉上窗簾。累了走到床邊按「睡覺」，${G.net?'大家都睡下':'睡著後'}時間會走得很快。`,ok:S=>S.min>1440+300,at:()=>{const f=home().fur.find(f=>FT[f.t].sleep>=.9&&!f.gone);return f&&G.S.en<72&&bldAt(G.P.x,G.P.z)===home()?[f.x,1.2,f.z,'床']:null}},
  {p:1,k:'loot',t:'天亮了，出門搜房子',d:()=>`每一棟房子都能進去，不用錢。靠近櫃子按「翻找」，黃色小菱形是還沒翻的。已經翻了 ${Math.min(6,cnt())}/6 個。`,ok:()=>cnt()>=6,at:()=>{if(G.drv||bldAt(G.P.x,G.P.z)&&bldAt(G.P.x,G.P.z)!==home())return null;const b=best(TN.blds.filter(b=>b.kind=='house'&&!b.own&&!Sr.stat(b).ok),b=>dist(b.cx,b.cz));const d=b&&door(b);return d?[...d,'這家可以搜']:null}},
  {p:1,k:'fight',t:'遇到殭屍怎麼辦',d:()=>`牠們靠聲音和眼睛找你。蹲下慢慢走，從背後打最痛；一次來太多就跑，或上車離開。打倒 ${Math.min(3,G.S.kills)}/3 隻。`,ok:S=>S.kills>=3},
  {p:1,k:'back',t:'天黑前回家',d:()=>'每天都是這樣過：白天出門搜東西，傍晚回家入庫、吃飯喝水、修窗戶，晚上睡覺。',ok:S=>S.day>=2&&bldAt(G.P.x,G.P.z)===home()&&!G.drv&&S.min%1440>900||S.day>=3},
- {p:1,k:'horde',t:'準備第一波屍群',d:()=>'第 3 天晚上 22:00，一群殭屍會直接找上門，躲在哪都一樣。白天先把門窗再釘一層，用「製作」蓋拒馬和鐵絲網，留好子彈。',ok:S=>S.hordes[0]?.done&&!G.atk},
+ {p:1,k:'horde',t:'準備第一波屍群',d:()=>'第 3 天晚上 22:00，一群殭屍會直接找上門，躲在哪都一樣。白天先補防禦：左邊的「家裡防禦」要到 100% 才夠，點它就會告訴你先補哪裡最有用。',ok:S=>S.hordes[0]?.done&&!G.atk},
  {p:1,k:'goal',t:'選一條活下去的路',d:()=>'撐過第一波了。接下來選一種結局努力：撤離、根除或堅守。按「任務」裡的「整個流程」，會寫要找什麼、去哪裡找。',ok:()=>flowSeen||end>14}];
 let flowSeen=false,end=0;
 const cnt=()=>Sr.list().reduce((s,e)=>s+e.n,0);
@@ -73,5 +73,5 @@ export const goal=()=>on()&&!(dn>0)?ar:null;
 // ---- 整個流程，一頁看完
 export function flow(S){const p=S?S.phase=='prep'?0:S.day<3||S.day==3&&!S.hordes[0]?.done?1:2:-1;const R=[['災變前 08:00 到 19:00','用錢買東西，把家準備好','你知道今晚會出事，有 11 個小時準備。打電話籌錢，開車去超市、五金行、獵人用品店，回家把窗戶釘好。'],
  ['第 1 天 19:00 開始','災變，開始求生',`商店不用錢了，全鎮 180 多棟房子都能進去翻。白天出門搜，天黑前回家吃飯、修窗戶、睡覺。搜完的房子地圖上會打勾，大約 ${S?Sr.days():4} 天後會再有一些東西，勾就消失。`],
- ['第 3、5、7、9、11、14 天 22:00','屍群上門','一波比一波多，會直接找到你。每次之前先補門窗、蓋陷阱、留子彈。第 4 到 6 天會停電，第 6 到 8 天會停水，要先存水，也可以種田、釣魚。']];
- return`<ol class="flow">${R.map(([a,b,c],i)=>`<li class="${i==p?'on':i<p?'ok':''}"><small>${a}${i==p?'<em>你在這裡</em>':''}</small><b>${b}</b><p>${c}</p></li>`).join('')}</ol><h3>怎麼算贏：三選一</h3><div class="ends"><div><b>撤離</b><p>找齊三樣無線電零件，第 5 天後用家裡的無線電叫直升機，隔天 22:00 到第三小學的球場上機。</p></div><div><b>根除</b><p>找齊三份資料碟和 2 顆 C4，到恆生生技大樓炸掉培養槽，75 秒內跑出來。</p></div><div><b>堅守</b><p>什麼都不用找，活到第 15 天早上。第 14 天晚上那一波最大。</p></div></div><h3>死掉會怎樣</h3><p>回到災變前的早上重來，拿到的點數可以換永久能力，下一輪會比較輕鬆。</p>`}
+ ['第 3、5、7、9、11、14 天 22:00','屍群上門','一波比一波多，會直接找到你。每次之前看「防禦」夠不夠：到 100% 才夠，會告訴你先補哪裡。第 4 到 6 天會停電，第 6 到 8 天會停水，要先存水，也可以種田、釣魚、養動物。']];
+ return`<ol class="flow">${R.map(([a,b,c],i)=>`<li class="${i==p?'on':i<p?'ok':''}"><small>${a}${i==p?'<em>你在這裡</em>':''}</small><b>${b}</b><p>${c}</p></li>`).join('')}</ol><h3>怎麼算贏：三選一</h3><div class="ends"><div><b>撤離</b><p>找齊三樣無線電零件，第 5 天後用家裡的無線電叫直升機，隔天 22:00 到第三小學的球場上機。</p></div><div><b>根除</b><p>找齊三份資料碟和 2 顆 C4，到恆生生技大樓炸掉培養槽，75 秒內跑出來。</p></div><div><b>堅守</b><p>什麼都不用找，活到第 15 天早上。之後想繼續撐也可以，沒有天數上限，每 ${g.gap()} 天來一波，每四波有一次大屍潮。第 20 天以後不會再變強。</p></div></div>${(S?S.lq||S.la:1)?`<h3>生活玩法</h3><p>${(S?S.lq:G.M.lq??1)?'<b>料理：</b>種的、釣的、養的有機會出優質（一顆星）和極品（兩顆星）。到爐子、壁爐或營火選「自由料理」，挑一到四樣食材下鍋。每種食材有自己的效果，像鱸魚是回復、鰻魚是力量，品質越好越強、越久。':''}</p><p>${(S?S.la:G.M.la??1)?'<b>畜牧：</b>先在「製作」的「農務」蓋雞舍或畜欄。農場（地圖上寫著牲畜的地方）有雞、羊、豬、牛，災變前要花錢買，災變後直接帶走。每天餵、加水、摸一摸，會有蛋、奶、羊毛和蘑菇。':''}</p><p>設定的「生活玩法」可以隨時開關。</p>`:''}<h3>死掉會怎樣</h3><p>${(S?S.perm||G.net:(G.M.pm??1))?'在家裡醒來。小鎮、房子和倉庫都還在，身上的東西掉在倒下的地方，可以回去撿。':'回到災變前的早上重來，拿到的點數可以換永久能力，下一輪會比較輕鬆。'}${G.net?'':'設定裡可以選「永久」或「輪迴」。'}</p>`}
