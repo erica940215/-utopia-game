@@ -3,6 +3,13 @@ import {A,T,U,load,vmat} from './assets.js';
 import {X,init,resize,quality,scale,ground,isPhone,sky,camera,render,lamps,fxTick,CUT} from './gfx.js';
 import {build} from './models.js';
 import {build2} from './models2.js';
+import {build3} from './models3.js';
+import * as Wt from './water.js';
+import * as Farm from './farm.js';
+import * as Fi from './fish.js';
+import * as Hs from './stash.js';
+import * as Sr from './search.js';
+import * as Gu from './guide.js';
 import {G} from './actors.js';
 import * as g from './game.js';
 import * as ui from './ui.js';
@@ -23,7 +30,7 @@ g.setUI(ui);g.loadLocal();
 if(!document.createElement('canvas').getContext('webgl2')){$('#boot small').textContent='這台裝置的瀏覽器元件太舊，畫不出 3D。請到 Play 商店更新「Android System WebView」或 Chrome 再開一次。';throw new Error('no webgl2')}
 const q0=G.M.q??(isPhone?1:2);G.maxZ=isPhone?22:36;A.lite=q0<2;ST.dens=isPhone&&q0<2?.45:1;
 try{await Promise.all([load(v=>{$('#boot i').style.width=(v*100).toFixed(0)+'%'}),loadAudio(),document.fonts?.ready])}catch(e){$('#boot small').textContent='素材讀取失敗，請重新整理。'+e.message;throw e}
-build();build2();init($('#gl'),q0);volume(G.M.vs??.9,G.M.vm??.55);
+build();build2();build3();Fi.init();init($('#gl'),q0);volume(G.M.vs??.9,G.M.vm??.55);
 // 標題背景：黃昏的家
 G.hooks.backdrop=()=>{G.title=true;const M=G.M,b=g.backdrop();g.load(b);const h=TN.home;G.P.x=h.cx+4.5;G.P.z=h.z1+3.6;G.P.ry=.5;G.P.update(0.001)};
 G.hooks.backdrop();ui.title();$('#boot').style.opacity=0;setTimeout(()=>$('#boot').remove(),600);g.initCloud();
@@ -34,15 +41,16 @@ function ghost(){const b=G.build;if(!b){if(gh){gh.removeFromParent();gh=null;ghT
 
 // ---- 鍵盤滑鼠
 const K={};const off=()=>G.title||G.paused;
-addEventListener('keydown',e=>{if(e.repeat)return;K[e.code]=1;unlock();const P=G.P;if(e.code=='Escape'){if(ui.moreOpen())ui.hideMore();else if(G.build&&!G.carry)ui.endBuild();else if(!$('#panel').hidden)ui.close();else if(!G.title)ui.open('gear');return}if(e.code=='Tab'||e.code=='Space')e.preventDefault();if(off()){if(['Tab','KeyM','KeyB','KeyK','KeyE','KeyI'].includes(e.code)&&!G.title)ui.close();return}
+addEventListener('keydown',e=>{if(e.repeat)return;K[e.code]=1;unlock();const P=G.P;if(e.code=='Escape'){if(Fi.on())return Fi.stop();if(ui.moreOpen())ui.hideMore();else if(G.build&&!G.carry)ui.endBuild();else if(!$('#panel').hidden)ui.close();else if(!G.title)ui.open('gear');return}if(e.code=='Tab'||e.code=='Space')e.preventDefault();if(off()){if(['Tab','KeyM','KeyB','KeyK','KeyE','KeyI'].includes(e.code)&&!G.title)ui.close();return}
+ if(Fi.on()){if(e.code=='Space'||e.code=='KeyE')return Fi.press(true);if(e.code=='KeyQ')return Fi.swapBait();if(e.code=='KeyF'||e.code=='KeyX')return Fi.stop()}
  if(e.code=='KeyY')return ui.talk();if(/Digit[1-9]/.test(e.code)&&ui.talkKey(+e.code[5]-1))return;
  if(G.drv){({KeyE:()=>C.exit(),KeyF:()=>C.exit(),KeyV:()=>C.horn(),KeyL:()=>ui.lightsT(),KeyX:()=>acts.hotwire(),KeyM:()=>ui.open('map'),Tab:()=>ui.open('bag'),KeyK:()=>ui.open('health'),KeyJ:()=>ui.open('log')}[e.code]||(()=>{}))();return}
  if(ui.moreOpen()&&/Digit[1-9]/.test(e.code))return ui.moreKey(+e.code[5]-1);
  ({KeyR:()=>G.build?G.build.r=(G.build.r+1)%4:P.reload(),Space:()=>P.shove(),KeyC:()=>ui.crouch(),KeyE:()=>G.build?ui.tryPlace():g.act(),KeyF:()=>ui.more(),KeyG:()=>ui.doThrow(),KeyH:()=>g.quickHeal(),KeyB:()=>ui.mb.build.click(),KeyM:()=>ui.mb.map.click(),Tab:()=>ui.mb.bag.click(),KeyK:()=>ui.mb.body.click(),KeyJ:()=>ui.mb.log.click(),KeyI:()=>ui.mb.ware.click(),KeyT:()=>ui.cycle(),KeyL:()=>ui.lightsT(),KeyQ:()=>P.swap(1)}[e.code]||(()=>{if(/Digit[1-9]/.test(e.code)){const i=+e.code[5]-1;if(G.S.weps[i])P.swap(i-G.S.cur)}}))()});
-addEventListener('keyup',e=>K[e.code]=0);addEventListener('blur',()=>{for(const k in K)K[k]=0;I.fire=false;I.mx=I.mz=0});
+addEventListener('keyup',e=>{K[e.code]=0;if(e.code=='Space'||e.code=='KeyE')Fi.press(false)});addEventListener('blur',()=>{for(const k in K)K[k]=0;I.fire=false;I.mx=I.mz=0});
 const cv=$('#gl');cv.addEventListener('contextmenu',e=>e.preventDefault());let rot=null;
 addEventListener('pointermove',e=>{if(e.pointerType!='mouse')return;I.mouse=true;I.sx=e.clientX;I.sy=e.clientY;if(rot!=null){X.az-=(e.clientX-rot)*.006;rot=e.clientX}});
-cv.addEventListener('pointerdown',e=>{unlock();if(e.pointerType!='mouse')return;if(e.button==2)rot=e.clientX;else if(e.button==0&&!off()){if(ui.moreOpen())ui.hideMore();if(G.build)ui.tryPlace();else if(!G.drv)I.fire=true}});addEventListener('pointerup',e=>{if(e.pointerType=='mouse'){rot=null;I.fire=false}});
+cv.addEventListener('pointerdown',e=>{unlock();if(e.pointerType!='mouse')return;if(e.button==2)rot=e.clientX;else if(e.button==0&&!off()){if(ui.moreOpen())ui.hideMore();if(Fi.on())Fi.press(true);else if(G.build)ui.tryPlace();else if(!G.drv)I.fire=true}});addEventListener('pointerup',e=>{if(e.pointerType=='mouse'){rot=null;I.fire=false}});
 addEventListener('wheel',e=>{if(off())return;X.zoom=Math.min(1.9,Math.max(.6,X.zoom*(1+Math.sign(e.deltaY)*.08)))},{passive:true});
 // ---- 觸控：左半邊搖桿、右半邊轉鏡頭、雙指縮放
 const st=$('#stick'),kn=st.firstElementChild;let js=null;const tp=new Map();let pin=0;
@@ -68,7 +76,7 @@ export function step(dt){if(G.title){az+=dt*.045;U.time.value+=dt;X.az=Math.sin(
  {const k=(a,b)=>(K[a]||K[b]?1:0);const mx=k('KeyD','ArrowRight')-k('KeyA','ArrowLeft'),mz=k('KeyS','ArrowDown')-k('KeyW','ArrowUp');if(js==null){const l=Math.hypot(mx,mz)||1;I.mx=mx/l*.9;I.mz=mz/l*.9;I.kx=mx;I.kz=mz;if(mx||mz)I.touchDrive=false}else I.touchDrive=true;I.run=!!(K.ShiftLeft||K.ShiftRight)||!!I.runT;if(G.drv&&js==null)I.brake=!!K.Space||ui.pb.brk.classList.contains('dn')}
  if(I.mouse)I.aimP=ground(I.sx,I.sy,.9);ghost();if(G.build||G.drv||G.ride||G.hold)I.fire=false;if(G.net&&G.paused){I.mx=I.mz=I.kx=I.kz=0;I.fire=I.brake=false}g.update(dt)}
 requestAnimationFrame(frame);
-self.__g={Ev,Wh,F,G,g,ui,X,step,I,O,C,L,ST,TN,Gd,T,A,acts,co};
+self.__g={Ev,Wh,Wt,Farm,Fi,Hs,Sr,Gu,F,G,g,ui,X,step,I,O,C,L,ST,TN,Gd,T,A,acts,co};
 // 給手機 App 的返回鍵用：能關的先關，遊戲中開設定，標題畫面才真的離開
-self.__back=()=>{if(ui.moreOpen()){ui.hideMore();return true}if(G.build&&!G.carry){ui.endBuild();return true}if(!$('#panel').hidden){const a=$('#panel [data-a="close"]');if(a){ui.close();return true}return true}if(G.title)return false;if(!G.over&&!G.sleep&&!G.carry)ui.open('gear');return true};
+self.__back=()=>{if(Fi.on()){Fi.stop();return true}if(ui.moreOpen()){ui.hideMore();return true}if(G.build&&!G.carry){ui.endBuild();return true}if(!$('#panel').hidden){const a=$('#panel [data-a="close"]');if(a){ui.close();return true}return true}if(G.title)return false;if(!G.over&&!G.sleep&&!G.carry)ui.open('gear');return true};
 self.__save=()=>{if(G.title||G.over||!G.S||G.carry||g.nearDanger(14)&&G.S.phase!='prep')return false;g.save();return true};

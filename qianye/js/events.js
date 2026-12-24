@@ -57,7 +57,7 @@ function roll(){const S=G.S,w=wt();for(const k of last(S))w[k]=0;const act=S.mk.
  for(let t=0;t<5;t++){let tot=0;for(const k in w)tot+=w[k];if(tot<=0)return;let r=Math.random()*tot;for(const k in w){r-=w[k];if(r<=0&&w[k]>0){if(run(k))return;w[k]=0;break}}}}
 export function run(k){const S=G.S;if(E[k]()===false)return false;S.evh.push(k);if(S.evh.length>4)S.evh.shift();return true}
 const next=()=>{const S=G.S;S.evn=S.min+(S.phase=='prep'?rn(70,120):rn(170,320))};
-const near=(r0,r1,ok)=>{const L_=G.cars.filter(c=>{if(c.ai||c===G.drv||c===G.ride||c===G.mate?.car||c.rem||Math.hypot(c.vx||0,c.vz||0)>.2||!ok(c))return false;const d=minD(c.x,c.z);return d>r0&&d<r1});return L_.length?pick(L_):null};
+const near=(r0,r1,ok)=>{const L_=G.cars.filter(c=>{if(c.ai||c===G.drv||c===G.ride||G.mates.some(m=>m.car===c)||c.rem||Math.hypot(c.vx||0,c.vz||0)>.2||!ok(c))return false;const d=minD(c.x,c.z);return d>r0&&d<r1});return L_.length?pick(L_):null};
 function zone(x,z){let b=null,m=1e9;for(const q of TN.zones){const d=Math.hypot(q.x-x,q.z-z);if(d<m){m=d;b=q}}return b?b.k=='home'?'你家':b.n:'鎮上'}
 
 // ---- 兩邊都會執行的畫面與聲音

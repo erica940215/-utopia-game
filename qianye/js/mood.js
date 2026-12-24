@@ -55,7 +55,7 @@ export function tick(dt,o){if(!D)return;const{G,ST,TN,p,nt,rain,ind,power,live,s
  const W=X.uW;W[0]=t;W[1]=q?(1-nt)*.85*(1-rain*.6)+.12*nt:0;const wt=rain?1:0;X.wet=(X.wet??wt)+cl(wt-(X.wet??wt),-dt/160,dt/18);W[2]=X.wet;W[3]=rain;
  // 接觸陰影
  dynR.count=dynB.count=0;const near=(x,z,d)=>Math.abs(x-p.x)<d&&Math.abs(z-p.z)<d;
- const ch=(e,y=0)=>{if(e&&e.root.visible&&near(e.x,e.z,26))at(dynR,e.x,.055+y,e.z,0,1.15*(e.s||1),1,1.15*(e.s||1))};if(!o.car)ch(G.P);if(G.mate?.on&&!G.mate.car)ch(G.mate);for(const z of G.Z)ch(z);for(const n of G.npc||[])ch(n);dynR.instanceMatrix.needsUpdate=true;
+ const ch=(e,y=0)=>{if(e&&e.root.visible&&near(e.x,e.z,26))at(dynR,e.x,.055+y,e.z,0,1.15*(e.s||1),1,1.15*(e.s||1))};if(!o.car)ch(G.P);for(const m of G.mates)if(m.on&&!m.car)ch(m);for(const z of G.Z)ch(z);for(const n of G.npc||[])ch(n);dynR.instanceMatrix.needsUpdate=true;
  for(const c of G.cars)if(c.g&&near(c.x,c.z,34))at(dynB,c.x,.056,c.z,c.r,c.hw*2+.9,1,c.hl*2+.9);dynB.instanceMatrix.needsUpdate=true;
  // 車頭燈的光柱
  D.head.count=0;if(nt>.25)for(const c of G.cars)if(c.g&&(c.lights&&(c===G.drv||c.rem===2)&&c.fuel>0||c.ai&&nt>.35)&&near(c.x,c.z,34))for(const s of[-1,1]){const cs=Math.cos(c.r),sn=Math.sin(c.r),u=s*c.hw*.62;at(D.head,c.x+sn*c.hl+cs*u,.72,c.z+cs*c.hl-sn*u,c.r,1,1,1)}D.head.instanceMatrix.needsUpdate=true;r.m.head.opacity=.11*cl(nt*1.4,0,1);
