@@ -2,7 +2,10 @@
 // 房主的裝置算殭屍、時間、車流；每個人自己算自己的角色和正在開的車；門窗、櫃子、蓋的東西用「差異」同步。
 import {A,T,prop} from './assets.js';
 import {X,fx} from './gfx.js';
-import {G,Player,Zombie,rn,clamp,gain,blast,burn,lvl,mates,people} from './actors.js';
+import {G,Player,Zombie,rn,clamp,gain,blast,burn,lvl,mates,people,shotSnd,eqv} from './actors.js';
+import {body,eject,wear,eqCode} from './rig.js';
+import * as Kit from './kit.js';
+import * as Bs from './boss.js';
 import {Gd,TN} from './town.js';
 import {bldAt,dirty} from './stream.js';
 import {Field} from './nav.js';
@@ -20,7 +23,7 @@ import {sfx,music} from './sfx.js';
 import * as Cl from './cloud.js';
 import {Link,Room,Track,myId,MAXG} from './net.js';
 export const MAX=MAXG+1;
-const {WEAPONS,ZT}=D,TY=Object.keys(ZT),VL=[...new Set([...Object.values(ZT).flatMap(t=>t.v),'z1','z2','z3','z4','z5','z6','z7','z8','z9'])];
+const {WEAPONS,ZT,gs}=D,TY=Object.keys(ZT),VL=[...new Set([...Object.values(ZT).flatMap(t=>t.v),'z1','z2','z3','z4','z5','z6','z7','z8','z9'])];
 const now=()=>performance.now(),f2=v=>Math.round(v*100)/100,ui=()=>G.ui;
 let N=null;const MB=[0,0,0,0],CB=[0,0,0];
 
@@ -34,11 +37,11 @@ let suit=[];G.hooks.suit=()=>{suit=[];for(const M of G.mates)dressUp(M.k,M.no)};
 class Mate extends Player{constructor(id,no,l,nm){super();this.name=clean(nm);this.no=no;this.id=id;this.no=no;this.l=l;[this.c0,this.c1,this.c2,this.c3]=COL[no];this.nt=no*.2;this.mt=1;this.on=false;this.wn=null;this.hid=false;this.tr=new Track(4);this.lo=this.up='Idle_Loop';this.ts=1;this.hp=this.mx=100;this.fl=false;this.sl=false;this.away=false;this.drives=false;this.open=null;this.dr=false;this.x=G.P.x;this.z=G.P.z;dressUp(this.k,no);X.scene.add(this.root);this.root.visible=false}
  get nm(){return this.name||(G.mates.length>1?NM[this.no]:'隊友')}
  get far(){return Math.hypot(this.x-G.P.x,this.z-G.P.z)}
- wep(){return this.wn?{id:this.wn}:null}
+ wep(){if(!this.wn)return null;if(this.wn!==this.wn_){this.wn_=this.wn;const[a,b]=this.wn.split('|');this.we=WEAPONS[a]?{id:a,m:b||''}:null}return this.we}
  hurt(){}die(){}
  update(dt){const m=this.wm;if(this.car){this.x=this.car.x;this.z=this.car.z}else{const q=this.tr.at(this.l.view(),MB);if(q){this.x=q[0];this.z=q[1];this.ry=q[2];this.y=q[3]}}const vis=this.on&&!this.car;this.root.visible=vis;if(m)m.visible=vis;if(!vis){this.setW();if(this.wm)this.wm.visible=false;return}
   if(this.one){this.one.t-=dt;if(this.one.t<=0&&!this.dead)this.one=null}if(!this.dead){const o=this.one;if(!o)this.play(this.lo,this.up,this.ts);else if(!o.lo){const sv=this.cur.up;this.play2(this.lo,this.ts);this.cur.up=sv}}
-  this.recoil*=Math.exp(-dt*16);if(this.far>70){this.root.visible=false;if(m)m.visible=false;return}this.k.mixer.update(dt);this.root.position.set(this.x,(bldAt(this.x,this.z)?.05:.01+G.gy(this.x,this.z))+(this.y||0),this.z);this.root.rotation.y=this.ry;this.root.updateMatrixWorld(true);const w=this.weapon();this.pose(this.dr,w.t=='gun',w)}
+  this.recoil*=Math.exp(-dt*16);this.blm*=Math.exp(-dt*2);this.pmTick(dt);this.relTick(dt);if(this.far>70){this.root.visible=false;if(m)m.visible=false;return}{const ex=this.x-(this.ox??this.x),ez=this.z-(this.oz??this.z),h=Math.max(dt,.004),q=Math.min(1,dt*9),j=Math.hypot(ex,ez)>2;this.vx+=((j?0:ex/h)-this.vx)*q;this.vz+=((j?0:ez/h)-this.vz)*q;this.ox=this.x;this.oz=this.z}this.rig.pre();this.k.mixer.update(dt);this.rig.post();{const w=this.weapon(),mv=Math.hypot(this.vx,this.vz);let b=null,bd=this.dr?14:9;for(const z of G.Z)if(!z.dead){const d=Math.hypot(z.x-this.x,z.z-this.z);if(d<bd){bd=d;b=z}}body(this,dt,{mv,vx:this.vx,vz:this.vz,drawn:this.dr&&w.t=='gun',back:this.ts<0,aim:b?{x:b.x,z:b.z,y:b.down>0?.3:1.25}:null,hp:this.hp/Math.max(1,this.mx),st:.8,limp:this.hp<this.mx*.25?.4:0,run:this.run,still:!this.dr&&(this.hid||this.one?.lo)||this.dead})}this.root.position.set(this.x,(bldAt(this.x,this.z)?.05:.01+G.gy(this.x,this.z))+(this.y||0),this.z);this.root.rotation.y=this.ry;this.root.updateMatrixWorld(true);const w=this.weapon();this.pose(this.dr,w.t=='gun',w)}
  bye(){this.on=false;this.root.removeFromParent();this.wm?.removeFromParent();if(this.lamp){const i=G.lamps.indexOf(this.lamp);if(i>=0)G.lamps.splice(i,1)}}}
 
 // ---- 世界差異：每次掃一小塊，和上次同步的樣子比，不同就送
@@ -49,10 +52,10 @@ const SEC={cont:()=>G.S.cont,ops:()=>G.S.ops,gone:()=>G.S.gone,fen:()=>G.S.fen,p
  flags:()=>{const o={};for(const k in G.S.flags)if(!g.PFL.has(k))o[k]=G.S.flags[k];return o},
  w:()=>{const o={};for(const k of W_)o[k]=k=='pw'?Math.round(G.S.pw):G.S[k];return o},j:()=>({log:G.S.log,hordes:G.S.hordes,mk:G.S.mk})};
 const SK=['cont','ops','w','cont','build','flags','cont','ops','drops','cars','cont','gone','px','j','cont','fen','off','hs','rg','sr','al'];
-const QK=['r_bat','r_board','r_ant','disc1','disc2','disc3','c4','can','canred','mre','ramen','potato','flour','jam','pickle','water','soda','hammer','nails','wood'];
-function share(){const S=G.S,q={};for(const k of QK)if(S.inv[k]>0)q[k]=S.inv[k];const j=JSON.stringify(q);if(j!==N.qj){N.qj=j;G.ev({e:'qi',d:q})}const w=S.way&&!S.way.auto?[S.way.x,S.way.z]:0,v=JSON.stringify(w);if(v!==N.wj){if(w||N.wj)G.ev({e:'wy',a:w});N.wj=v}}
+const QK=['r_bat','r_board','r_ant','disc1','disc2','disc3','c4','keyc','can','canred','mre','ramen','potato','flour','jam','pickle','water','soda','hammer','nails','wood'];
+function share(){const S=G.S,q={};for(const k of QK)if(S.inv[k]>0)q[k]=S.inv[k];const j=JSON.stringify(q);if(j!==N.qj){N.qj=j;G.ev({e:'qi',d:q})}const eq=eqCode(S.eq);if(eq!==N.eqj){N.eqj=eq;G.ev({e:'eq',q:eq})}const w=S.way&&!S.way.auto?[S.way.x,S.way.z]:0,v=JSON.stringify(w);if(v!==N.wj){if(w||N.wj)G.ev({e:'wy',a:w});N.wj=v}}
 let si=0;
-const base=l=>{N.qj=N.wj=null;l.SH={};l.CH={};l.RE={};for(const s in SEC){const o=SEC[s](),h=l.SH[s]=new Map();for(const k in o)h.set(k,JSON.stringify(o[k]))}};
+const base=l=>{N.qj=N.wj=N.eqj=null;l.SH={};l.CH={};l.RE={};for(const s in SEC){const o=SEC[s](),h=l.SH[s]=new Map();for(const k in o)h.set(k,JSON.stringify(o[k]))}};
 // 先找出這一區變了哪些，再看每位隊友缺哪些。十個人也只整理一次
 function scan(){const s=SK[si++%SK.length],o=SEC[s](),B=N.GH[s]||(N.GH[s]=new Map()),ch=[];let n=0;for(const k in o){const j=JSON.stringify(o[k]);n++;if(B.get(k)!==j){B.set(k,j);ch.push(k)}}if(B.size>n)for(const k of B.keys())if(!(k in o)){B.delete(k);ch.push(k)}
  for(const l of N.links)if(l.rdy){const r=l.RE[s];if(ch.length||r?.size)diff(l,s,r?.size?new Set([...ch,...r]):ch,B);if(r)r.clear()}}
@@ -78,7 +81,7 @@ const AP={
  j(k,v){if(v)G.S[k]=v},
  drops(k,v){const S=G.S,d=S.drops.find(d=>String(d.id)===k);if(v&&!d){const n={id:+k,x:v[0],z:v[1]};S.drops.push(n);S.cont['d'+k]=S.cont['d'+k]||{};g.dropMesh(n)}else if(!v&&d){S.drops.splice(S.drops.indexOf(d),1);G.dropM.get(d.id)?.removeFromParent();G.dropM.delete(d.id)}},
  build(k,v){const S=G.S;let b=G.B.find(b=>String(b.id)===k);if(!v){if(b)O.rmBuild(b);return}if(!b){const n={...v,lit:v.lit?150:0};S.build.push(n);O.spawnBuild(n);if(Math.hypot(v.x-G.P.x,v.z-G.P.z)<30){sfx(v.t=='fur'?'drop':'build',.7,1,v.x,v.z);fx.dust(v.x,v.z,4)}return}
-  const was=b.hp;if(v.lv!=b.lv){b.lv=v.lv;b.max=b.d.hp*(1+.5*((b.lv||1)-1))}b.hp=v.hp;b.wtr=v.wtr;b.og=v.og;b.gp=v.gp;b.fn=v.fn;b.dr=v.dr;b.fz=v.fz;b.an=v.an;b.fd=v.fd;b.wt=v.wt;b.pr=v.pr;b.mn=v.mn;if(b.crop!=v.crop||b.grow!=v.grow||b.wet!=v.wet||b.bg!=v.bg){b.crop=v.crop;b.grow=v.grow;b.wet=v.wet;b.bg=v.bg;if(b.pl)O.cropShow(b)}if(v.lit&&!(b.lit>0))b.lit=150;if(!v.lit&&b.lit>3)b.lit=0;if(b.hp<=0&&was>0)O.wreck(b,true);else if(b.hp>0&&was<=0){b.g.rotation.z=0;b.g.position.y=0;b.g.scale.y=1;if(b.c)b.c.off=false;for(const i of b.cl||[])Gd.setBrk(i,b);G.navT=0}else if(b.hp<was-1){b.shk=.15;sfx('wood2',.4,rn(.85,1.1),b.x,b.z)}}};
+  const was=b.hp;if(v.lv!=b.lv){b.lv=v.lv;b.max=b.d.hp*(1+.5*((b.lv||1)-1))}b.hp=v.hp;b.wtr=v.wtr;b.og=v.og;b.gp=v.gp;b.fn=v.fn;b.dr=v.dr;b.fz=v.fz;b.an=v.an;b.fd=v.fd;b.wt=v.wt;b.pr=v.pr;b.mn=v.mn;b.us=v.us;b.fu=v.fu>0?Math.max(v.fu,Math.min(b.fu||0,v.fu)):0;if(b.crop!=v.crop||b.grow!=v.grow||b.wet!=v.wet||b.bg!=v.bg){b.crop=v.crop;b.grow=v.grow;b.wet=v.wet;b.bg=v.bg;if(b.pl)O.cropShow(b)}if(v.lit&&!(b.lit>0))b.lit=150;if(!v.lit&&b.lit>3)b.lit=0;if(b.hp<=0&&was>0)O.wreck(b,true);else if(b.hp>0&&was<=0){b.g.rotation.z=0;b.g.position.y=0;b.g.scale.y=1;if(b.c)b.c.off=false;for(const i of b.cl||[])Gd.setBrk(i,b);G.navT=0}else if(b.hp<was-1){b.shk=.15;sfx('wood2',.4,rn(.85,1.1),b.x,b.z)}}};
 function applyW(L_,l){const SH=l.SH,CH=l.CH;for(const[s,k,v]of L_){if(!AP[s]||k=='mk'&&s=='j'&&N.host)continue;const j=JSON.stringify(v),h=SH[s];if(h.get(k)===j)continue;
   // 兩邊同時改同一個東西：以房主為準，叫對方改回來
   const cur=SEC[s]()[k];if(N.host&&cur!==undefined&&now()-(CH[s+k]||-1e9)<900&&JSON.stringify(cur)!==j){l.send({e:'w',d:[[s,k,JSON.parse(JSON.stringify(cur))]]});continue}
@@ -86,7 +89,7 @@ function applyW(L_,l){const SH=l.SH,CH=l.CH;for(const[s,k,v]of L_){if(!AP[s]||k=
  ui().hud()}
 
 // ---- 每次送出的狀態
-function myState(){const P=G.P,S=G.S,c=P.car,o={p:[f2(P.x),f2(P.z),f2(P.ry),f2(P.y+(P.sit?(P.sit.y||0)*(P.sit.t||0):0))],h:[Math.round(S.hp),Math.round(g.maxHp())],w:P.wid,f:(P.dead?1:0)|(P.crouch?2:0)|(P.run?4:0)|(P.drawn?8:0)|(X.flash.on&&!c?16:0)|(G.sleep?32:0)|(P.busy||P.sit||G.carry?64:0)};
+function myState(){const P=G.P,S=G.S,c=P.car,o={p:[f2(P.x),f2(P.z),f2(P.ry),f2(P.y+(P.sit?(P.sit.y||0)*(P.sit.t||0):0))],h:[Math.round(S.hp),Math.round(g.maxHp())],w:P.wcode(),f:(P.dead?1:0)|(P.crouch?2:0)|(P.run?4:0)|(P.drawn?8:0)|(X.flash.on&&!c?16:0)|(G.sleep?32:0)|(P.busy||P.sit||G.carry?64:0)|(eqv('vis')<1?128:0)};
  const nm=s=>P.cur[s]?.n?.replace(/\|(lo|up)$/,'');const a=nm('lo'),b=nm('up');if(a&&!a.endsWith('!'))N.la=a;if(b&&!b.endsWith('!'))N.lb=b;o.a=[N.la||'Idle_Loop',N.lb||N.la||'Idle_Loop',f2(P.cur.lo?.a.timeScale??1)];
  if(S.ld)o.ld=S.ld;if(c)o.c=c===G.drv?[c.id,1,f2(c.x),f2(c.z),Math.round(c.r*1000)/1000,f2(c.vx),f2(c.vz),f2(c.fuel),Math.round(c.hp),(c.on?1:0)|(c.lights?2:0)|(c.brl?4:0),c.glass]:[c.id,0];
  const id=ui().openId();if(id)o.o=id;if(N.nq.length){o.n=N.nq.splice(0,8)}
@@ -104,7 +107,7 @@ const bothSleep=()=>!!N?.zz;
 function onState(s,t,l){if(!G.S||G.title||!l.rdy)return;const M=N.host?l.mate:G.mates.find(m=>!m.no);if(!M)return;show(M,s,t,l);if(!N.host){for(const u of s.u||[]){const m=G.mates.find(m=>m.id===u.i);if(m)show(m,u,t,l)}guestState(s,t)}}
 function show(M,s,t,l){const f=s.f;M.raw=s;if(!M.on){M.on=true;N.on=true;chip();if(!N.host&&!N.met)ui().toast('已經和隊友會合');else if(!M.q)ui().toast(M.nm+'進來了');N.met=1}M.tr.push(t,s.p);
  const dead=!!(f&1);if(dead&&!M.dead){M.dead=true;M.once('Death01',2.2,true);ui().toast(M.nm+'倒下了！靠過去把他扶起來',1);sfx('sting',.7)}else if(!dead&&M.dead){M.dead=false;M.one=null}
- M.crouch=!!(f&2);M.run=!!(f&4);M.dr=!!(f&8);M.fl=!!(f&16);const sl=!!(f&32);if(sl!==M.sl){M.sl=sl;if(!G.sleep&&sl&&G.mates.length<9)ui().toast(M.nm+(G.mates.length>2?'睡了。超過一半的人睡下，時間就會快轉':G.mates.length>1?'睡了。大家都睡下，時間就會快轉':'睡了。你也去睡，時間就會快轉'))}M.hid=!!(f&64);M.hp=s.h[0];M.mx=s.h[1];M.wn=s.w||null;if(A.clips[s.a[0]])M.lo=s.a[0];if(A.clips[s.a[1]])M.up=s.a[1];M.ts=s.a[2];M.open=s.o||null;M.ld=s.ld||null;
+ M.crouch=!!(f&2);M.run=!!(f&4);M.dr=!!(f&8);M.fl=!!(f&16);const sl=!!(f&32);if(sl!==M.sl){M.sl=sl;if(!G.sleep&&sl&&G.mates.length<9)ui().toast(M.nm+(G.mates.length>2?'睡了。超過一半的人睡下，時間就會快轉':G.mates.length>1?'睡了。大家都睡下，時間就會快轉':'睡了。你也去睡，時間就會快轉'))}M.hid=!!(f&64);M.vis=f&128?.68:1;M.hp=s.h[0];M.mx=s.h[1];M.wn=s.w||null;if(A.clips[s.a[0]])M.lo=s.a[0];if(A.clips[s.a[1]])M.up=s.a[1];M.ts=s.a[2];M.open=s.o||null;M.ld=s.ld||null;
  // 車子
  const c=s.c;if(c){const k=C.byId(c[0]);if(k&&k!==G.drv){if(c[1]){if(k.rem!==2||k.dm!==M){C.park(k,false);k.rem=2;k.mv=0;k.ct=new Track(3);k.lnk=l;k.dm=M}k.ct.push(t,[c[2],c[3],c[4]]);k.vx=c[5];k.vz=c[6];k.v=Math.hypot(c[5],c[6]);k.fuel=c[7];k.hp=c[8];k.on=!!(c[9]&1);k.lights=!!(c[9]&2);k.brl=!!(c[9]&4);k.glass=c[10]}if(M.car&&M.car!==k)offCar(M);M.car=k;M.drives=!!c[1]}else if(k){M.car=k;M.drives=false}}else if(M.car){offCar(M);M.car=null;M.drives=false}
  if(s.n&&N.host)for(const q of s.n)L.noise(q[0],q[1],q[2],q[3])}
@@ -125,17 +128,20 @@ export const wtx=()=>N?.sl?`${N.sl[0]}/${N.sl[1]} 個人睡了，過半就會快
 const pay=(k,n)=>{for(const M of[...mates()].sort((a,b)=>Math.hypot(a.x-G.P.x,a.z-G.P.z)-Math.hypot(b.x-G.P.x,b.z-G.P.z))){const q=Math.min(n,M.qi?.[k]||0);if(q>0){G.ev({e:'tk',to:M.id,d:{[k]:q}});n-=q}}};
 // 這些事其他隊友也要知道，房主會轉過去。NEAR 只給附近的人
 const NEAR=new Set(['fr','an']);const nr=(l,x,z,r=62)=>!l.mate?.on||Math.hypot(l.mate.x-x,l.mate.z-z)<r;
-const FW=new Set(['q','qi','wy','an','fr','th','bm','bn','hn','ct','win','fi','sr','cr']);
+const setEq=(M,q)=>{M.eqc=String(q||'');wear(M,Object.fromEntries(M.eqc.split('.').filter(k=>D.ITEMS[k]?.slot).map(k=>[D.ITEMS[k].slot,k])))};
+const FW=new Set(['eq','bx','sn','q','qi','wy','an','fr','th','bm','bn','hn','ct','win','fi','sr','cr']);
 const EV={
  q(m,M){const t=SAY[m.i];if(!t||!M)return;M.say={t,u:now()+4800};const d=Math.hypot(m.x-G.P.x,m.z-G.P.z);sfx('radio',.6);if(d>11)ui().toast(M.nm+'：'+t,m.i==2);if(m.i<3)G.ping={x:m.x,z:m.z,u:now()+(m.i==1?9000:22000),c:m.i==1?'#ff6a4a':M.c1,d:m.i!=1}},
- qi(m,M){if(M)M.qi=m.d;ui().hud()},
+ qi(m,M){if(M)M.qi=m.d;ui().hud()},eq(m,M){if(M)setEq(M,m.q)},
  wy(m,M){if(!M)return;M.way=m.a?{x:m.a[0],z:m.a[1]}:null;if(m.a)ui().toast(M.nm+'在地圖上標了一個地點')},
  tk(m){const S=G.S;for(const k in m.d){S.inv[k]=(S.inv[k]||0)-m.d[k];if(S.inv[k]<=0)delete S.inv[k]}ui().hud();ui().toast('隊友用掉了你身上的 C4')},
  w(m,M,l){applyW(m.d,l)},ev(m){Ev.recv(m)},wh(m){Wh.recv(m)},fi(m,M){Fi.recv(m,M)},
  say(m){ui().toast(m.t,m.b)},ban(m){ui().banner(m.t,m.s,m.r);if(m.r)sfx('siren',.7)},sto(m){ui().story(m.t,m.x)},
- an(m,M){if(M&&A.clips[m.n]&&!M.dead&&!(m.n=='Death01'))M.once(m.n,m.d,m.f);if(M&&/Attack|Hook|Cross|Regular/.test(m.n))sfx('swing1',.4,1,M.x,M.z)},
- fr(m,M){const s=m.w=='sentry',w=s?{range:16,s:'g_sentry',muz:0}:WEAPONS[m.w];if(!w)return;const dx=Math.sin(m.r),dz=Math.cos(m.r),mx=m.x+dx*(s?0:.35+w.muz),mz=m.z+dz*(s?0:.35+w.muz),my=s?1.1:m.c?1:1.36;fx.muzzle(mx,my,mz,dx,dz);sfx(w.s,.55,rn(.95,1.05),m.x,m.z);if(!s&&M)M.recoil=1;for(let i=0;i<(w.pel||1);i++){const a=m.r+rn(-1,1)*(w.pel?.12:.03),u=Math.sin(a),v=Math.cos(a);let e=Gd.los(m.x,m.z,u,v,w.range,1);for(const z of G.Z){if(z.dead)continue;const rx=z.x-m.x,rz=z.z-m.z,q=rx*u+rz*v;if(q>0&&q<e&&Math.abs(rx*v-rz*u)<z.rad+.1)e=q}fx.tracer(mx,my,mz,m.x+u*e,1.15,m.z+v*e)}},
- th(m){const[x0,z0,tx,tz]=m.a;const o=prop(D.ITEMS[m.id].i);o.position.set(x0,1.5,z0);X.scene.add(o);G.proj.push({m:o,id:m.id,x0,z0,tx,tz,t:0,d:.45+Math.hypot(tx-x0,tz-z0)*.05,ro:1})},
+ an(m,M){if(M&&m.n[0]=='@'){if(!M.dead)M.startRel(m.n.slice(1),m.d);return}if(M&&A.clips[m.n]&&!M.dead&&!(m.n=='Death01'))M.once(m.n,m.d,m.f);if(M&&/Attack|Hook|Cross|Regular/.test(m.n))sfx('swing1',.4,1,M.x,M.z)},
+ fr(m,M){const s=m.w=='sentry'||m.w=='sgt',wp=s?null:String(m.w).split('|'),w=s?{range:16,s:m.w=='sgt'?'g_shotgun':'g_sentry',muz:0,pel:m.w=='sgt'?7:0}:gs(WEAPONS[wp[0]]?{id:wp[0],m:wp[1]||''}:null);if(!w||w.t=='melee')return;const dx=Math.sin(m.r),dz=Math.cos(m.r),mx=m.x+dx*(s?0:.35+w.muz),mz=m.z+dz*(s?0:.35+w.muz),my=s?1.1:m.c?1:1.36;if(w.cl!='xb')fx.muzzle(mx,my,mz,dx,dz,w.sil?.35:1);if(s)sfx(w.s,.55,rn(.95,1.05),m.x,m.z);else shotSnd(w,rn(.95,1.05),.8,m.x,m.z);if(!s&&M){M.recoil=1;M.blm=Math.min(2,M.blm+(w.rc||.1));M.kk?.hit(0,rn(-1,1),1.3+(w.rc||.1)*6.5);if(w.act){M.pmp=M.pmD=w.act=='bolt'?.62:.4;M.pmk=0}else eject(M,w)}if(w.nade)return;for(let i=0;i<(w.pel||1);i++){const a=m.r+rn(-1,1)*(w.pel?.12:.03),u=Math.sin(a),v=Math.cos(a);let e=Gd.los(m.x,m.z,u,v,w.range,1);for(const z of G.Z){if(z.dead)continue;const rx=z.x-m.x,rz=z.z-m.z,q=rx*u+rz*v;if(q>0&&q<e&&Math.abs(rx*v-rz*u)<z.rad+.1)e=q}fx.tracer(mx,my,mz,m.x+u*e,1.15,m.z+v*e)}},
+ bx(m){Bs.recv(m)},
+ sn(m){if(G.auth)Kit.stun(m.x,m.z,m.r,m.t)},
+ th(m){const[x0,z0,tx,tz]=m.a;const o=prop(D.ITEMS[m.id].i);o.position.set(x0,1.5,z0);X.scene.add(o);G.proj.push({m:o,id:m.id,x0,z0,tx,tz,t:0,d:m.id=='a40'?.16+Math.hypot(tx-x0,tz-z0)*.028:.45+Math.hypot(tx-x0,tz-z0)*.05,h:m.id=='a40'?.25:undefined,ro:1})},
  bm(m){fx.boom(m.x,m.z,m.r);sfx('boom',.9,1,m.x,m.z);const P=G.P,q=Math.hypot(P.x-m.x,P.z-m.z);X.shake=Math.max(X.shake,.4*(1-Math.min(1,q/30)));if(q<m.r*.6)P.hurt(12,m.x,m.z,'boom')},
  bn(m){burn(m.x,m.z,m.r,m.t,1)},
  bi(m){G.hooks.bite(m.d,{x:m.x,z:m.z,t:{boss:m.b}})},
@@ -157,7 +163,7 @@ const EV={
   // 用帳號認人，換手機進來角色也在。同一個帳號重複進來的那個改用裝置認
   const u=typeof m.u=='string'&&m.u.length<40&&m.u!==Cl.me()?.id&&!N.links.some(o=>o!==l&&o.key===m.u)?m.u:null;l.key=u||l.peer;if(u&&!st[u]&&st[l.peer]){st[u]=st[l.peer];delete st[l.peer]}
   const no0=st[l.key]?.no,no=no0&&!used(no0)?no0:[1,2,3,4,5,6,7,8,9].find(n=>!used(n))||9;let nm=clean(m.nm);if(nm&&(nm===myName()||G.mates.some(o=>o.name===nm)))nm=nm.slice(0,8)+(no+1);
-  base(l);l.big('wd',{W:g.packWorld(),me:st[l.key]||null,no,nm,hn:myName(),us:G.mates.map(m=>({id:m.id,no:m.no,nm:m.name,qi:m.qi,way:m.way}))});G.ev({e:'in',id:l.peer,no,nm});l.mate=newMate(l.peer,no,l,nm);l.rdy=true;ui().toast(l.mate.nm+'正在進來…')},
+  base(l);l.big('wd',{W:g.packWorld(),me:st[l.key]||null,no,nm,hn:myName(),us:G.mates.map(m=>({id:m.id,no:m.no,nm:m.name,qi:m.qi,way:m.way,eq:m.eqc}))});G.ev({e:'in',id:l.peer,no,nm});l.mate=newMate(l.peer,no,l,nm);l.rdy=true;ui().toast(l.mate.nm+'正在進來…')},
  in(m){if(!N.host&&!G.mates.some(o=>o.id===m.id))newMate(m.id,m.no,N.link,m.nm)},
  kk(){leave();ui().kicked('房主請你離開了房間')},
  out(m){const M=G.mates.find(o=>o.id===m.id);if(M&&!N.host){ui().toast(M.nm+(m.w=='bye'?'離開了':'斷線了'),1);drop(M);chip()}},
@@ -170,7 +176,7 @@ function drop(M){offCar(M);M.car=null;M.bye();const i=G.mates.indexOf(M);if(i>=0
 // ---- 倒下、扶起、在家醒來
 function down(){sfx('sting',.8);N.dn={t:45};document.querySelector('#down').hidden=false}
 function rise(q){if(!N.dn&&!G.P.dead)return;N.dn=null;document.querySelector('#down').hidden=true;const P=G.P,S=G.S;P.dead=false;P.one=null;P.inv=2.5;S.hp=Math.max(S.hp,35);for(const w of S.wounds){w.band=1;w.b=0}if(S.inf>=60)S.inf=55;S.food=Math.max(S.food,18);S.water=Math.max(S.water,18);S.st=50;ui().hud()}
-function respawn(){const P=G.P,S=G.S,it={...S.inv};for(const w of S.weps){const k='w:'+w.id+(WEAPONS[w.id].dur?':'+Math.round(w.dur):'');it[k]=(it[k]||0)+1;const am=WEAPONS[w.id].ammo;if(am&&w.mag)it[am]=(it[am]||0)+w.mag}if(Object.keys(it).length)g.dropAt(P.x,P.z,it).me=1;S.inv={};S.weps=[];S.cur=-1;P.setW();rise(true);S.inf=0;S.wounds=[];S.hp=60;S.en=Math.max(S.en,40);S.food=Math.max(S.food,40);S.water=Math.max(S.water,40);S.mood=Math.max(15,S.mood-20);const s=TN.start;P.x=s.x;P.z=s.z;P.vx=P.vz=0;ui().fade(true,'……');setTimeout(()=>ui().fade(false),900);ui().banner('在家裡醒來','身上的東西掉在倒下的地方')}
+function respawn(){const P=G.P,S=G.S,it={...S.inv};for(const w of S.weps){const k=D.wkey(w);it[k]=(it[k]||0)+1;const am=WEAPONS[w.id].ammo;if(am&&w.mag)it[am]=(it[am]||0)+w.mag}if(Object.keys(it).length)g.dropAt(P.x,P.z,it).me=1;S.inv={};S.weps=[];S.cur=-1;P.setW();rise(true);S.inf=0;S.wounds=[];S.hp=60;S.en=Math.max(S.en,40);S.food=Math.max(S.food,40);S.water=Math.max(S.water,40);S.mood=Math.max(15,S.mood-20);const s=TN.start;P.x=s.x;P.z=s.z;P.vx=P.vz=0;ui().fade(true,'……');setTimeout(()=>ui().fade(false),900);ui().banner('在家裡醒來','身上的東西掉在倒下的地方')}
 
 // ---- 掛進主迴圈
 const tick=dt=>{N.at=now();if(N.host&&!G.title){const z=N.zz,h=String(N.sl||'');N.zz=sleepy();N.hd=held()?1:0;if(z!==N.zz||h!==String(N.sl||'')){if(G.sleep)ui().fade(true,N.zz?'睡覺中…':wtx());else if(N.zz)ui().toast('大部分的人睡了，時間快轉中')}}if(G.ride)G.P.ry=G.ride.r;if(N.dn){G.S.hp=0;const any=mates().length,up=mates().some(m=>!m.dead),t=!any?Math.min(N.dn.t,10):!up?Math.min(N.dn.t,8):N.dn.t;N.dn.t=t-dt;const e=document.querySelector('#down');e.children[1].textContent=Math.ceil(Math.max(0,N.dn.t));e.children[2].textContent=up?'等隊友過來扶你':'時間到會在家裡醒來';if(N.dn.t<=0)respawn()}
@@ -196,7 +202,7 @@ export async function host(start){const n=make(true,self.__rt?.code||newCode());
 export async function retry(){if(!N?.host)return;const n=N;n.bad=0;chip();try{await n.room.open()}catch(e){n.bad=1}chip()}
 export async function join(code,on){leave();const n=make(false,code);n.on_=on;n.fail=w=>{leave();on(w=='full'?`這個房間已經滿了，最多 ${MAX} 個人`:w=='ban'?'房主請你離開過，不能再進這個房間':'遊戲版本不同，大家都更新到最新版再試')};const t=setTimeout(()=>{if(N===n&&!n.rdy){leave();on('找不到這個房間。請確認房號，也確認房主還開著遊戲')}},25000);n.stop=()=>clearTimeout(t);try{await n.link.open();if(N===n&&!n.rdy)on(null,'找房間中…')}catch(e){if(N===n){leave();on('連不上配對伺服器，請檢查網路')}}}
 // 隊友端：拿到世界資料，進入遊戲
-function enter(d){const re=N.met;N.stop?.();const mine=re?g.packMe():d.me,at=re?[G.P.x,G.P.z]:null;N.zm.clear();N.tm={m:d.W.min,at:now(),r:1};for(const M of G.mates)M.bye();G.mates=[];N.no=d.no;ui().enterCo(()=>{g.joinRun(d.W,mine);if(at&&!Gd.blocked(at[0],at[1])){G.P.x=at[0];G.P.z=at[1]}const l=N.link;base(l);N.name=clean(d.nm);newMate(l.peer,0,l,d.hn);for(const u of d.us||[]){const M=newMate(u.id,u.no,l,u.nm);M.q=1;M.qi=u.qi;M.way=u.way}l.rdy=true;const h=N.hold||[];N.hold=null;h.forEach(m=>onMsg(m,l));chip()},re)}
+function enter(d){const re=N.met;N.stop?.();const mine=re?g.packMe():d.me,at=re?[G.P.x,G.P.z]:null;N.zm.clear();N.tm={m:d.W.min,at:now(),r:1};for(const M of G.mates)M.bye();G.mates=[];N.no=d.no;ui().enterCo(()=>{g.joinRun(d.W,mine);if(at&&!Gd.blocked(at[0],at[1])){G.P.x=at[0];G.P.z=at[1]}const l=N.link;base(l);N.name=clean(d.nm);newMate(l.peer,0,l,d.hn);for(const u of d.us||[]){const M=newMate(u.id,u.no,l,u.nm);M.q=1;M.qi=u.qi;M.way=u.way;if(u.eq)setEq(M,u.eq)}l.rdy=true;const h=N.hold||[];N.hold=null;h.forEach(m=>onMsg(m,l));chip()},re)}
 function gone(why,l){if(!N)return;if(N.host){l.rdy=false;const M=l.mate;if(!M)return chip();const nm=M.nm;drop(M);l.mate=null;G.ev({e:'out',id:M.id,w:why});if(why!='re'&&!G.over)ui().toast(why=='bye'?nm+'離開了':nm+'斷線了，他可以用同一個房號再進來',1);if(G.S&&!G.over)g.save()}else{l.rdy=false;if(G.over)return leave();for(const M of G.mates){offCar(M);M.car=null;M.on=false;M.root.visible=false;if(M.wm)M.wm.visible=false}N.on=false;if(G.ride)C.unride(true);if(why=='bye'){leave();ui().kicked('房主關閉了房間');return}if(!N.met)return;ui().lost()}chip()}
 export function leave(){G.ping=null;document.querySelector('#talk').hidden=document.querySelector('#say').hidden=true;if(!N)return;const n=N;n.stop?.();if(!n.host&&n.link.ok&&n.rdy){n.link.send({e:'me',d:g.packMe()});n.link.flush()}(n.room||n.link).close();for(const M of G.mates)M.bye();G.mates=[];N=null;G.net=null;G.auth=true;G.ev=()=>{};document.querySelector('#down').hidden=true;document.querySelector('#mate').hidden=true}
 export const info=()=>{if(!N)return N;const l=N.links[0];return{host:N.host,code:N.code,on:N.on,no:N.no,me:N.name||NM[N.no],n:mates().length+1,way:!!l?.way,rtt:Math.round(l?.rtt||0),bad:N.bad,hd:!!N.hd,rl:N.room?.relays||0,L:N.links.filter(l=>l.rdy).map(l=>({n:N.host?l.mate?.nm:'房主',way:!!l.way,rtt:Math.round(l.rtt)}))}};

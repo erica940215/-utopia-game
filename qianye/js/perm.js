@@ -18,7 +18,7 @@ export function down(q){if(busy)return;const S=G.S;busy=1;if(!q){music(null);sfx
 // 睡著時的時間：一小時一小時過，農作物、天氣照常，但不會吃掉飽足和水分
 function pass(to){const S=G.S;for(let n=0;S.min<to-.01&&n<200;n++){const h=Math.floor(S.min/60);S.min=Math.min(to,(h+1)*60);const q=Math.floor(S.min/60);if(q!=h){if(S.phase=='prep'){Farm.hour(q%24);Lv.hour(q%24)}else g.hourly(q%24)}}}
 export function wake(){const S=G.S,P=G.P,easy=S.diff==3,H=TN.home,at={x:P.x,z:P.z};let lost=0;
- if(!easy){const it={};for(const k in S.inv)if(ITEMS[k]?.cat!='任務'){it[k]=S.inv[k];delete S.inv[k]}for(const w of S.weps){const k='w:'+w.id+(WEAPONS[w.id].dur?':'+Math.round(w.dur):'');it[k]=(it[k]||0)+1;const am=WEAPONS[w.id].ammo;if(am&&w.mag)it[am]=(it[am]||0)+w.mag}S.weps=[];S.cur=-1;if(Object.keys(it).length){Wt.dry(at);const d=g.dropAt(at.x,at.z,it);d.me=1;lost=1}}
+ if(!easy){const it={};for(const k in S.inv)if(ITEMS[k]?.cat!='任務'){it[k]=S.inv[k];delete S.inv[k]}for(const w of S.weps){const k=D.wkey(w);it[k]=(it[k]||0)+1;const am=WEAPONS[w.id].ammo;if(am&&w.mag)it[am]=(it[am]||0)+w.mag}S.weps=[];S.cur=-1;if(Object.keys(it).length){Wt.dry(at);const d=g.dropAt(at.x,at.z,it);d.me=1;lost=1}}
  // 屍群找到你之後就散了；沒趕上的直升機也走了
  const hd=!!G.atk;G.atk=null;if(G.evac){G.evac.h?.removeFromParent();const i=G.lamps.indexOf(G.evac.l);if(i>=0)G.lamps.splice(i,1);G.evac=null;S.evac=0}
  if(hd){for(let i=G.mz.length-1;i>=0;i--)if(G.mz[i].u)G.mz.splice(i,1);for(let i=G.Z.length-1;i>=0;i--)if(G.Z[i].hunt){G.Z[i].remove();G.Z.splice(i,1)}}

@@ -5,6 +5,7 @@ import {build} from './models.js';
 import {build2} from './models2.js';
 import {build3} from './models3.js';
 import {build4} from './models4.js';
+import {build5,build5b} from './models5.js';
 import * as Wt from './water.js';
 import * as Farm from './farm.js';
 import * as Lv from './live.js';
@@ -38,11 +39,12 @@ g.setUI(ui);g.loadLocal();
 let k0=null;try{k0=JSON.parse(localStorage.getItem('qyfx-gpu')||'null')}catch{}if(k0?.n!==X.gpu.name)k0=null;
 const q0=G.M.q??(X.soft?0:k0?.q??(isPhone||X.gpu.weak?1:2));G.maxZ=isPhone?22:36;A.lite=q0<2;ST.dens=isPhone&&q0<2?.45:1;
 try{await Promise.all([load(v=>{$('#boot i').style.width=(v*100).toFixed(0)+'%'}),loadAudio(),document.fonts?.ready])}catch(e){$('#boot small').textContent='素材讀取失敗，請重新整理。'+e.message;throw e}
-build();build2();build3();build4();Fi.init();init($('#gl'),q0);volume(G.M.vs??.9,G.M.vm??.55);
+build();build2();build3();build4();build5();build5b();Fi.init();init($('#gl'),q0);volume(G.M.vs??.9,G.M.vm??.55);
 // ---- 迴圈：高更新率螢幕不多畫（省電、不燙）；跑不動先降解析度，還是不行才降畫質
 let last=performance.now(),az=0;const QN=['流暢','均衡','高畫質'];
 const F=new Pace({now:()=>performance.now(),cap:()=>G.M.fps||60,lock:()=>G.M.q??null,canQ:()=>!G.title&&!G.P?.busy,
- set(q,rs){if(q!==X.q)g.setQ(q);scale(rs);F.q=q;F.rs=rs;keep()},
+ // 改大小會先清空畫布，要等下一格開始畫之前才改，不然會閃一下
+ set(q,rs){F.want=()=>{if(q!==X.q)g.setQ(q);scale(rs);keep()}},
  tip(k,f){f=Math.round(f);if(k=='lock')ui.toast(X.q>0?`這台跑「${QN[X.q]}」大約 ${f} 幀。到設定把畫質改成「自動」會順很多`:`大約只有 ${f} 幀。設定裡可以看是不是沒用到顯示卡`);else if(k=='down'){if(!F.told){F.told=1;ui.toast('為了順暢，已自動調低畫質')}}else if(k=='floor'&&!isPhone)ui.toast('已經調到最省，還是跑不順。設定裡可以看是不是沒用到顯示卡')}});
 F.cap=()=>G.M.fps||60;
 // 記住這台適合的畫質，下次開場直接用
@@ -53,47 +55,61 @@ function bench(){if(isPhone||X.gpu.soft)return;const gl=X.r.getContext(),px=new 
  try{if((X.rs||1)<1)scale(1);let m=t();F.b=[[X.q,+m.toFixed(1)]];const to=q=>{g.setQ(q);scale(1);m=t();F.b.push([q,+m.toFixed(1)])};
   if(X.q==0&&m<e*.4){to(1);if(m>e*.95)to(0)}if(X.q==1&&m<e*.24){to(2);if(m>e*.62)to(1)}else if(X.q==2&&m>e*.95)to(1);if(X.q==1&&m>e*1.7)to(0);const r=fit(m,X.q>1?.62:.7,[.55,.6,.7][X.q]);if(r<.97)scale(r)}catch(e){console.error(e)}F.q=X.q;F.rs=X.rs;keep()}
 function diag(ms){const f=$('#fps');if(!f)return;const s=!!G.M.sf&&!G.title;f.hidden=!s;X.diag=s;if(!s)return;F.cpu=F.cpu==null?ms:F.cpu+(ms-F.cpu)*.05;if((F.dt=(F.dt||0)+1)%20)return;const c=X.r.domElement;f.textContent=`${Math.round(F.fps)} 幀・${QN[X.q]}・${c.width}×${c.height}・${X.gms!=null?`顯示卡 ${X.gms.toFixed(1)}・`:''}程式 ${F.cpu.toFixed(1)} 毫秒・螢幕 ${Math.round(F.hz)}Hz${X.gpu.name?'・'+X.gpu.name:''}`}
-function frame(t){requestAnimationFrame(frame);if(self.__hold)return;if(!F.beat(t))return;const ms=t-last;last=t;const a=performance.now();step(Math.max(0,Math.min(.05,ms/1000)));diag(performance.now()-a);if(!document.hidden&&ms<700)F.frame(ms)}
+function frame(t){requestAnimationFrame(frame);if(self.__hold)return;if(!F.beat(t))return;const ms=t-last;last=t;const a=performance.now();const w=F.want;F.want=null;w?.();step(Math.max(0,Math.min(.05,ms/1000)));diag(performance.now()-a);if(!document.hidden&&ms<700)F.frame(ms)}
 
 // 標題背景：黃昏的家
 G.hooks.backdrop=()=>{G.title=true;const M=G.M,b=g.backdrop();g.load(b);const h=TN.home;G.P.x=h.cx+4.5;G.P.z=h.z1+3.6;G.P.ry=.5;G.P.update(0.001)};
 G.hooks.backdrop();if(G.M.q==null){if(X.soft)scale(.55);else if(k0)scale(k0.rs)}F.q=X.q;F.rs=X.rs||1;if(G.M.q==null){step(.016);bench()}F.probe();last=performance.now();ui.title();$('#boot').style.opacity=0;setTimeout(()=>$('#boot').remove(),600);g.initCloud();Cl.init();
 
 // ---- 放置預覽
-let gh=null,ghT=null;const gm=[0x9fe07a,0xe0523a].map(c=>new T.MeshBasicMaterial({color:c,transparent:true,opacity:.5,depthWrite:false}));
+let gh=null,ghT=null;const gm=[0x9fe07a,0xe0523a,0xe8c15a].map(c=>new T.MeshBasicMaterial({color:c,transparent:true,opacity:.5,depthWrite:false}));
 // 大的東西要放遠一點，不然會壓到自己
 const big=b=>{const d=BUILD[b.t];if(!d||!d.live)return 0;const q=b.r%2,r=G.P.ry;return Math.min(5,(d.s[q?1:0]/2+.65)/Math.max(.01,Math.abs(Math.sin(r))),(d.s[q?0:1]/2+.65)/Math.max(.01,Math.abs(Math.cos(r))))};
-function ghost(){const b=G.build;if(!b){if(gh){gh.removeFromParent();gh=null;ghT=null}return}const key=b.t+(b.ft||'');if(ghT!==key||gh?.parent!==X.scene){gh?.removeFromParent();const d=b.t=='fur'?O.furSpec(b.ft):BUILD[b.t];gh=new T.Mesh(A.geo[d.m],gm[0]);if(d.sc)gh.scale.set(...d.sc);ghT=key;X.scene.add(gh)}let x,z;const P=G.P;if(I.mouse&&!ui.touch&&I.aimP){x=I.aimP.x;z=I.aimP.z;const d=Math.hypot(x-P.x,z-P.z);const m=big(b)?4.9:3.6;if(d>m){x=P.x+(x-P.x)/d*m;z=P.z+(z-P.z)/d*m}}else{const k=b.t=='fur'?1.45:big(b)||1.9;x=P.x+Math.sin(P.ry)*k;z=P.z+Math.cos(P.ry)*k}const st=b.t=='fur'?4:2;b.x=Math.round(x*st)/st;b.z=Math.round(z*st)/st;gh.position.set(b.x,.05,b.z);gh.rotation.y=b.r*Math.PI/2;gh.material=gm[O.okPlace(b.t,b.x,b.z,b.r,b.ft)?0:1]}
+// 家具靠近牆就自動貼上去、背對牆；自己轉過方向之後就不再幫忙轉
+const DR=[[0,1],[1,0],[0,-1],[-1,0]];
+function hug(b,x,z){const d=O.furSpec(b.ft);if(d.flat)return[x,z,b.r];let w=-1,wd=1e9;for(let i=0;i<4;i++){const q=Gd.los(x,z,DR[i][0],DR[i][1],1.7,1)-(b.man?O.size(d,b.r)[i%2?0:1]:d.s[1]/2);if(q<wd&&(!b.man||i==(b.r+2)%4)){wd=q;w=i}}if(w<0||wd>.75)return[x,z,b.r];const r=b.man?b.r:(w+2)%4,[ux,uz]=DR[w];let n=0,ox=x,oz=z,hit=false;/* 一點一點往牆推，推到放不下為止 */let ok=O.okPlace('fur',x,z,r,b.ft);for(let k=0;k<(ok?26:22);k++){const s=ok?.04:-.05,nx=ox+ux*s,nz=oz+uz*s,o=O.okPlace('fur',nx,nz,r,b.ft);if(ok&&!o)break;ox=nx;oz=nz;if(!ok&&o){hit=true;break}}return ok||hit?[Math.round(ox*100)/100,Math.round(oz*100)/100,r]:[x,z,r]}
+let fpm=null;
+function ghost(){const b=G.build;if(!b){if(gh){gh.removeFromParent();fpm?.removeFromParent();gh=null;ghT=null}return}const key=b.t+(b.ft||''),d=b.t=='fur'?O.furSpec(b.ft):BUILD[b.t];if(ghT!==key||gh?.parent!==X.scene){gh?.removeFromParent();gh=new T.Mesh(A.geo[d.m],gm[0]);if(d.sc)gh.scale.set(...d.sc);ghT=key;X.scene.add(gh);if(!fpm){const g=new T.PlaneGeometry(1,1);g.rotateX(-Math.PI/2);fpm=new T.Mesh(g,gm[0]);const a=new T.Mesh(new T.CircleGeometry(.13,3,-Math.PI/2-.0),gm[0]);a.rotation.x=-Math.PI/2;a.position.set(0,.002,.5);fpm.add(a);fpm.arrow=a}X.scene.add(fpm);b.sk=null}
+ let x,z;const P=G.P;if(b.fx!=null){x=b.fx;z=b.fz}else if(I.mouse&&!ui.touch){const q=ground(I.sx,I.sy,.05);if(q){x=q.x;z=q.z}else{x=P.x;z=P.z}}else{const k=b.t=='fur'?1.55:big(b)||1.9;x=P.x+Math.sin(P.ry)*k;z=P.z+Math.cos(P.ry)*k}
+ const st=b.t=='fur'?20:2;x=Math.round(x*st)/st;z=Math.round(z*st)/st;const sk=x+','+z+','+b.r+','+(G.tick>>3);if(sk!==b.sk){b.sk=sk;if(b.t=='fur')[x,z,b.r]=hug(b,x,z);b.x=x;b.z=z;const far=Math.hypot(b.x-P.x,b.z-P.z)>O.REACH;b.ok=!far&&O.okPlace(b.t,b.x,b.z,b.r,b.ft);b.far=far}
+ if(b.lx!=null&&Math.hypot(b.x-b.lx,b.z-b.lz)>.45)b.lx=null;gh.visible=fpm.visible=b.lx==null;gh.position.set(b.x,.05+(bldAt(b.x,b.z)?.045:0),b.z);gh.rotation.y=b.r*Math.PI/2;gh.material=gm[b.ok?0:b.far?2:1];const[hw,hd]=O.size(d,b.r);fpm.material=fpm.arrow.material=gh.material;fpm.position.set(b.x,.085,b.z);fpm.rotation.y=b.r*Math.PI/2;fpm.scale.set((b.r%2?hd:hw)*2,1,(b.r%2?hw:hd)*2);fpm.arrow.scale.set(1/fpm.scale.x,1/fpm.scale.z,1);fpm.arrow.position.z=.5+.17/fpm.scale.z}
+// 點一下就放那。太遠會自己走過去再放
+function putAt(){const b=G.build;if(!b)return;ghost();if(b.far){const d=Math.hypot(b.x-G.P.x,b.z-G.P.z);if(d>24)return ui.toast('太遠了，走近一點',1);b.go={x:b.x,z:b.z,r:b.r,t:Math.min(9,d*.42+1)};b.fx=b.x;b.fz=b.z;return}ui.tryPlace();if(G.build)G.build.fx=null}
+function walkTo(dt){const b=G.build,q=b?.go;if(!q)return;if(Math.hypot(I.mx,I.mz)>.2){b.go=null;b.fx=null;return}q.t-=dt;const P=G.P,dx=q.x-P.x,dz=q.z-P.z,d=Math.hypot(dx,dz);if(d<O.REACH-1.4){b.go=null;b.sk=null;b.fx=q.x;b.fz=q.z;ghost();ui.tryPlace();if(G.build)G.build.fx=null;return}if(q.t<0||P.busy){b.go=null;b.fx=null;return ui.toast('走不過去，換個位置',1)}const c=Math.cos(X.az),s=Math.sin(X.az),u=dx/d,v=dz/d;I.mx=(u*c-v*s)*.9;I.mz=(u*s+v*c)*.9}
 
 // ---- 鍵盤滑鼠
+// 有望遠鏡，鏡頭可以拉得更遠
+const zMax=()=>G.S?.inv.binoc>0?2.6:1.9;
 const K={};const off=()=>G.title||G.paused;
 const typing=e=>/INPUT|TEXTAREA/.test(e.target.tagName||'')&&e.target.type!='range';
 addEventListener('keydown',e=>{if(typing(e)){if(e.code=='Escape')ui.close();return}if(e.repeat)return;K[e.code]=1;unlock();const P=G.P;if(e.code=='Escape'){if(Fi.on())return Fi.stop();if(ui.moreOpen())ui.hideMore();else if(G.build&&!G.carry)ui.endBuild();else if(!$('#panel').hidden)ui.close();else if(!G.title)ui.open('gear');return}if(e.code=='Tab'||e.code=='Space')e.preventDefault();if(off()){if(['Tab','KeyM','KeyB','KeyK','KeyE','KeyI'].includes(e.code)&&!G.title)ui.close();return}
  if(Fi.on()){if(e.code=='Space'||e.code=='KeyE')return Fi.press(true);if(e.code=='KeyQ')return Fi.swapBait();if(e.code=='KeyF'||e.code=='KeyX')return Fi.stop()}
  if(e.code=='KeyY')return ui.talk();if(/Digit[1-9]/.test(e.code)&&ui.talkKey(+e.code[5]-1))return;
- if(G.drv){({KeyE:()=>C.exit(),KeyF:()=>C.exit(),KeyV:()=>C.horn(),KeyL:()=>ui.lightsT(),KeyX:()=>acts.hotwire(),KeyM:()=>ui.open('map'),Tab:()=>ui.open('bag'),KeyK:()=>ui.open('health'),KeyJ:()=>ui.open('log')}[e.code]||(()=>{}))();return}
+ if(G.drv){({KeyE:()=>C.exit(),KeyF:()=>C.exit(),KeyV:()=>C.horn(),KeyL:()=>ui.lightsT(),KeyX:()=>acts.hotwire(),KeyT:()=>acts.trunk(),KeyM:()=>ui.open('map'),Tab:()=>ui.open('bag'),KeyK:()=>ui.open('health'),KeyJ:()=>ui.open('log')}[e.code]||(()=>{}))();return}
  if(ui.moreOpen()&&/Digit[1-9]/.test(e.code))return ui.moreKey(+e.code[5]-1);
- ({KeyR:()=>G.build?G.build.r=(G.build.r+1)%4:P.reload(),Space:()=>P.shove(),KeyC:()=>ui.crouch(),KeyE:()=>G.build?ui.tryPlace():g.act(),KeyF:()=>ui.more(),KeyG:()=>ui.doThrow(),KeyH:()=>g.quickHeal(),KeyB:()=>ui.mb.build.click(),KeyM:()=>ui.mb.map.click(),Tab:()=>ui.mb.bag.click(),KeyK:()=>ui.mb.body.click(),KeyJ:()=>ui.mb.log.click(),KeyI:()=>ui.mb.ware.click(),KeyT:()=>ui.cycle(),KeyL:()=>ui.lightsT(),KeyQ:()=>P.swap(1)}[e.code]||(()=>{if(/Digit[1-9]/.test(e.code)){const i=+e.code[5]-1;if(G.S.weps[i])P.swap(i-G.S.cur)}}))()});
+ ({KeyR:()=>G.build?ui.turnB():P.reload(),Space:()=>P.shove(),KeyC:()=>ui.crouch(),KeyE:()=>G.build?ui.tryPlace():g.act(),KeyF:()=>ui.more(),KeyG:()=>ui.doThrow(),KeyH:()=>g.quickHeal(),KeyB:()=>ui.mb.build.click(),KeyM:()=>ui.mb.map.click(),Tab:()=>ui.mb.bag.click(),KeyK:()=>ui.mb.body.click(),KeyJ:()=>ui.mb.log.click(),KeyI:()=>ui.mb.ware.click(),KeyT:()=>ui.cycle(),KeyL:()=>ui.lightsT(),KeyQ:()=>P.swap(1)}[e.code]||(()=>{if(/Digit[1-9]/.test(e.code)){const i=+e.code[5]-1;if(G.S.weps[i])P.swap(i-G.S.cur)}}))()});
 addEventListener('keyup',e=>{K[e.code]=0;if(e.code=='Space'||e.code=='KeyE')Fi.press(false)});addEventListener('blur',()=>{for(const k in K)K[k]=0;I.fire=false;I.mx=I.mz=0});
 const cv=$('#gl');cv.addEventListener('contextmenu',e=>e.preventDefault());let rot=null;
 addEventListener('pointermove',e=>{if(e.pointerType!='mouse')return;I.mouse=true;I.sx=e.clientX;I.sy=e.clientY;if(rot!=null){X.az-=(e.clientX-rot)*.006;rot=e.clientX}});
-cv.addEventListener('pointerdown',e=>{unlock();if(e.pointerType!='mouse')return;if(e.button==2)rot=e.clientX;else if(e.button==0&&!off()){if(ui.moreOpen())ui.hideMore();if(Fi.on())Fi.press(true);else if(G.build)ui.tryPlace();else if(!G.drv)I.fire=true}});addEventListener('pointerup',e=>{if(e.pointerType=='mouse'){rot=null;I.fire=false}});
-addEventListener('wheel',e=>{if(off())return;X.zoom=Math.min(1.9,Math.max(.6,X.zoom*(1+Math.sign(e.deltaY)*.08)))},{passive:true});
+cv.addEventListener('pointerdown',e=>{unlock();if(e.pointerType!='mouse')return;if(e.button==2)rot=e.clientX;else if(e.button==0&&!off()){if(ui.moreOpen())ui.hideMore();if(Fi.on())Fi.press(true);else if(G.build)putAt();else if(!G.drv)I.fire=true}});addEventListener('pointerup',e=>{if(e.pointerType=='mouse'){rot=null;I.fire=false}});
+addEventListener('wheel',e=>{if(off())return;X.zoom=Math.min(zMax(),Math.max(.6,X.zoom*(1+Math.sign(e.deltaY)*.08)))},{passive:true});
 // ---- 觸控：左半邊搖桿、右半邊轉鏡頭、雙指縮放
 const st=$('#stick'),kn=st.firstElementChild;let js=null;const tp=new Map();let pin=0;
 const joy=(x,y)=>{const r=st.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let dx=(x-cx)/52,dz=(y-cy)/52;const l=Math.hypot(dx,dz);if(l>1){dx/=l;dz/=l}I.mx=l<.14?0:dx;I.mz=l<.14?0:dz;kn.style.transform=`translate(${dx*42}px,${dz*42}px)`};
 const jend=()=>{js=null;I.mx=I.mz=0;kn.style.transform='';st.style.left=st.style.bottom=st.style.top=''};
-function tdown(e){if(e.pointerType=='mouse')return;I.mouse=false;unlock();if(off())return;if(ui.moreOpen())ui.hideMore();const x=e.clientX,y=e.clientY;if(js==null&&x<innerWidth*.46&&y>innerHeight*.42){js=e.pointerId;const r=st.getBoundingClientRect();if(Math.hypot(x-r.left-r.width/2,y-r.top-r.height/2)>70){st.style.left=(x-66)+'px';st.style.bottom='auto';st.style.top=(y-66)+'px'}joy(x,y);return}tp.set(e.pointerId,[x,y])}
+function tdown(e){if(e.pointerType=='mouse')return;I.mouse=false;unlock();if(off())return;if(ui.moreOpen())ui.hideMore();const x=e.clientX,y=e.clientY;if(js==null&&x<innerWidth*.46&&y>innerHeight*.42){js=e.pointerId;const r=st.getBoundingClientRect();if(Math.hypot(x-r.left-r.width/2,y-r.top-r.height/2)>70){st.style.left=(x-66)+'px';st.style.bottom='auto';st.style.top=(y-66)+'px'}joy(x,y);return}if(G.build&&!tp.size&&!bp){bp={id:e.pointerId,x,y};finger(x,y);return}if(bp){tp.set(bp.id,[bp.x,bp.y]);bp=null;if(G.build)G.build.fx=null}tp.set(e.pointerId,[x,y])}
+// 擺放時：手指點哪裡就放哪裡，按住可以拖著看位置
+let bp=null;function finger(x,y){const b=G.build,q=b&&ground(x,y,.05);if(q){b.go=null;b.fx=q.x;b.fz=q.z}}
 cv.addEventListener('pointerdown',tdown);st.addEventListener('pointerdown',tdown);
-addEventListener('pointermove',e=>{if(e.pointerId===js)return joy(e.clientX,e.clientY);if(fp&&e.pointerId===fp.id){const dx=e.clientX-fp.x,dy=e.clientY-fp.y;if(Math.hypot(dx,dy)>22){I.aim=true;const l=Math.hypot(dx,dy);I.ax=dx/l;I.az=dy/l}return}const t=tp.get(e.pointerId);if(!t)return;if(tp.size>=2){t[0]=e.clientX;t[1]=e.clientY;const[a,b]=[...tp.values()];const d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pin)X.zoom=Math.min(1.9,Math.max(.6,X.zoom*pin/d));pin=d}else{X.az-=(e.clientX-t[0])*.007;t[0]=e.clientX;t[1]=e.clientY}});
-const tup=e=>{if(e.pointerId===js)jend();if(fp&&e.pointerId===fp.id){fp=null;I.fire=I.aim=false;ui.pb.fire.classList.remove('dn')}tp.delete(e.pointerId);if(tp.size<2)pin=0};addEventListener('pointerup',tup);addEventListener('pointercancel',tup);
+addEventListener('pointermove',e=>{if(e.pointerId===js)return joy(e.clientX,e.clientY);if(bp&&e.pointerId===bp.id){bp.x=e.clientX;bp.y=e.clientY;return finger(bp.x,bp.y)}if(fp&&e.pointerId===fp.id){const dx=e.clientX-fp.x,dy=e.clientY-fp.y;if(Math.hypot(dx,dy)>22){I.aim=true;const l=Math.hypot(dx,dy);I.ax=dx/l;I.az=dy/l}return}const t=tp.get(e.pointerId);if(!t)return;if(tp.size>=2){t[0]=e.clientX;t[1]=e.clientY;const[a,b]=[...tp.values()];const d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pin)X.zoom=Math.min(zMax(),Math.max(.6,X.zoom*pin/d));pin=d}else{X.az-=(e.clientX-t[0])*.007;t[0]=e.clientX;t[1]=e.clientY}});
+const tup=e=>{if(e.pointerId===js)jend();if(bp&&e.pointerId===bp.id){bp=null;if(G.build&&e.type=='pointerup'&&!off())putAt();else if(G.build)G.build.fx=null}if(fp&&e.pointerId===fp.id){fp=null;I.fire=I.aim=false;ui.pb.fire.classList.remove('dn')}tp.delete(e.pointerId);if(tp.size<2)pin=0};addEventListener('pointerup',tup);addEventListener('pointercancel',tup);
 let fp=null;ui.pb.fire.addEventListener('pointerdown',e=>{e.preventDefault();if(e.pointerType!='mouse')I.mouse=false;fp={id:e.pointerId,x:e.clientX,y:e.clientY};I.fire=true;ui.pb.fire.classList.add('dn')});
 document.addEventListener('gesturestart',e=>e.preventDefault());document.addEventListener('dblclick',e=>e.preventDefault());
-for(const e of['touchend','click'])addEventListener(e,unlock,{passive:true});let rz=0;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{resize();F.probe()},120)});document.addEventListener('visibilitychange',()=>{if(!document.hidden)F.probe();if(document.hidden){I.fire=false;if(G.net){if(G.auth&&!G.title)g.save();return}if(!G.title&&!G.over){if(!G.paused&&!g.nearDanger(14)&&!G.carry)g.save();if(!G.paused&&!G.carry)ui.open('gear')}}});
+for(const e of['touchend','click'])addEventListener(e,unlock,{passive:true});let rz=0;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{const w=F.want;F.want=()=>{w?.();resize()};F.probe()},120)});document.addEventListener('visibilitychange',()=>{if(!document.hidden)F.probe();if(document.hidden){I.fire=false;if(G.net){if(G.auth&&!G.title)g.save();return}if(!G.title&&!G.over){if(!G.paused&&!g.nearDanger(14)&&!G.carry)g.save();if(!G.paused&&!G.carry)ui.open('gear')}}});
 
 export function step(dt){if(G.title){az+=dt*.045;U.time.value+=dt;X.az=Math.sin(az)*.5+.25;const zs=X.zoom;X.tilt=.2;X.zoom=X.H>X.W?2.1:1.95;const h=TN.home;const p={x:h.cx+(X.H>X.W?4:-1),z:h.z1+(X.H>X.W?8:5)};const nt=sky(1112,{indoor:0,red:0,rain:0});G.P.k.mixer.update(dt);C.carsTick(dt);CUT.on.value=0;for(const e of ST.bl.values())e.roof.visible=true;camera(dt,p,{x:0,z:0},true);lamps([...ST.lamps,...h.lights],p,.95);fxTick(dt,p,0);Mood.tick(dt,{G,ST,TN,Gd,bldAt,sfx:()=>{},p,nt,rain:0,ind:null,car:true,hour:18.6,power:true,live:false});render();ui.overlay();CUT.on.value=1;X.zoom=zs;return}
  {const k=(a,b)=>(K[a]||K[b]?1:0);const mx=k('KeyD','ArrowRight')-k('KeyA','ArrowLeft'),mz=k('KeyS','ArrowDown')-k('KeyW','ArrowUp');if(js==null){const l=Math.hypot(mx,mz)||1;I.mx=mx/l*.9;I.mz=mz/l*.9;I.kx=mx;I.kz=mz;if(mx||mz)I.touchDrive=false}else I.touchDrive=true;I.run=!!(K.ShiftLeft||K.ShiftRight)||!!I.runT;if(G.drv&&js==null)I.brake=!!K.Space||ui.pb.brk.classList.contains('dn')}
- if(I.mouse)I.aimP=ground(I.sx,I.sy,.9);ghost();if(G.build||G.drv||G.ride||G.hold)I.fire=false;if(G.net&&G.paused){I.mx=I.mz=I.kx=I.kz=0;I.fire=I.brake=false}g.update(dt)}
+ if(I.mouse)I.aimP=ground(I.sx,I.sy,.9);walkTo(dt);ghost();if(G.build||G.drv||G.ride||G.hold)I.fire=false;if(G.net&&G.paused){I.mx=I.mz=I.kx=I.kz=0;I.fire=I.brake=false}g.update(dt)}
 requestAnimationFrame(frame);
 // 多人時切到別的分頁，瀏覽器會停掉畫面更新，房主一停大家都不能動。用背景計時器繼續算，只是不畫
 let bg=null;const bgStop=()=>{bg?.terminate();bg=null};

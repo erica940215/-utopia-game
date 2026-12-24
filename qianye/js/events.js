@@ -8,6 +8,7 @@ import * as O from './ops.js';
 import * as C from './cars.js';
 import * as L from './life.js';
 import * as Mood from './mood.js';
+import {dirT} from './stash.js';
 import * as g from './game.js';
 import {ITEMS} from './data.js';
 import {sfx,ear} from './sfx.js';
@@ -41,7 +42,7 @@ const E={
  storm(){const S=G.S;if(storm()||S.rain)return false;S.stE=S.min+rn(130,230);S.rain=1;fire({k:'bolt'});g.wban('雷雨','雨聲會蓋掉你的腳步和開門聲');log('下起雷雨。雨聲很大，牠們比較聽不見。')},
  fog(){const S=G.S;if(fog()>0||storm())return false;S.fogS=S.min;S.fogE=S.min+rn(150,250);g.wban('起霧了','你看不遠，牠們也一樣')},
  fire(){const c=near(24,48,c=>!c.wreck&&!c.own&&c.key!=2&&c.hp>0&&!bldAt(c.x,c.z));if(!c)return false;fire({k:'fire',i:c.id});g.wsay(`${dir(c.x,c.z)}有輛車燒起來了，離它遠一點！`,1)},
- radio(){const p=open(60,150,1.2);if(!p)return false;const m=mark('cache',p[0],p[1],{r:+rn(0,6.28).toFixed(2)});add(loot(m,[[pick(['ward','kitchen']),1],[pick(['armory','tools','army']),.8]],lock()),{can:2,bandage:1});fire({k:'radio'});g.wsay(`收音機：「……我在${zone(p[0],p[1])}附近埋了一箱東西，我回不去了，給你們吧……」`);log(`收音機裡有人說，他在${zone(p[0],p[1])}附近藏了一箱補給。位置標在地圖上。`)},
+ radio(){const p=open(60,150,1.2);if(!p)return false;const m=mark('cache',p[0],p[1],{r:+rn(0,6.28).toFixed(2)});add(loot(m,[[pick(['ward','kitchen']),1],[pick(['armory','tools','army']),.8]],lock()),{can:2,bandage:1});fire({k:'radio'});g.wsay(`收音機：「……我在${zone(p[0],p[1])}附近埋了一箱東西，我回不去了，給你們吧……」`);log(`收音機裡有人說，他在${zone(p[0],p[1])}附近藏了一箱補給。${dirT({x:p[0],z:p[1]})}，土堆上插著木條。`)},
  power(){const S=G.S;if(g.gridOn())return false;S.gridB=S.min+rn(80,140);fire({k:'power',on:1});g.wban('電來了','全鎮的燈突然亮起，不知道能撐多久');log('停電的小鎮突然恢復供電一下子。')},
  crash(){const S=G.S;if(S.flags.hcr)return false;const p=open(52,95,4.2);if(!p)return false;S.flags.hcr=1;const m=mark('heli',p[0],p[1],{air:1,sm:S.min+900,r:+rn(0,6.28).toFixed(2)});add(loot(m,[['army',1.4],['armory',1],['ward',.7]],lock()),{antib:1,a556:30});zs(p[0],p[1],Math.round(ri(5,7)*[.7,1,1.3,.45][S.diff]),['armor','walker','armor','runner'],7,60);fire({k:'crash',i:m.id,x:p[0],z:p[1]});g.wban('直升機失控了',`它拖著黑煙往${zone(p[0],p[1])}墜落`,true);log(`一架軍用直升機墜毀在${zone(p[0],p[1])}附近。上面應該還有軍方物資。`)},
  // 災變前
@@ -100,10 +101,10 @@ function surv(e,m,d,dt){const P=G.P;if(m.o){if(!e.lv){e.lv=.01;e.w=Math.atan2(m.
  if((e.h=(e.h??2)-dt)<0){e.h=rn(5,8);const v=Math.max(0,1-d/62);sfx('help',v*.8,rn(.95,1.05));if(d<40)e.say=performance.now()+2600;if(G.auth&&minD(m.x,m.z)<64)L.noise(m.x,m.z,17,'voice')}}
 const ang=(a,b)=>{let d=(b-a)%6.28318;if(d>3.14159)d-=6.28318;if(d<-3.14159)d+=6.28318;return d};
 export const sayAt=()=>{const o=[],t=performance.now();for(const e of V.values())if(e.say>t)o.push([e.g.position.x,e.g.position.y+2.1,e.g.position.z,e.txt||'救命！我在上面！']);return o};
-const cacheAt=(x,z)=>{for(let k=0;k<50;k++){const p=L.spot(x,z,45,130,true);if(!p||p[0]<14||p[1]<14||p[0]>W-14||p[1]>H-14)continue;const m=mark('cache',+p[0].toFixed(2),+p[1].toFixed(2),{r:1});add(loot(m,[['armory',1],['ward',1],['tools',.6]],lock()),{can:3,water:2});return m}};
+const cacheAt=(x,z)=>{for(let k=0;k<50;k++){const p=L.spot(x,z,45,130,true);if(!p||p[0]<14||p[1]<14||p[0]>W-14||p[1]>H-14)continue;const m=mark('cache',+p[0].toFixed(2),+p[1].toFixed(2),{r:1});add(loot(m,[['armory',1],['ward',1],['tools',.6]],lock()),{can:3,water:2});log(`他把補給藏在${zone(p[0],p[1])}附近，${dirT({x:p[0],z:p[1]})}，土堆上插著木條。`);return m}};
 // 地圖上的東西以房主為準；隊友這邊改了就告訴房主
 const set=(m,f)=>{Object.assign(m,f);if(G.net&&!G.auth)G.ev({e:'ev',k:'mk',i:m.id,f})};
-function rescue(m){if(m.o)return;set(m,{o:1,e:Math.round(G.S.min)});const S=G.S;S.mood=Math.min(100,S.mood+14);gain('aid',10);sfx('ok2',.8);const e=V.get(m.id);if(Math.random()<.45){g.say('「謝謝你！我的補給藏在別的地方，你拿去吧，我標在你的地圖上。」');if(G.auth)cacheAt(m.x,m.z);else G.ev({e:'ev',k:'cache',x:m.x,z:m.z});log('你救下車頂上的人。他把藏補給的地方告訴你。')}else{const it=O.roll(pick(['ward','kitchen','armory','tools']),'rs'+m.id+S.seed,1);add(it,{can:1,water:1});const P=G.P;g.dropAt(P.x+Math.sin(P.ry)*.7,P.z+Math.cos(P.ry)*.7,it);g.say('「謝謝你……這些給你，我要去找我女兒。」他留下一包東西');log('你救下車頂上的人。他留下一包東西給你。')}G.ui.hud()}
+function rescue(m){if(m.o)return;set(m,{o:1,e:Math.round(G.S.min)});const S=G.S;S.mood=Math.min(100,S.mood+14);gain('aid',10);sfx('ok2',.8);const e=V.get(m.id);if(Math.random()<.45){g.say('「謝謝你！我的補給藏在別的地方，你拿去吧。」位置寫在任務的紀錄裡');if(G.auth)cacheAt(m.x,m.z);else G.ev({e:'ev',k:'cache',x:m.x,z:m.z});log('你救下車頂上的人。他把藏補給的地方告訴你。')}else{const it=O.roll(pick(['ward','kitchen','armory','tools']),'rs'+m.id+S.seed,1);add(it,{can:1,water:1});const P=G.P;g.dropAt(P.x+Math.sin(P.ry)*.7,P.z+Math.cos(P.ry)*.7,it);g.say('「謝謝你……這些給你，我要去找我女兒。」他留下一包東西');log('你救下車頂上的人。他留下一包東西給你。')}G.ui.hud()}
 // 互動選項，給 acts.js 用
 export function acts(add){const S=G.S,P=G.P;for(const m of S.mk||[]){if(m.air||m.o)continue;const d=Math.hypot(m.x-P.x,m.z-P.z);if(m.k=='surv'){if(d<3.6)add(d*.3,m.x,m.z,-.3,()=>({x:m.x,z:m.z,y:(m.y||1.4)+1.9,n:'求救的人',acts:[{n:'叫他下來',do:()=>rescue(m),off:G.Z.some(z=>!z.dead&&Math.hypot(z.x-m.x,z.z-m.z)<6.5)?'他不敢下來，先清掉附近的殭屍':null}]}));continue}
   const r=m.k=='heli'?3.1:1.75;if(d<r)add(d*.4,m.x,m.z,-.2,()=>{const q=MK[m.k],go=()=>{if(!m.op)set(m,{op:1});G.ui.open('cont',{id:'m'+m.id,n:q.n,cap:q.cap});sfx('latch',.7)};return{x:m.x,z:m.z,y:1.1,n:q.n,acts:[{n:m.op?'查看':q.t,do:()=>m.op?go():g.busy(m.k=='cache'?1.6:2.6,q.t,go,{anim:'Fixing_Kneeling'}),off:null}]}})}}

@@ -1,6 +1,6 @@
 // 每一種家具、門窗、車子能做什麼
 import {mq} from './coop.js';
-import {G,rn,pick,lvl,gain,carDist,clamp,angd} from './actors.js';
+import {G,rn,pick,lvl,gain,carDist,clamp,angd,shotSnd} from './actors.js';
 import {Gd,TN,onRoad} from './town.js';
 import {bldAt,dirty} from './stream.js';
 import * as O from './ops.js';
@@ -15,6 +15,7 @@ import * as Wh from './wh.js';
 import * as Farm from './farm.js';
 import * as Lv from './live.js';
 import * as Fi from './fish.js';
+import * as Bs from './boss.js';
 import * as Hs from './stash.js';
 import * as Sr from './search.js';
 const say=(t,b)=>G.say(t,b);const S_=()=>G.S;
@@ -30,7 +31,7 @@ export function find(){const P=G.P,S=G.S,c=[];const add=(d,x,z,bias,mk)=>{const 
  for(const z of G.Z)if(z.dead&&z.dt>.8&&Math.hypot(z.x-P.x,z.z-P.z)<1.35&&!z.sr)add(Math.hypot(z.x-P.x,z.z-P.z),z.x,z.z,.3,()=>corpseT(z));
  for(const d of S.drops)if(Math.hypot(d.x-P.x,d.z-P.z)<1.3)add(Math.hypot(d.x-P.x,d.z-P.z)*.6,d.x,d.z,-.1,()=>({x:d.x,z:d.z,y:.4,n:'地上的東西',acts:[{n:'查看',do:()=>G.ui.open('cont',{id:'d'+d.id,n:'地上',cap:999,drop:d})}]}));
  for(const n of G.npc)if(Math.hypot(n.x-P.x,n.z-P.z)<1.6)add(Math.hypot(n.x-P.x,n.z-P.z),n.x,n.z,.5,()=>({x:n.x,z:n.z,y:1.9,n:n.dn?'昏倒的人':'鎮民',acts:[{n:n.dn?'查看':'交談',do:()=>n.talk()}]}));
- Ev.acts(add);Hs.acts(add);Farm.wild(add);Fi.acts(add);Lv.find(add);
+ Ev.acts(add);Bs.acts(add);Hs.acts(add);Farm.wild(add);Fi.acts(add);Lv.find(add);
  for(const M of G.mates)if(M.on&&M.dead&&!M.car){const d=Math.hypot(M.x-P.x,M.z-P.z);if(d<1.7)add(d*.3-1.2,M.x,M.z,0,()=>({x:M.x,z:M.z,y:.6,n:M.nm,acts:[{n:'扶起來',do:()=>g.busy(3,'扶起'+M.nm,()=>{if(M.dead){G.ev({e:'rv',to:M.id});gain('aid',12);sfx('cloth',.8)}},{anim:'Fixing_Kneeling'}),off:null}]}))}
  if(!c.length)return null;c.sort((a,b)=>a[0]-b[0]);const T_=[];for(const e of c.slice(0,5)){const t=e[1]();if(t&&t.acts.length&&T_.length<3)T_.push(t)}if(!T_.length)return null;T_[0].others=T_.slice(1);return T_[0]}
 
@@ -44,7 +45,7 @@ function furT(f,m){const d=FT[f.t],S=G.S,P=G.P,b=f.b||bldAt(f.x,f.z),L_=[],prep=
  if(d.pump)q(prep?'加油（30 元）':'加滿油桶',()=>{if(prep){const car=G.cars.filter(c=>!c.ai&&Math.hypot(c.x-f.x,c.z-f.z)<7&&(c.own||c.key)).sort((a,b)=>Math.hypot(a.x-f.x,a.z-f.z)-Math.hypot(b.x-f.x,b.z-f.z))[0];if(!car)return say('把車開到加油機旁邊',1);if(S.money<30)return say('錢不夠',1);g.busy(2.5,'加油',()=>{S.money-=30;car.fuel=Math.min(100,car.fuel+50);sfx('water',.8);C.saveCar(car);say(`油量 ${car.fuel|0}%`)});return}
    const car=G.cars.filter(c=>!c.ai&&!c.wreck&&Math.hypot(c.x-f.x,c.z-f.z)<6.5).sort((a,b)=>carDist(P,a)-carDist(P,b))[0];if(S.inv.jerry>0)return g.busy(1.8,'裝汽油',()=>{O.take('jerry');O.give('fuel');sfx('water',.8);g.tickMin(3)});if(car)return g.busy(3.2,'加油',()=>{car.fuel=100;C.saveCar(car);sfx('water',.9);say('油加滿了');g.tickMin(6)});say('要有空油桶，或把車停到旁邊',1)},!pw?'停電了，加油機抽不出油':null);
  if(d.vend&&prep)q('投幣買汽水（5 元）',()=>{if(S.money<5)return say('錢不夠',1);S.money-=5;O.give('soda');sfx('coin',.8);sfx('drop',.6)});
- const locked=d.lock&&!S.flags['u'+f.id]&&!m;
+ const locked=d.lock&&!S.flags['u'+f.id]&&!m;if(d.vault&&!Bs.vault())return{x:f.x,z:f.z,y:.8,n:d.n,acts:[{n:'打開',do:()=>{},off:'鎖著。打倒煉油廠的首領，鎖才會開'}]};
  if(d.cap&&!locked&&!(d.vend&&prep)&&!(d.till&&pub)){if(pub){if(b?.kind=='shop')q('選購',()=>openC(f,d.n,d.cap,{buy:1}));else q('翻找',()=>{},'現在拿別人的東西會被報警')}else if(d.vend&&!S.flags['u'+f.id])q('砸開販賣機',()=>g.busy(2,'砸開',()=>{S.flags['u'+f.id]=1;sfx('glass1',1);G.nz(f.x,f.z,30,'break');openC(f,d.n,d.cap)}));else q((c&&Sr.opened(f)?'打開':'翻找')+(emp?'（空）':''),()=>openC(f,d.n,d.cap))}
  if(locked){if(pub)q('鎖著的槍櫃',()=>{},'老闆說這櫃不賣');else{q('開鎖',()=>g.busy(4.5-.3*lvl('mech'),'撬鎖',()=>{if(Math.random()<.45+.09*lvl('mech')){S.flags['u'+f.id]=1;gain('mech',14);sfx('latch',.9);openC(f,d.n,d.cap)}else{say('失敗了',1);gain('mech',4);if(Math.random()<.3){O.take('lockpick');say('開鎖工具斷了',1)}}}),S.inv.lockpick>0?null:'要有開鎖工具');const cr=S.weps.some(w=>w.id=='crow'||w.id=='axe')||S.inv.cutter>0;q('硬撬開（很吵）',()=>g.busy(5,'硬撬槍櫃',()=>{S.flags['u'+f.id]=1;sfx('metal1',1);G.nz(f.x,f.z,32,'break');openC(f,d.n,d.cap)},{tick:()=>{if(Math.random()<.05){sfx('metal2',.7);G.nz(f.x,f.z,22,'bang')}}}),cr?null:'要有撬棍、斧頭或破壞剪')}}
  if(d.sleep&&!pub){const a={n:'睡覺',do:()=>sleep(d.sleep,f),off:null};S.en<62?L_.unshift(a):L_.push(a)}
@@ -58,6 +59,7 @@ function furT(f,m){const d=FT[f.t],S=G.S,P=G.P,b=f.b||bldAt(f.x,f.z),L_=[],prep=
  if((d.light||d.lamp)&&b&&!pub)q(S.off[b.id]?'開燈':'關燈',()=>lights(b));
  if(d.mir)q('照鏡子',()=>G.ui.open('health'));if(d.plant)q('澆花',()=>{if(S.flags['pl'+f.id]==S.day)return say('土還是濕的');if(!g.waterOn()&&!(S.inv.water>0))return say('沒有水',1);if(!g.waterOn()){O.take('water');O.give('empty')}S.flags['pl'+f.id]=S.day;S.mood=Math.min(100,S.mood+4);gain('farm',2);sfx('water',.5);say('葉子好像比較有精神了')});
  if(d.pray)q('禱告',()=>g.busy(3,'禱告',()=>{if(S.flags.pray!=S.day){S.flags.pray=S.day;S.mood=Math.min(100,S.mood+14)}say('教堂裡很安靜')},{anim:'Idle_Loop'}));
+ if(d.deco)q('看一看',()=>{const k='dc'+f.t;say(d.deco>5?'是你把牠打倒的。':'看著看著，心情好一點');if(S.flags[k]!=S.day){S.flags[k]=S.day;S.mood=Math.min(100,S.mood+d.deco)}});if(d.tgt)q('練習射擊（6 發）',()=>{const w=P.weapon();if(w.t!='gun')return say('先把槍拿在手上',1);if(!(S.inv[w.ammo]>=6))return say('子彈不夠',1);if(g.nearDanger(24))return say('附近有殭屍，先別練',1);g.busy(3.2,'練習射擊',()=>{O.take(w.ammo,6);gain('gun',5);say('手感好多了')},{anim:'Pistol_Idle_Loop',tick:dt=>{P.prT=(P.prT||0)-dt;if(P.prT<0){P.prT=.5;shotSnd(w,rn(.95,1.05));G.nz(P.x,P.z,w.noise,'gun')}}})});
  if(f.t=='board')q('看黑板',()=>say(pick(['黑板上寫著：「校外教學延期，恆生生技暫停參觀。」','黑板上寫著：「今日值日生：小安。」','黑板上寫著：「放學請直接回家。」'])));
  if(!pub){if(d.wt)q('搬動',()=>g.pickup(f,m));if(d.dis&&Object.keys(d.dis).length)q('拆解',()=>g.dismantle(f,m))}
  if(m&&m.hp<m.max*.9)q('修理（木板 1）',()=>g.busy(1.4,'修理',()=>{O.pay({wood:1});O.fixBuild(m)}),O.has('wood')?null:'要 1 木板');
@@ -93,12 +95,14 @@ function opT(o){const S=G.S,P=G.P,L_=[],b=o.b,prep=!g.live(),mine=b.own;const q=
 function fenceT(f){const P=G.P,S=G.S;const s=f.ax?Math.sign(P.z-f.z)||1:Math.sign(P.x-f.x)||1;if(f.gate)return{x:f.x,z:f.z,y:1.2,n:'軍營大門',acts:[{n:'剪開鎖鏈',do:()=>g.busy(3,'剪開鎖鏈',()=>{O.openGate();say('大門打開了');G.nz(f.x,f.z,20,'break')}),off:O.tool('cutter')?null:'要有破壞剪，五金行有賣。或者開重車撞開'}]};const t=f.k=='chainl';return{x:f.x,z:f.z,y:.9,n:f.name,acts:[{n:'翻過去',do:()=>{const tx=f.ax?P.x:f.x-s*.7,tz=f.ax?f.z-s*.7:P.z;if(Gd.blocked(tx,tz))return say('另一邊被擋住了',1);if(S.st<12)return say('喘不過氣了',1);const d=t?1.7:.95;P.va={x0:P.x,z0:P.z,x1:tx,z1:tz,d,fn:()=>{if(t&&Math.random()<.1)g.wound('scratch','鐵絲網')}};P.vault=d;P.ry=Math.atan2(tx-P.x,tz-P.z);P.spend(t?14:7);sfx(t?'metal3':'cloth',.5);G.nz(f.x,f.z,t?9:4,'step')}},...(t&&O.tool('cutter')?[{n:'剪開鐵絲網',do:()=>g.busy(2,'剪開',()=>O.breakFence(f))}]:[])]}}
 
 // ---- 車子
-function carT(c){const S=G.S,P=G.P,L_=[],prep=!g.live();const q=(n,do_,off)=>L_.push({n,do:do_,off:off||null});const pub=prep&&!c.own;const f={id:'c'+c.id,t:'_car',b:null};const trunk=()=>{if(!S.cont[f.id]&&!c.own)S.cont[f.id]=O.roll('trunk',f.id,1);S.cont[f.id]=S.cont[f.id]||{};G.ui.open('cont',{id:f.id,n:c.d.n+'後車廂',cap:c.d.c})};
+// 後車廂。坐在車上也能開，自己開車時要先停下來
+export function trunk(c=G.drv||G.ride){if(!c)return;if(c===G.drv&&Math.hypot(c.vx,c.vz)>1.2)return say('先停車，才拿得到後面的東西',1);const S=G.S,id='c'+c.id;if(!S.cont[id])S.cont[id]=c.own?{}:O.roll('trunk',id,1);G.ui.open('cont',{id,n:c.d.n+'後車廂',cap:c.d.c})}
+function carT(c){const S=G.S,P=G.P,L_=[],prep=!g.live();const q=(n,do_,off)=>L_.push({n,do:do_,off:off||null});const pub=prep&&!c.own;const f={id:'c'+c.id,t:'_car',b:null};
  if(c.rem===2){const n=C.riders(c),m=C.seats(c);return{x:c.x,z:c.z,y:1.7,n:`隊友的車　${n}/${m} 人`,acts:[{n:'坐上車',do:()=>C.enter(c),off:n>=m?'坐滿了':null}]}}
  if(pub)return{x:c.x,z:c.z,y:1.7,n:c.d.n,acts:[{n:'查看',do:()=>say('別人的車。現在開走會被報警。')}]};
  if(c.wreck){q('拆零件',()=>g.busy(4-.2*lvl('mech'),'拆零件',()=>{if(S.flags['w'+c.id])return;S.flags['w'+c.id]=1;const n=1+Math.round(rn(0,2)+lvl('mech')*.3);O.give('metal',n);const e=Math.random()<.22+.06*lvl('mech');if(e)O.give('engine');if(Math.random()<.4)O.give('parts');say(`拆下 廢金屬 ×${n}${e?'、引擎零件':''}`);gain('mech',10);sfx('metal1',.8);G.nz(c.x,c.z,14,'hammer')},{anim:'Fixing_Kneeling'}),S.flags['w'+c.id]?'能拆的都拆光了':O.tool('wrench')?null:'要有扳手');return{x:c.x,z:c.z,y:1.6,n:'報廢的'+c.d.n,acts:L_}}
  if(c.lock){const br=()=>g.busy(.8,'打破車窗',()=>{c.lock=false;c.glass=Math.max(0,c.glass-1);sfx('glass1',.9);G.nz(c.x,c.z,18,'break');if(c.alarm)C.alarm(c);if(Math.random()<.08)g.wound('glass','車窗');C.saveCar(c)});if(S.inv.lockpick>0)q('開車鎖',()=>g.busy(2.8-.2*lvl('mech'),'開車鎖',()=>{if(Math.random()<.55+.08*lvl('mech')){c.lock=false;gain('mech',7);sfx('latch',.8);C.saveCar(c)}else{gain('mech',2);say('沒打開',1);if(c.alarm&&Math.random()<.4)C.alarm(c)}}));q('打破車窗',br)}
- else{q('上車',()=>C.enter(c));q('後車廂',trunk);if(Wh.atHome()&&Object.keys(S.cont[f.id]||{}).length)q('卸貨入庫',()=>Wh.start('car'))}
+ else{q('上車',()=>C.enter(c));q('後車廂',()=>trunk(c));if(Wh.atHome()&&Object.keys(S.cont[f.id]||{}).length)q('卸貨入庫',()=>Wh.start('car'))}
  q(`加油（${c.fuel|0}%）`,()=>g.busy(2.2,'加油',()=>{O.pay({fuel:1});O.give('jerry');c.fuel=Math.min(100,c.fuel+30);sfx('water',.8);say(`油量 ${c.fuel|0}%`);C.saveCar(c)}),O.has('fuel')?c.fuel>95?'油箱是滿的':null:'沒有汽油桶');
  if(c.fuel>12&&!c.lock)q('抽油',()=>g.busy(3,'抽油',()=>{O.pay({jerry:1});O.give('fuel');c.fuel=Math.max(0,c.fuel-30);sfx('water',.7);C.saveCar(c)}),O.has('jerry')?c.fuel<30?'剩下的油不夠一桶':null:'要有空油桶');
  if(c.hp<96)q(`修理（車況 ${c.hp|0}%）`,()=>{const e=O.has('engine');g.busy(4.2-.22*lvl('mech'),'修車',()=>{O.pay(e?{engine:1}:{metal:2});c.hp=Math.min(100,c.hp+(e?45:14)+4*lvl('mech'));c.glass=Math.max(c.glass,1);sfx('metal3',.8);gain('mech',e?14:8);say(`車況 ${c.hp|0}%`);C.saveCar(c);g.tickMin(20)},{anim:'Fixing_Kneeling'})},!O.tool('wrench')?'要有扳手':O.has('engine')||O.has('metal',2)?null:'要 1 引擎零件，或 2 廢金屬');
@@ -107,13 +111,14 @@ export function hotwire(){const c=G.drv,S=G.S;if(!c)return;if(c.key){if(c.fuel<=
 
 // ---- 自己蓋的東西
 function bldT(b){const S=G.S,L_=[],d=b.d;const q=(n,do_,off)=>L_.push({n,do:do_,off:off||null});
+ if(b.t=='bear'&&b.us)q('重新打開',()=>g.busy(1.6,'打開捕獸夾',()=>{b.us=0;b.uso=null;sfx('latch',.8);gain('mech',2)},{anim:'Fixing_Kneeling'}));if(b.t=='flmt')q(b.fu>0?`看油量（還能噴 ${Math.ceil(b.fu)} 秒）`:'加一桶汽油',()=>{if(b.fu>30)return say('還夠用');O.pay({fuel:1});O.give('jerry');b.fu=(b.fu||0)+60;sfx('water',.8);say('噴火塔加滿了')},b.fu>30||O.has('fuel')?null:'要一桶汽油');
  if(b.hp<b.max*.95&&b.t!='mine'){const m=d.cost.metal||d.cost.parts?'metal':d.cost.wire?'wire':d.cost.sand?'sand':'wood';q(`修理（${ITEMS[m].n} 1）`,()=>g.busy(1.4,'修理'+d.n,()=>{O.pay({[m]:1});O.fixBuild(b);gain('carp',3);G.ui.hud()},{anim:'Fixing_Kneeling'}),O.has(m)?null:`要 1 ${ITEMS[m].n}`)}
  if(b.t=='crate')q('打開',()=>{S.cont['B'+b.id]=S.cont['B'+b.id]||{};G.ui.open('cont',{id:'B'+b.id,n:d.n,cap:d.box})});
  if(b.t=='rain')q(`取水（${b.wtr||0} 瓶）`,()=>{const n=Math.min(b.wtr||0,S.inv.empty||0);if(!n){if(b.wtr>0){b.wtr--;S.water=Math.min(100,S.water+34);sfx('water',.7);return say('捧著喝了一瓶的量')}return say('桶子是空的',1)}g.busy(1,'取水',()=>{b.wtr-=n;O.take('empty',n);O.give('water',n);sfx('water',.8);say(`裝了 ${n} 瓶水`)})});if(b.t=='rain'&&b.wtr>=2)Farm.fillAct(q,()=>{if(!(b.wtr>=2))return false;b.wtr-=2;return true});if(b.t=='compost')Farm.compost(b,q);if(b.t=='sprink')q('查看',()=>say(g.waterOn()?'每天早上五點自動灑水':G.B.some(r=>r.t=='rain'&&r.wtr>0&&Math.hypot(r.x-b.x,r.z-b.z)<6)?'停水了，現在用旁邊集雨桶的水':'停水了。在 6 公尺內放集雨桶就能繼續灑'));
  if(b.t=='fire'){const on=b.lit>0;q(on?'煮東西':'點火（木板 1）',()=>{if(on)return G.ui.open('cook');O.pay({wood:1});b.lit=150;sfx('zap',.2);say('火點起來了')},on?null:!O.has('wood')?'要 1 木板':S.inv.lighter>0||O.has('lighter')?null:'要有打火機');if(on)q('取暖',()=>{G.P.seat(G.P.x,G.P.z,Math.atan2(b.x-G.P.x,b.z-G.P.z),0,{anim:'Crouch_Idle_Loop'});S.mood=Math.min(100,S.mood+4)})}
  if(b.t=='genr')q(`查看（電 ${S.pw|0} 度）`,()=>{S.flags.genoff=S.flags.genoff?0:1;say(S.flags.genoff?'發電機關掉了':'發電機開著。停電後會自動燒汽油')});if(b.t=='solar')q(`查看（電 ${S.pw|0} 度）`,()=>say('白天每小時充 4 度'));
  if(Farm.bed(b))Farm.acts(b,q);if(Lv.isPen(b)&&b.hp>0)Lv.acts(b,q);
- const up=['wire','spikes','elec','saw','sentry','sandbag','mine','trench','decoy','wallw'].includes(b.t),lv=b.lv||1;if(up&&lv<3){const c=O.costOf(Object.fromEntries(Object.entries(d.cost).map(([k,v])=>[k,Math.ceil(v*lv)])));q(`升級到 Lv.${lv+1}（${Object.entries(c).map(([k,v])=>ITEMS[k].n+' '+v).join('、')}）`,()=>g.busy(2.4,'升級'+d.n,()=>{if(!O.can(c))return;O.pay(c);b.lv=lv+1;b.max=d.hp*(1+.5*(b.lv-1));b.hp=b.max;sfx('build',1);sfx('ok',.5);gain('carp',10)}),O.can(c)?null:'材料不夠：'+O.costTxt(c))}
+ const up=['wire','spikes','elec','saw','sentry','sandbag','mine','trench','decoy','wallw','wallm','bear','sgt','flmt'].includes(b.t),lv=b.lv||1;if(up&&lv<3){const c=O.costOf(Object.fromEntries(Object.entries(d.cost).map(([k,v])=>[k,Math.ceil(v*lv)])));q(`升級到 Lv.${lv+1}（${Object.entries(c).map(([k,v])=>ITEMS[k].n+' '+v).join('、')}）`,()=>g.busy(2.4,'升級'+d.n,()=>{if(!O.can(c))return;O.pay(c);b.lv=lv+1;b.max=d.hp*(1+.5*(b.lv-1));b.hp=b.max;sfx('build',1);sfx('ok',.5);gain('carp',10)}),O.can(c)?null:'材料不夠：'+O.costTxt(c))}
  q(b.t=='plot'?'填平菜圃':'拆除（回收一半）',()=>g.busy(1.6,(b.t=='plot'?'填平':'拆除')+d.n,()=>{for(const k in d.cost){const n=Math.floor(d.cost[k]/2);if(n)O.give(k,n)}const c=S.cont['B'+b.id];if(c&&Object.keys(c).length)g.dropAt(b.x,b.z,c);delete S.cont['B'+b.id];if(b.d.live)Lv.letGo(b);O.rmBuild(b);sfx('metal3',.7)}));
  return{x:b.x,z:b.z,y:b.t=='plot'?.5:1.2,n:Farm.bed(b)?Farm.title(b):Lv.isPen(b)&&Lv.on()?Lv.title(b):d.n+(lv>1?` Lv.${lv}`:''),acts:L_}}
 function corpseT(z){return{x:z.x,z:z.z,y:.4,n:'屍體',acts:[{n:'搜屍體',do:()=>g.busy(.8,'搜屍體',()=>{if(z.sr)return say('隊友搜過了');z.sr=1;G.ev({e:'sr',i:z.id});const L=Object.entries(z.loot||{});if(!L.length)return say('身上什麼都沒有');for(const[k,n]of L){O.give(k,n);say(`＋ ${O.itm(k).n} ×${n}`)}sfx('pack',.6);G.ui.hud()},{anim:'Fixing_Kneeling'})}]}}

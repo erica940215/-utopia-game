@@ -37,6 +37,8 @@ export const Gd={cb:new Uint8Array(CW*CH),cs:new Uint8Array(CW*CH),base:new Uint
   if(Math.abs(dz)>1e-5){const s=dz>0?1:-1;for(let k=dz>0?Math.floor(z)+1:Math.ceil(z)-1;;k+=s){const u=(k-z)/dz;if(u>=t)break;if(k<0||k>H){t=u;break}const q=Math.floor((x+dx*u)*2);if(q<0||q>=CW){t=u;break}const v=this.hz[k*CW+q];if(v&&!(gun&&v===4)){t=u;this.hv=v;break}}}
   for(let u=.8;u<t;u+=.4){const c=this.i(x+dx*u,z+dz*u);if(c<0||this.see[c]){this.hv=9;return u}}return t}};
 export function reset(){Gd.cb.fill(0);Gd.cm.fill(0);Gd.cs.fill(0);Gd.base.fill(0);Gd.see.fill(0);Gd.bf.fill(0);Gd.brk.clear();Gd.wn.clear();Gd.vx.fill(0);Gd.hz.fill(0);Gd.col.clear();Object.assign(TN,{blds:[],pads:[],props:[],trees:[],fences:[],lamps:[],cars:[],fur:new Map(),out:[],grass:[],byId:new Map(),zones:[],ruin:[],burn:[],decals:[],wires:[],sts:new Map()})}
+// 鋪面的高度：馬路在 .02，其他鋪面都壓在馬路下面，互相重疊的一層一層墊高，不能同高
+export function layers(){const L=TN.pads.map((p,i)=>[p,i]).filter(([p])=>p.m!='line'&&p.y<.04).sort((a,b)=>a[0].y-b[0].y||a[1]-b[1]),done=[];for(const[p]of L){let n=0;for(const q of done)if(Math.abs(q.x-p.x)<(q.w+p.w)/2-.01&&Math.abs(q.z-p.z)<(q.d+p.d)/2-.01)n=Math.max(n,q.lv);p.lv=n+1;p.y=.0045*p.lv;done.push(p)}for(const p of TN.pads)if(p.m=='line')p.y=.026}
 export const TN={blds:[],pads:[],props:[],trees:[],fences:[],lamps:[],cars:[],fur:new Map(),out:[],grass:[],byId:new Map(),zones:[],ruin:[],burn:[],decals:[],wires:[],sts:new Map()};
 
 // ---- 平面圖。字母代表房間，字串陣列是一格一公尺，[帶狀寫法,深度] 用在大型建築
@@ -154,9 +156,9 @@ function furnish(b,r,o){const p=new Placer(b,r);const k=r.k,big=(r.x1-r.x0)*(r.z
 // ---- 街區
 const inB=(x,z,m=.35)=>TN.blds.some(b=>x>b.x0-m&&x<b.x1+m&&z>b.z0-m&&z<b.z1+m);
 const SOFT=new Set(['stopsign','cone','trash1','trash2','bucket','pallet','pallet2','cinder','barrel','propane']);
-const prop=(m,x,z,r=0,o={})=>{if(!o.y&&inB(x,z,.05))return;const q={i:TN.props.length,m,x,z,r,s:o.s||1,y:o.y||0,tint:o.tint||null};if(o.k)q.k=1;TN.props.push(q);if(o.col!==false&&!q.y){const s=A.size[m]||[1,1,1];const c=Math.abs(Math.cos(r)),e=Math.abs(Math.sin(r));const hw=(s[0]*c+s[2]*e)/2*q.s*(o.pad||.92),hd=(s[0]*e+s[2]*c)/2*q.s*(o.pad||.92);const cl=q.c=Gd.solid(x,z,hw,hd,{see:!!o.see});if(SOFT.has(m)&&!q.tint){cl.soft=q;q.soft=cl}}return q};
+export const prop=(m,x,z,r=0,o={})=>{if(!o.y&&inB(x,z,.05))return;const q={i:TN.props.length,m,x,z,r,s:o.s||1,y:o.y||0,tint:o.tint||null};if(o.k)q.k=1;TN.props.push(q);if(o.col!==false&&!q.y){const s=A.size[m]||[1,1,1];const c=Math.abs(Math.cos(r)),e=Math.abs(Math.sin(r));const hw=(s[0]*c+s[2]*e)/2*q.s*(o.pad||.92),hd=(s[0]*e+s[2]*c)/2*q.s*(o.pad||.92);const cl=q.c=Gd.solid(x,z,hw,hd,{see:!!o.see});if(SOFT.has(m)&&!q.tint){cl.soft=q;q.soft=cl}}return q};
 const tree=(t,x,z,s=1)=>{if(inB(x,z))return;const q={t,x,z,r:rnd()*6.3,s};TN.trees.push(q);if(t!='bush')q.c=Gd.solid(x,z,.24,.24,{tree:1})};
-const pad=(m,x,z,w,d,o={})=>TN.pads.push({m,x,z,w,d,y:o.y||.012,uv:o.uv||4,c:o.c||null});
+export const pad=(m,x,z,w,d,o={})=>TN.pads.push({m,x,z,w,d,y:o.y||.012,uv:o.uv||4,c:o.c||null});
 const lampS=(x,z,r=0)=>{prop('slight',x,z,r,{pad:.12});const l={x:x+Math.sin(r)*-0,z,y:5.6,i:42,r:16,c:0xffc27a,st:1};const d=1.4;l.x=x+Math.sin(r)*d;l.z=z+Math.cos(r)*d;TN.lamps.push(l)};
 let fn=0;
 function fenceLine(x1,z1,x2,z2,gaps=[],k='fence'){const ax=Math.abs(x2-x1)>Math.abs(z2-z1);const a=ax?Math.min(x1,x2):Math.min(z1,z2),e=ax?Math.max(x1,x2):Math.max(z1,z2);for(let p=a+1;p<e+.01;p+=2){if(gaps.some(([q,w])=>Math.abs(p-q)<w/2+.9))continue;const x=ax?p:x1,z=ax?z1:p;const f={id:'k'+fn++,x,z,ax,k,hp:k=='chainl'?260:70,max:k=='chainl'?260:70,fence:1,name:k=='chainl'?'鐵絲網':'圍籬',cells:[]};Gd.rect(x,z,ax?1:.08,ax?.08:1,i=>{if(Gd.base[i])return;f.cells.push(i);Gd.setBrk(i,f)});f.c=Gd.addCol({x,z,hw:ax?1:.08,hd:ax?.08:1,fence:f});TN.fences.push(f)}}
@@ -238,7 +240,7 @@ export function gen(){reset();bn=0;fn=0;for(let j=0;j<GZ;j++)for(let i=0;i<GX;i+
  // 路邊停車
  for(let k=1;k<GX;k++)for(let j=0;j<GZ;j++)if(roadV(k,j)&&chance(.45))car(k*P+(chance(.5)?4.8:-4.8),j*P+rr(14,50),chance(.5)?0:Math.PI,FAM);
  for(let i=0;i<GX;i++)for(let k=1;k<GZ;k++)if(roadH(i,k)&&chance(.45))car(i*P+rr(14,50),k*P+(chance(.5)?4.8:-4.8),chance(.5)?H_:-H_,FAM);
- dress();
+ dress();layers();
  // 地圖外的樹牆
  for(let n=0;n<420;n++){const s=n%4;const u=rnd();const x=s<2?-22+u*(W+44):s==2?rr(-22,-1):rr(W+1,W+22),z=s<2?(s?rr(-22,-1):rr(H+1,H+22)):-22+u*(H+44);TN.trees.push({t:pick(['pine1','pine2','tree2']),x,z,r:rnd()*6,s:rr(.9,1.3)})}
  // 任務物品放進指定房間的容器
@@ -258,7 +260,7 @@ function decor(){seed(31337);const doors=TN.blds.flatMap(b=>b.ops.filter(o=>o.k!
  const PG=new Map();for(const p of TN.pads)if(p.m!='line'&&p.m!='ground'&&p.m!='dirt')for(let a=Math.floor((p.x-p.w/2)/8);a<=Math.floor((p.x+p.w/2)/8);a++)for(let b=Math.floor((p.z-p.d/2)/8);b<=Math.floor((p.z+p.d/2)/8);b++){const k=a+b*1000;(PG.get(k)||PG.set(k,[]).get(k)).push(p)}const onPadT=(x,z)=>(PG.get(Math.floor(x/8)+Math.floor(z/8)*1000)||[]).some(p=>Math.abs(x-p.x)<p.w/2+.3&&Math.abs(z-p.z)<p.d/2+.3);
  const dec=(t,x,z,s=1,r=rnd()*6.28,w=0)=>{if(!w&&inB(x,z,.3))return;TN.decals.push({t,x,z,s,r})};
  // 停車場接到馬路
- const drv=(x,z,w,d)=>{pad('asphalt',x,z,w,d,{y:.049,uv:5});TN.pads[TN.pads.length-1].walk=1};
+ const drv=(x,z,w,d)=>{pad('asphalt',x,z,w,d,{y:.055,uv:5});TN.pads[TN.pads.length-1].walk=1};
  for(let j=0;j<GZ;j++)for(let i=0;i<GX;i++){const t=typ(i,j),cx=i*P+P/2,cz=j*P+P/2,n=P/2-RW;const S=(x,a)=>{if(roadH(i,j+1))drv(x,(cz+a+cz+n)/2,6,n-a)},N=(x,a)=>{if(roadH(i,j))drv(x,(cz-a+cz-n)/2,6,n-a)};if(t=='T')S(cx+14,20);if(t=='M')S(cx+14,25.5);if('PEd'.includes(t))N(cx+14,t=='P'?20:t=='E'?17:16);if(t=='S')N(cx+14,22);if(t=='H')S(cx+9,25);if(t=='K')S(cx+14,24);
   // 各街區自己的東西
   const x0=cx-25,x1=cx+25,z0=cz-25,z1=cz+25;
