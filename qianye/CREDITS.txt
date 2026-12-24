@@ -1,12 +1,12 @@
 前夜防線 素材來源
-角色、家具、槍械、植物、軍用車、魚、農作物、釣竿、小船：Quaternius（quaternius.com），CC0 1.0
+角色、家具、槍械、植物、軍用車、魚、農作物、釣竿、小船、牛、羊、豬：Quaternius（quaternius.com），CC0 1.0
 轎車、休旅車、計程車、警車、救護車、消防車、貨車、曳引機：Kenney Car Kit（kenney.nl），CC0 1.0
 食物：styloo 3D Food、Kay Lousberg（kaylousberg.com）、Quaternius，CC0 1.0
 工具與餐廳設備：Kay Lousberg（kaylousberg.com），CC0 1.0
 角色動作：Quaternius Universal Animation Library 1、2，CC0 1.0（已轉接到本作骨架）
 實拍材質：ambientCG（ambientcg.com），CC0 1.0；柏油、磁磚、磚牆、鐵皮為衍生製作
 介面與撞擊音效：Kenney（kenney.nl），CC0 1.0
-小鎮、建築、部分家具、防禦工事、槍聲、殭屍聲、喇叭聲、配樂：本作自製
+小鎮、建築、部分家具、防禦工事、雞、雞舍、畜欄、料理、槍聲、殭屍聲、動物叫聲、喇叭聲、配樂：本作自製
 3D 引擎：three.js 0.170，MIT
 字型：Noto Sans TC（Adobe／Google，SIL OFL 1.1）與 Saira Condensed（Omnibus-Type，SIL OFL 1.1）的子集，改名為 Qianye TC、Qianye Num
 多人連線：@supabase/realtime-js，MIT，Copyright (c) 2020 Supabase；phoenix，MIT，Copyright (c) 2014 Chris McCord

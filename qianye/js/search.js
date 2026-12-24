@@ -5,7 +5,7 @@ import {bldAt,dirty} from './stream.js';
 import * as O from './ops.js';
 import {FT} from './data.js';
 // S.sr[房子]＝最後一次翻新櫃子的時間。S.rg[櫃子]＝補過幾次；正數表示補過之後還沒翻，負數表示翻過了；.5 是災變前逛店看過
-export const days=()=>[3,4,5][G.S.diff];
+export const days=()=>Math.max(1,[3,4,5,2][G.S.diff]-(G.mates.length>2?1:0)-(G.mates.length>5?1:0)); // 人多，東西補得快一點
 const box=f=>{const d=FT[f.t];return!!(d?.c&&d.cap&&d.m!='tankb')},main=f=>box(f)&&FT[f.t].c!='trash'&&!f.gone;
 export const opened=f=>!!G.S.cont[f.id]&&!(G.S.rg?.[f.id]>0);
 const mine=f=>f.b&&!f.b.own&&TN.fur.get(f.id)===f;

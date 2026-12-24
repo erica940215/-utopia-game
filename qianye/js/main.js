@@ -4,12 +4,17 @@ import {X,init,resize,quality,scale,ground,isPhone,sky,camera,render,lamps,fxTic
 import {build} from './models.js';
 import {build2} from './models2.js';
 import {build3} from './models3.js';
+import {build4} from './models4.js';
 import * as Wt from './water.js';
 import * as Farm from './farm.js';
+import * as Lv from './live.js';
+import * as Ck from './cook.js';
 import * as Fi from './fish.js';
 import * as Hs from './stash.js';
 import * as Sr from './search.js';
 import * as Gu from './guide.js';
+import * as Df from './def.js';
+import * as Pm from './perm.js';
 import {G} from './actors.js';
 import * as g from './game.js';
 import * as ui from './ui.js';
@@ -20,6 +25,7 @@ import * as Ev from './events.js';
 import * as Wh from './wh.js';
 import * as acts from './acts.js';
 import * as co from './coop.js';
+import * as Cl from './cloud.js';
 import {ST,stream,bldAt} from './stream.js';
 import * as Mood from './mood.js';
 import {TN,Gd} from './town.js';
@@ -30,18 +36,21 @@ g.setUI(ui);g.loadLocal();
 if(!document.createElement('canvas').getContext('webgl2')){$('#boot small').textContent='這台裝置的瀏覽器元件太舊，畫不出 3D。請到 Play 商店更新「Android System WebView」或 Chrome 再開一次。';throw new Error('no webgl2')}
 const q0=G.M.q??(isPhone?1:2);G.maxZ=isPhone?22:36;A.lite=q0<2;ST.dens=isPhone&&q0<2?.45:1;
 try{await Promise.all([load(v=>{$('#boot i').style.width=(v*100).toFixed(0)+'%'}),loadAudio(),document.fonts?.ready])}catch(e){$('#boot small').textContent='素材讀取失敗，請重新整理。'+e.message;throw e}
-build();build2();build3();Fi.init();init($('#gl'),q0);volume(G.M.vs??.9,G.M.vm??.55);
+build();build2();build3();build4();Fi.init();init($('#gl'),q0);volume(G.M.vs??.9,G.M.vm??.55);
 // 標題背景：黃昏的家
 G.hooks.backdrop=()=>{G.title=true;const M=G.M,b=g.backdrop();g.load(b);const h=TN.home;G.P.x=h.cx+4.5;G.P.z=h.z1+3.6;G.P.ry=.5;G.P.update(0.001)};
-G.hooks.backdrop();ui.title();$('#boot').style.opacity=0;setTimeout(()=>$('#boot').remove(),600);g.initCloud();
+G.hooks.backdrop();ui.title();$('#boot').style.opacity=0;setTimeout(()=>$('#boot').remove(),600);g.initCloud();Cl.init();
 
 // ---- 放置預覽
 let gh=null,ghT=null;const gm=[0x9fe07a,0xe0523a].map(c=>new T.MeshBasicMaterial({color:c,transparent:true,opacity:.5,depthWrite:false}));
-function ghost(){const b=G.build;if(!b){if(gh){gh.removeFromParent();gh=null;ghT=null}return}const key=b.t+(b.ft||'');if(ghT!==key||gh?.parent!==X.scene){gh?.removeFromParent();const d=b.t=='fur'?O.furSpec(b.ft):BUILD[b.t];gh=new T.Mesh(A.geo[d.m],gm[0]);if(d.sc)gh.scale.set(...d.sc);ghT=key;X.scene.add(gh)}let x,z;const P=G.P;if(I.mouse&&!ui.touch&&I.aimP){x=I.aimP.x;z=I.aimP.z;const d=Math.hypot(x-P.x,z-P.z);if(d>3.6){x=P.x+(x-P.x)/d*3.6;z=P.z+(z-P.z)/d*3.6}}else{const k=b.t=='fur'?1.45:1.9;x=P.x+Math.sin(P.ry)*k;z=P.z+Math.cos(P.ry)*k}const st=b.t=='fur'?4:2;b.x=Math.round(x*st)/st;b.z=Math.round(z*st)/st;gh.position.set(b.x,.05,b.z);gh.rotation.y=b.r*Math.PI/2;gh.material=gm[O.okPlace(b.t,b.x,b.z,b.r,b.ft)?0:1]}
+// 大的東西要放遠一點，不然會壓到自己
+const big=b=>{const d=BUILD[b.t];if(!d||!d.live)return 0;const q=b.r%2,r=G.P.ry;return Math.min(5,(d.s[q?1:0]/2+.65)/Math.max(.01,Math.abs(Math.sin(r))),(d.s[q?0:1]/2+.65)/Math.max(.01,Math.abs(Math.cos(r))))};
+function ghost(){const b=G.build;if(!b){if(gh){gh.removeFromParent();gh=null;ghT=null}return}const key=b.t+(b.ft||'');if(ghT!==key||gh?.parent!==X.scene){gh?.removeFromParent();const d=b.t=='fur'?O.furSpec(b.ft):BUILD[b.t];gh=new T.Mesh(A.geo[d.m],gm[0]);if(d.sc)gh.scale.set(...d.sc);ghT=key;X.scene.add(gh)}let x,z;const P=G.P;if(I.mouse&&!ui.touch&&I.aimP){x=I.aimP.x;z=I.aimP.z;const d=Math.hypot(x-P.x,z-P.z);const m=big(b)?4.9:3.6;if(d>m){x=P.x+(x-P.x)/d*m;z=P.z+(z-P.z)/d*m}}else{const k=b.t=='fur'?1.45:big(b)||1.9;x=P.x+Math.sin(P.ry)*k;z=P.z+Math.cos(P.ry)*k}const st=b.t=='fur'?4:2;b.x=Math.round(x*st)/st;b.z=Math.round(z*st)/st;gh.position.set(b.x,.05,b.z);gh.rotation.y=b.r*Math.PI/2;gh.material=gm[O.okPlace(b.t,b.x,b.z,b.r,b.ft)?0:1]}
 
 // ---- 鍵盤滑鼠
 const K={};const off=()=>G.title||G.paused;
-addEventListener('keydown',e=>{if(e.repeat)return;K[e.code]=1;unlock();const P=G.P;if(e.code=='Escape'){if(Fi.on())return Fi.stop();if(ui.moreOpen())ui.hideMore();else if(G.build&&!G.carry)ui.endBuild();else if(!$('#panel').hidden)ui.close();else if(!G.title)ui.open('gear');return}if(e.code=='Tab'||e.code=='Space')e.preventDefault();if(off()){if(['Tab','KeyM','KeyB','KeyK','KeyE','KeyI'].includes(e.code)&&!G.title)ui.close();return}
+const typing=e=>/INPUT|TEXTAREA/.test(e.target.tagName||'')&&e.target.type!='range';
+addEventListener('keydown',e=>{if(typing(e)){if(e.code=='Escape')ui.close();return}if(e.repeat)return;K[e.code]=1;unlock();const P=G.P;if(e.code=='Escape'){if(Fi.on())return Fi.stop();if(ui.moreOpen())ui.hideMore();else if(G.build&&!G.carry)ui.endBuild();else if(!$('#panel').hidden)ui.close();else if(!G.title)ui.open('gear');return}if(e.code=='Tab'||e.code=='Space')e.preventDefault();if(off()){if(['Tab','KeyM','KeyB','KeyK','KeyE','KeyI'].includes(e.code)&&!G.title)ui.close();return}
  if(Fi.on()){if(e.code=='Space'||e.code=='KeyE')return Fi.press(true);if(e.code=='KeyQ')return Fi.swapBait();if(e.code=='KeyF'||e.code=='KeyX')return Fi.stop()}
  if(e.code=='KeyY')return ui.talk();if(/Digit[1-9]/.test(e.code)&&ui.talkKey(+e.code[5]-1))return;
  if(G.drv){({KeyE:()=>C.exit(),KeyF:()=>C.exit(),KeyV:()=>C.horn(),KeyL:()=>ui.lightsT(),KeyX:()=>acts.hotwire(),KeyM:()=>ui.open('map'),Tab:()=>ui.open('bag'),KeyK:()=>ui.open('health'),KeyJ:()=>ui.open('log')}[e.code]||(()=>{}))();return}
@@ -76,7 +85,10 @@ export function step(dt){if(G.title){az+=dt*.045;U.time.value+=dt;X.az=Math.sin(
  {const k=(a,b)=>(K[a]||K[b]?1:0);const mx=k('KeyD','ArrowRight')-k('KeyA','ArrowLeft'),mz=k('KeyS','ArrowDown')-k('KeyW','ArrowUp');if(js==null){const l=Math.hypot(mx,mz)||1;I.mx=mx/l*.9;I.mz=mz/l*.9;I.kx=mx;I.kz=mz;if(mx||mz)I.touchDrive=false}else I.touchDrive=true;I.run=!!(K.ShiftLeft||K.ShiftRight)||!!I.runT;if(G.drv&&js==null)I.brake=!!K.Space||ui.pb.brk.classList.contains('dn')}
  if(I.mouse)I.aimP=ground(I.sx,I.sy,.9);ghost();if(G.build||G.drv||G.ride||G.hold)I.fire=false;if(G.net&&G.paused){I.mx=I.mz=I.kx=I.kz=0;I.fire=I.brake=false}g.update(dt)}
 requestAnimationFrame(frame);
-self.__g={Ev,Wh,Wt,Farm,Fi,Hs,Sr,Gu,F,G,g,ui,X,step,I,O,C,L,ST,TN,Gd,T,A,acts,co};
+// 多人時切到別的分頁，瀏覽器會停掉畫面更新，房主一停大家都不能動。用背景計時器繼續算，只是不畫
+let bg=null;const bgStop=()=>{bg?.terminate();bg=null};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden||!G.net||G.title)return bgStop();if(bg)return;try{const u=URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),50)'],{type:'text/javascript'}));bg=new Worker(u);URL.revokeObjectURL(u)}catch(e){return}last=performance.now();for(const k in K)K[k]=0;I.mx=I.mz=I.kx=I.kz=0;bg.onmessage=()=>{if(!document.hidden||!G.net||G.title)return bgStop();const t=performance.now(),ms=Math.min(400,t-last);last=t;self.__nr=1;try{for(let d=ms;d>0;d-=50)step(Math.min(50,d)/1000)}finally{self.__nr=0}}});
+self.__g={Lv,Ck,Ev,Wh,Wt,Farm,Fi,Hs,Sr,Gu,Df,Pm,F,G,g,ui,X,step,I,O,C,L,ST,TN,Gd,T,A,acts,co,Cl};
 // 給手機 App 的返回鍵用：能關的先關，遊戲中開設定，標題畫面才真的離開
 self.__back=()=>{if(Fi.on()){Fi.stop();return true}if(ui.moreOpen()){ui.hideMore();return true}if(G.build&&!G.carry){ui.endBuild();return true}if(!$('#panel').hidden){const a=$('#panel [data-a="close"]');if(a){ui.close();return true}return true}if(G.title)return false;if(!G.over&&!G.sleep&&!G.carry)ui.open('gear');return true};
-self.__save=()=>{if(G.title||G.over||!G.S||G.carry||g.nearDanger(14)&&G.S.phase!='prep')return false;g.save();return true};
+self.__save=()=>{if(G.title||G.over||!G.S||G.carry||g.nearDanger(14)&&G.S.phase!='prep')return false;g.save();Cl.flush();return true};

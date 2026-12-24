@@ -1,43 +1,46 @@
 // 門窗、圍籬、容器、搬動的家具、自己蓋的東西
-import {A,T,prop} from './assets.js';
+import {A,T,U,prop} from './assets.js';
 import {X,fx,puff} from './gfx.js';
-import {G,rn,pick,perk,lvl,gain} from './actors.js';
+import {G,rn,pick,perk,lvl,gain,bf} from './actors.js';
 import {TN,Gd} from './town.js';
 import {ST,showOp,setFence,dirty,bldAt} from './stream.js';
-import {ITEMS,WEAPONS,BUILD,LOOT,FT,CROPS} from './data.js';
+import {ITEMS,WEAPONS,BUILD,LOOT,FT,CROPS,QB} from './data.js';
 import {sfx} from './sfx.js';
 import * as Farm from './farm.js';
+import * as Lv from './live.js';
 const H=Math.PI/2;
 // 有種子的亂數，同一輪同一個櫃子永遠開出一樣的東西
 export const hash=s=>{let h=2166136261;for(let i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619);return h>>>0};
 export const rng=s=>{let a=(hash(String(s))^Math.imul(G.S.seed||1,2654435761))>>>0;return()=>{a=(a+0x6D2B79F5)|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}};
 // ---- 物品
-export const itm=k=>{if(k.startsWith('w:')){const[,id,d]=k.split(':'),w=WEAPONS[id];return{n:w.n,w:w.w,cat:'武器',p:w.p||0,ic:'w_'+id,wp:id,dur:d!=null?+d:null,one:1}}const i=ITEMS[k];return{...i,ic:k}};
+export const itm=k=>{if(k.startsWith('w:')){const[,id,d]=k.split(':'),w=WEAPONS[id];return{n:w.n,w:w.w,cat:'武器',p:w.p||0,ic:'w_'+id,wp:id,dur:d!=null?+d:null,one:1}}const i=ITEMS[k];return{...i,ic:i?.ic||k}};
 export const wt=o=>{let s=0;for(const k in o)s+=itm(k).w*o[k];return s};
 export const bagW=()=>wt(G.S.inv)+G.S.weps.reduce((s,w)=>s+WEAPONS[w.id].w,0)+Object.values(G.S.eq).reduce((s,k)=>s+(k?ITEMS[k].w*.4:0),0);
-export const bagCap=()=>16+4*perk('pack')+.7*lvl('fit')+(G.S.eq.bag?ITEMS[G.S.eq.bag].cap:0);
+export const bagCap=()=>16+2*bf('cap')+4*perk('pack')+.7*lvl('fit')+(G.S.eq.bag?ITEMS[G.S.eq.bag].cap:0);
 export function give(k,n=1){const S=G.S;if(k.startsWith('w:')){const i=itm(k),w=WEAPONS[i.wp];for(let j=0;j<n;j++)S.weps.push({id:i.wp,dur:i.dur??(w.dur?Math.round(w.dur*rn(.55,1)):0),mag:0});if(S.cur<0){S.cur=S.weps.length-1;G.P?.setW()}return}S.inv[k]=(S.inv[k]||0)+n}
 export function take(k,n=1){const S=G.S;S.inv[k]=(S.inv[k]||0)-n;if(S.inv[k]<=0)delete S.inv[k]}
 // ---- 容器
 export const roll=(tb,seed,k=1,q)=>{const T_=LOOT[tb],R=rng(seed),o={};if(!T_)return o;const L=T_.t.filter(e=>e[1]>0);let n=Math.round((T_.n[0]+R()*(T_.n[1]-T_.n[0]))*k);const used=new Set();while(n-->0&&used.size<L.length){let tot=0;for(const e of L)if(!used.has(e))tot+=e[1];let r=R()*tot;for(const e of L){if(used.has(e))continue;r-=e[1];if(r<=0){used.add(e);const c=e[2]+Math.floor(R()*(e[3]-e[2]+1));let key=e[0];if(key.startsWith('w:')&&WEAPONS[key.slice(2)].dur)key+=':'+Math.round(WEAPONS[key.slice(2)].dur*(.5+R()*.5));o[key]=(o[key]||0)+c;break}}}if(q)for(const k of q)o[k]=(o[k]||0)+1;return o};
-export function peek(f){const S=G.S;if(!S)return null;if(S.cont[f.id])return S.cont[f.id];const n=Math.floor(Math.abs(S.rg?.[f.id]||0));if(f._s===S.seed&&f._n===n&&f._g)return f._g;const d=FT[f.t]||{};f._s=S.seed;f._n=n;if(n)return f._g=reroll(f,n);const sh=LOOT[d.c]?.shop;return f._g=roll(d.c,f.id,(sh?1:[1.3,1.1,.85][S.diff])*(f.b?.own?1.2:1),f.q)}
+export function peek(f){const S=G.S;if(!S)return null;if(S.cont[f.id])return S.cont[f.id];const n=Math.floor(Math.abs(S.rg?.[f.id]||0));if(f._s===S.seed&&f._n===n&&f._d===S.diff&&f._g)return f._g;const d=FT[f.t]||{};f._s=S.seed;f._n=n;f._d=S.diff;if(n)return f._g=reroll(f,n);const sh=LOOT[d.c]?.shop;return f._g=roll(d.c,f.id,(sh?1:[1.3,1.1,.85,1.55][S.diff])*(f.b?.own?1.2:1),f.q)}
 // 過幾天後補進來的：比原本少，任務物品不會再出現
-export const reroll=(f,n)=>roll(FT[f.t]?.c,f.id+'~'+n,[.75,.6,.5][G.S.diff]);
+export const reroll=(f,n)=>roll(FT[f.t]?.c,f.id+'~'+n,[.75,.6,.5,.95][G.S.diff]);
 export const cont=f=>{const S=G.S;return S.cont[f.id]||(S.cont[f.id]=peek(f))};
 ST.cont=peek;
 export const capOf=f=>f.cap||FT[f.t]?.cap||20;
 
 // ---- 門窗
-const BD=[0,180,360,760];
+export const BD=[0,260,620,1300];const BO=[0,180,360,760];
 export const omax=o=>o.k=='win'?(o.glass?55:0)+BD[o.lvl]:o.gone?0:o.base+BD[o.lvl];
 export function saveOp(o){G.S.ops[o.id]=[Math.round(o.hp),o.lvl,o.open?1:0,o.lock?1:0,o.curt?1:0,o.glass?1:0,o.gone?1:0]}
-export function syncOp(o,keep=true){o.max=omax(o);const solid=o.hp>0&&!o.open&&(o.k!='win'?!o.gone:true);for(const i of o.cells)solid?Gd.setBrk(i,o):Gd.clrBrk(i,o);if(o.k!='win'){o.c.off=o.open||o.gone;o.ang=o.open?1.5:0}const see=o.k=='win'?(o.curt||o.lvl>1&&o.hp>0?3:0):solid?2:0;Gd.wline(o.ax,o.ax?o.z:o.x,o.at-o.w/2,o.at+o.w/2,see);showOp(o);G.navT=0;if(keep)saveOp(o)}
+export function syncOp(o,keep=true){o.max=omax(o);const solid=o.hp>0&&!o.open&&(o.k!='win'?!o.gone:true);for(const i of o.cells)solid?Gd.setBrk(i,o):Gd.clrBrk(i,o);if(o.k!='win'){o.c.off=o.open||o.gone;o.ang=o.open?1.5:0}const see=o.k=='win'?(o.curt?3:o.lvl>1&&o.hp>0?4:0):solid?2:0;Gd.wline(o.ax,o.ax?o.z:o.x,o.at-o.w/2,o.at+o.w/2,see);showOp(o);G.navT=0;if(keep)saveOp(o)}
 export function initOps(){const S=G.S;for(const b of TN.blds){const R=rng(b.id+'ops');for(const o of b.ops){if(o.k=='gap')continue;o.base=o.base||o.max;o.lvl=0;o.open=false;o.gone=false;o.glass=o.k=='win';o.curt=false;o.lock=false;o.fl=R()<.5?1:-1;const own=b.own,house=b.kind=='house';if(o.k=='win')o.curt=!own&&house&&R()<.35;else if(!o.ext){if(o.steel)o.lock=!own;else o.open=R()<.5}else if(!own){o.lock=b.kind=='shop'||b.kind=='barn'?!o.front:R()<(o.front?.55:.75);if(b.kind=='shed')o.lock=R()<.5}
-  const s=S.ops[o.id];if(s){o.lvl=s[1];o.open=!!s[2];o.lock=!!s[3];o.curt=!!s[4];o.glass=!!s[5];o.gone=!!s[6]}o.hp=s?s[0]:omax(o);o.shk=0;syncOp(o,false)}}}
+  const s=S.ops[o.id];if(s&&S.dv!==2&&s[1]>0&&s[0]>0)s[0]=Math.round(Math.min(1.02,s[0]/((o.k=='win'?s[5]?55:0:o.base)+BO[s[1]]))*((o.k=='win'?s[5]?55:0:o.base)+BD[s[1]]));/* 舊存檔：木板變耐用了 */if(s){o.lvl=s[1];o.open=!!s[2];o.lock=!!s[3];o.curt=!!s[4];o.glass=!!s[5];o.gone=!!s[6]}o.hp=s?s[0]:omax(o);o.shk=0;syncOp(o,false)}}}
 export function setOpen(o,v,q){if(o.open==v)return;o.open=v;syncOp(o);if(!q)sfx(o.gar?'metal1':v?'door1':'door2',.5,o.gar?.7:1,o.x,o.z)}
 export function breakOp(o,q){if(o.k=='win')o.glass=false;else o.gone=true;o.hp=0;o.lvl=0;o.open=false;o.lock=false;syncOp(o);if(!q){sfx(o.k=='win'?'glass1':o.steel||o.gar?'metal1':'wood1',1,.9,o.x,o.z);shards(o);G.nz(o.x,o.z,o.k=='win'?16:14,'break');if(o.b.own){G.say(`${o.name}被攻破了！`,1);X.shake=.3}}}
 export function shards(o){for(let i=0;i<9;i++)puff(o.x+rn(-.4,.4),rn(.6,1.8),o.z+rn(-.3,.3),{vx:rn(-2,2),vy:rn(0,3),vz:rn(-2,2),c:o.k=='win'?0xbfd8e0:0x6d5236,a:.9,s0:.16,s1:.05,life:.7,g:9})}
-export function smash(a,d,z){a.hp-=d;a.shk=.15;G.nz(a.x,a.z,7,'bang');if(G.sleep)G.hooks.wake('有東西在撞門窗！');if(a.k=='win'||a.k=='door'){sfx(a.k=='win'&&a.lvl==0?'glass2':a.steel||a.gar||a.lvl>2?'metal2':'wood'+(1+(Math.random()*3|0)),.55,rn(.85,1.1),a.x,a.z);if(Math.random()<.5)fx.dust(a.x+rn(-.4,.4),a.z+rn(-.2,.2),2);if(a.hp<=0)breakOp(a);else{if(a.k=='win'&&a.glass&&a.hp<a.max-40){a.glass=false;a.max-=55;sfx('glass1',.8,1,a.x,a.z);syncOp(a)}saveOp(a)}}
+// 門窗前面站不下那麼多隻：同一扇最多三隻使得上力，車庫門五隻
+const crowd=(a,z)=>{if(!z)return 1;const t=U.time.value,m=a._cw||(a._cw=new Map());m.set(z,t);let n=0;for(const[k,v]of m)if(t-v>2.2||t<v||k.dead)m.delete(k);else n++;const c=a.gar?5:a.k=='win'||a.k=='door'?3:4;return n>c?c/n:1};
+export function smash(a,d,z){a.hp-=d*crowd(a,z);a.shk=.15;G.nz(a.x,a.z,7,'bang');if(G.sleep)G.hooks.wake('有東西在撞門窗！');if(a.k=='win'||a.k=='door'){sfx(a.k=='win'&&a.lvl==0?'glass2':a.steel||a.gar||a.lvl>2?'metal2':'wood'+(1+(Math.random()*3|0)),.55,rn(.85,1.1),a.x,a.z);if(Math.random()<.5)fx.dust(a.x+rn(-.4,.4),a.z+rn(-.2,.2),2);if(a.hp<=0)breakOp(a);else{if(a.k=='win'&&a.glass&&a.hp<a.max-40){a.glass=false;a.max-=55;sfx('glass1',.8,1,a.x,a.z);syncOp(a)}saveOp(a)}}
  else if(a.fence){sfx(a.k=='fence'||a.k=='hedge'?'wood2':'metal2',.45,rn(.85,1.1),a.x,a.z);if(a.hp<=0)breakFence(a)}else if(a.ref==1){sfx(BUILD[a.t]?.m=='sandbags'?'flesh2':'wood2',.5,rn(.85,1.1),a.x,a.z);if(a.hp<=0)wreck(a)}}
 export function breakFence(f,q){f.dead=true;f.hp=0;for(const i of f.cells)Gd.clrBrk(i,f);f.c.off=true;setFence(f);G.S.fen[f.id]=1;G.navT=0;if(!q){sfx('wood1',.8,1.1,f.x,f.z);for(let i=0;i<6;i++)puff(f.x+rn(-.8,.8),rn(.4,1.2),f.z+rn(-.3,.3),{vx:rn(-2,2),vy:rn(1,3),vz:rn(-2,2),c:0x7d6a50,a:.9,s0:.18,s1:.06,life:.7,g:9})}}
 export function initFences(){for(const f of TN.fences){f.dead=!!G.S.fen[f.id];f.open=f.gate&&!!G.S.flags.gate;f.hp=f.max;f.c.off=f.dead||f.open;for(const i of f.cells)f.dead||f.open?Gd.clrBrk(i,f):Gd.setBrk(i,f);setFence(f)}}
@@ -52,23 +55,26 @@ const spec=b=>b.t=='fur'?furSpec(b.ft):BUILD[b.t];
 const fsp={};export function furSpec(t){if(fsp[t])return fsp[t];const d=FT[t],s=A.size[d.m]||[1,1,1],k=Array.isArray(d.s)?d.s:[d.s||1,d.s||1,d.s||1];return fsp[t]={n:d.n,m:d.m,s:[s[0]*k[0],s[2]*k[2]],hp:40+(d.wt||10)*7,block:1,cost:d.dis||{},k:'家具',sc:k,fur:1,h:s[1]*k[1]}}
 export const size=(d,r)=>{const q=r%2;return[d.s[q?1:0]/2,d.s[q?0:1]/2]};
 export function spawnBuild(b){const d=spec(b);b.d=d;b.ref=1;const g=b.g=new T.Group();g.position.set(b.x,bldAt(b.x,b.z)?.045:0,b.z);g.rotation.y=b.r*H;const m=prop(d.m);if(d.sc)m.scale.set(...d.sc);g.add(m);b.m=m;if(b.t=='fur'){const f=FT[b.ft];if(f.tv){const t=prop('tv');t.position.y=A.size[d.m][1]+.03;g.add(t)}if(f.lamp){const t=prop('lampt');t.position.y=A.size[d.m][1]+.03;g.add(t)}}
- if(b.t=='sentry'){b.head=prop('sentryh');b.head.position.y=.98;g.add(b.head)}if(b.t=='spot'){b.head=prop('spoth');b.head.position.y=1.9;g.add(b.head);G.lamps.push(b.lp={x:b.x,y:2.4,z:b.z,i:46,r:13,c:0xfff0cf,on:false,core:1})}if(b.t=='saw')b.bl=[-.45,.1,.65].map(x=>{const s=prop('sawblade');s.position.set(x,.36,0);g.add(s);return s});if(b.t=='lamp')G.lamps.push(b.lp={x:b.x,y:1.95,z:b.z,i:16,r:10,c:0xffd29a});if(b.t=='fire')G.lamps.push(b.lp={x:b.x,y:.8,z:b.z,i:22,r:10,c:0xff9a4a,always:1,flick:1,core:1,on:b.lit>0});if(Farm.bed(b))Farm.attach(b);if(b.t=='plot'){g.position.y=0;m.castShadow=false}
+ if(b.t=='sentry'){b.head=prop('sentryh');b.head.position.y=.98;g.add(b.head)}if(b.t=='spot'){b.head=prop('spoth');b.head.position.y=1.9;g.add(b.head);G.lamps.push(b.lp={x:b.x,y:2.4,z:b.z,i:46,r:13,c:0xfff0cf,on:false,core:1})}if(b.t=='saw')b.bl=[-.45,.1,.65].map(x=>{const s=prop('sawblade');s.position.set(x,.36,0);g.add(s);return s});if(b.t=='lamp')G.lamps.push(b.lp={x:b.x,y:1.95,z:b.z,i:16,r:10,c:0xffd29a});if(b.t=='fire')G.lamps.push(b.lp={x:b.x,y:.8,z:b.z,i:22,r:10,c:0xff9a4a,always:1,flick:1,core:1,on:b.lit>0});if(Farm.bed(b))Farm.attach(b);if(b.t=='plot'){g.position.y=0;m.castShadow=false}if(d.live)g.position.y=0
  X.scene.add(g);const[hw,hd]=size(d,b.r);b.hw=hw;b.hd=hd;b.name=d.n;b.max=d.hp*(1+.5*((b.lv||1)-1));if(b.hp==null)b.hp=b.max;if(d.block){b.c=Gd.addCol({x:b.x,z:b.z,hw:Math.max(.06,hw-.05),hd:Math.max(.06,(d.s[1]<.6&&!d.fur?Math.min(hd,b.r%2?hd:.22):hd)-.04),ref:b});if(d.s[1]<.6&&b.r%2&&!d.fur)b.c.hw=.16;b.cl=[];Gd.rect(b.x,b.z,Math.max(.2,hw-.05),Math.max(.2,hd-.05),i=>{if(!Gd.base[i]&&!Gd.bf[i]){Gd.setBrk(i,b);b.cl.push(i)}});if(d.see)Gd.wline(b.r%2==0,Math.round(b.r%2?b.x:b.z),(b.r%2?b.z:b.x)-hw*(b.r%2?0:1)-hd*(b.r%2?1:0),(b.r%2?b.z:b.x)+hw*(b.r%2?0:1)+hd*(b.r%2?1:0),1)}else if(d.trap)Gd.rect(b.x,b.z,hw,hd,i=>G.trap.set(i,b));G.B.push(b);if(b.hp<=0)wreck(b,true);G.navT=0}
 const uncell=b=>{for(const i of b.cl||[])Gd.clrBrk(i,b);if(b.d.see)Gd.wline(b.r%2==0,Math.round(b.r%2?b.x:b.z),(b.r%2?b.z:b.x)-1,(b.r%2?b.z:b.x)+1,0)};
-export function rmBuild(b){uncell(b);for(const[i,x]of G.trap)if(x===b)G.trap.delete(i);b.g.removeFromParent();if(b.c)Gd.rmCol(b.c);if(b.lp)G.lamps.splice(G.lamps.indexOf(b.lp),1);G.B.splice(G.B.indexOf(b),1);const L=G.S.build;const k=L.findIndex(x=>x.id==b.id);if(k>=0)L.splice(k,1);G.navT=0}
-export function wreck(b,q){b.hp=0;uncell(b);if(b.t=='fur'||b.t=='wallw'||b.t=='crate'){if(!q){sfx('wood1',.9,1,b.x,b.z);fx.dust(b.x,b.z,8);const c=b.t=='crate'||b.t=='fur'?G.S.cont[b.fid||'B'+b.id]:null;if(c&&Object.keys(c).length)G.hooks.drop?.(b.x,b.z,c)}rmBuild(b);return}b.g.rotation.z=.12;b.g.position.y=-.16;b.g.scale.y=.72;if(b.c)b.c.off=true;if(b.lp)b.lp.on=false;if(!q){G.say(`${b.name}被拆毀了`,1);sfx('metal1',.8,.9,b.x,b.z);fx.dust(b.x,b.z,8);fx.spark(b.x,.6,b.z,8)}}
+export function rmBuild(b){uncell(b);if(b.d.live)Lv.drop(b);for(const[i,x]of G.trap)if(x===b)G.trap.delete(i);b.g.removeFromParent();if(b.c)Gd.rmCol(b.c);if(b.lp)G.lamps.splice(G.lamps.indexOf(b.lp),1);G.B.splice(G.B.indexOf(b),1);const L=G.S.build;const k=L.findIndex(x=>x.id==b.id);if(k>=0)L.splice(k,1);G.navT=0}
+export function wreck(b,q){b.hp=0;uncell(b);if(b.t=='fur'||b.t=='wallw'||b.t=='crate'){if(!q){sfx('wood1',.9,1,b.x,b.z);fx.dust(b.x,b.z,8);const c=b.t=='crate'||b.t=='fur'?G.S.cont[b.fid||'B'+b.id]:null;if(c&&Object.keys(c).length)G.hooks.drop?.(b.x,b.z,c)}rmBuild(b);return}b.g.rotation.z=.12;b.g.position.y=-.16;b.g.scale.y=.72;if(b.c)b.c.off=true;if(b.lp)b.lp.on=false;if(b.d.live&&!q)Lv.broke(b);if(!q){G.say(`${b.name}被拆毀了`,1);sfx('metal1',.8,.9,b.x,b.z);fx.dust(b.x,b.z,8);fx.spark(b.x,.6,b.z,8)}}
 export function fixBuild(b){const was=b.hp<=0;b.hp=Math.min(b.max,b.hp+b.max*(.45+.05*lvl('carp')));if(was){b.g.rotation.z=0;b.g.position.y=0;b.g.scale.y=1;if(b.c)b.c.off=false;for(const i of b.cl||[])Gd.setBrk(i,b);if(b.lp&&b.t!='fire')b.lp.on=true}sfx('build',.8);G.navT=0}
-export function okPlace(t,x,z,r,ft){const d=t=='fur'?furSpec(ft):BUILD[t];const[hw,hd]=size(d,r);const P=G.P;if(Math.hypot(x-P.x,z-P.z)>5)return false;if(d.soil&&!Farm.okSoil(x,z))return false;if(Gd.near(x,z,Math.max(hw,hd)+.2,c=>!c.off&&Math.abs(c.x-x)<c.hw+hw-.07&&Math.abs(c.z-z)<c.hd+hd-.07))return false;for(const b of G.B)if(Math.abs(b.x-x)<b.hw+hw-.1&&Math.abs(b.z-z)<b.hd+hd-.1)return false;for(const c of G.cars)if(Math.hypot(c.x-x,c.z-z)<c.hw+Math.max(hw,hd)+.3)return false;for(const e of G.Z)if(!e.dead&&Math.abs(e.x-x)<hw+.3&&Math.abs(e.z-z)<hd+.3)return false;if(d.block&&Math.abs(P.x-x)<hw+.28&&Math.abs(P.z-z)<hd+.28)return false;if(!d.fur&&d.k=='據點'&&['solar'].includes(t)&&bldAt(x,z))return false;if(d.k=='農務'&&bldAt(x,z))return false;return Gd.los(P.x,P.z,(x-P.x)/(Math.hypot(x-P.x,z-P.z)||1),(z-P.z)/(Math.hypot(x-P.x,z-P.z)||1),Math.max(0,Math.hypot(x-P.x,z-P.z)-.3))>=Math.hypot(x-P.x,z-P.z)-.35}
+export function okPlace(t,x,z,r,ft){const d=t=='fur'?furSpec(ft):BUILD[t];const[hw,hd]=size(d,r);const P=G.P;if(Math.hypot(x-P.x,z-P.z)>(d.live?6:5))return false;if(d.soil&&!Farm.okSoil(x,z))return false;if(Gd.near(x,z,Math.max(hw,hd)+.2,c=>!c.off&&Math.abs(c.x-x)<c.hw+hw-.07&&Math.abs(c.z-z)<c.hd+hd-.07))return false;for(const b of G.B)if(Math.abs(b.x-x)<b.hw+hw-.1&&Math.abs(b.z-z)<b.hd+hd-.1)return false;for(const c of G.cars)if(Math.hypot(c.x-x,c.z-z)<c.hw+Math.max(hw,hd)+.3)return false;for(const e of G.Z)if(!e.dead&&Math.abs(e.x-x)<hw+.3&&Math.abs(e.z-z)<hd+.3)return false;if(d.block&&Math.abs(P.x-x)<hw+.28&&Math.abs(P.z-z)<hd+.28)return false;if(!d.fur&&d.k=='據點'&&['solar'].includes(t)&&bldAt(x,z))return false;if(d.k=='農務'&&bldAt(x,z))return false;return Gd.los(P.x,P.z,(x-P.x)/(Math.hypot(x-P.x,z-P.z)||1),(z-P.z)/(Math.hypot(x-P.x,z-P.z)||1),Math.max(0,Math.hypot(x-P.x,z-P.z)-.3))>=Math.hypot(x-P.x,z-P.z)-.35}
 export const cropShow=b=>Farm.show(b);
 // ---- 找材料：身上、附近的容器、旁邊車子的後車廂
 export function sources(){const S=G.S,P=G.P,L=[S.inv];const b=bldAt(P.x,P.z);if(b){for(const f of b.fur)if(!f.gone&&S.cont[f.id]&&(b.own||f._sr))L.push(S.cont[f.id])}for(const x of G.B){if(Math.hypot(x.x-P.x,x.z-P.z)>14)continue;const c=S.cont[x.t=='crate'?'B'+x.id:x.fid||''];if(c)L.push(c)}for(const c of G.cars)if(Math.hypot(c.x-P.x,c.z-P.z)<(b?.own?18:7)&&S.cont['c'+c.id])L.push(S.cont['c'+c.id]);return L}
-// 「魚肉」可以用任何一種魚代替，大魚抵好幾份
-const FV=Object.keys(ITEMS).filter(k=>ITEMS[k].fv).sort((a,b)=>ITEMS[a].fv-ITEMS[b].fv);
-export const cnt=k=>{let n=0;for(const o of G.src||(G.src=sources()))if(k=='fish')for(const f of FV)n+=(o[f]||0)*ITEMS[f].fv;else n+=o[k]||0;return n};
+// 「魚肉」可以用任何一種魚代替，大魚抵好幾份；「生肉」也是。有品質的食材，食譜都能用，會先用普通的
+const ALT={},vq=k=>QB.has(k)?[k,k+'_1',k+'_2']:[k],val=(k,i)=>k=='fish'?ITEMS[i].fv:1;
+export const alts=k=>ALT[k]||(ALT[k]=k=='fish'||k=='meat'?Object.keys(ITEMS).filter(i=>ITEMS[i][k=='fish'?'fv':'mv']).flatMap(vq).sort((a,b)=>(ITEMS[a].ql||0)-(ITEMS[b].ql||0)||val(k,a)-val(k,b)):vq(k));
+export const cnt=k=>{let n=0;const L=alts(k);for(const o of G.src||(G.src=sources()))for(const i of L)if(o[i]>0)n+=o[i]*val(k,i);return n};
 export const has=(k,n=1)=>cnt(k)>=n;
 export const can=c=>Object.keys(c).every(k=>cnt(k)>=c[k]);
-function payFish(n){const L=sources();for(const f of FV){const v=ITEMS[f].fv;for(const o of L)while(n>0&&o[f]>0){o[f]--;if(o[f]<=0)delete o[f];n-=v}if(n<=0)break}if(n<0)give('fish',-n);G.src=null}
-export function pay(c){for(const k in c){if(k=='fish'){payFish(c[k]);continue}let n=c[k];for(const o of sources()){const t=Math.min(n,o[k]||0);if(t>0){o[k]-=t;if(o[k]<=0)delete o[k];n-=t}if(n<=0)break}}G.src=null}
+export function pay(c){const L=sources();for(const k in c){let n=c[k];for(const i of alts(k)){const v=val(k,i);for(const o of L){const t=Math.min(Math.ceil(n/v),o[i]||0);if(t>0){o[i]-=t;if(o[i]<=0)delete o[i];n-=t*v}if(n<=0)break}if(n<=0)break}if(n<0&&k=='fish')give('fish',-n)}G.src=null}
+export const exact=k=>{let n=0;for(const o of G.src||(G.src=sources()))n+=o[k]||0;return n};
+export function payX(k,n=1){for(const o of sources()){const t=Math.min(n,o[k]||0);if(t>0){o[k]-=t;if(o[k]<=0)delete o[k];n-=t}if(n<=0)break}G.src=null;return n<=0}
 export const costOf=c=>{const k=1-.08*perk('hand');return Object.fromEntries(Object.entries(c).map(([a,b])=>[a,Math.max(1,Math.round(b*k))]))};
 export const costTxt=c=>Object.entries(c).map(([k,v])=>`${ITEMS[k].n} ${cnt(k)}/${v}`).join('、');
 export const tool=k=>G.S.inv[k]>0||has(k);
+export const blade=()=>tool('saw')||G.S.weps.some(w=>['knife','machete','axe'].includes(w.id));

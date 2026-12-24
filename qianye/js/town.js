@@ -33,9 +33,9 @@ export const Gd={cb:new Uint8Array(CW*CH),cs:new Uint8Array(CW*CH),base:new Uint
  blocked(x,z){const c=this.i(x,z);return c<0||this.base[c]===255||this.bf[c]===1},
  // 牆都在整數線上，所以視線只要檢查跨過的每一條線
  wline(ax,p,q0,q1,v){for(let q=Math.round(q0*2);q<Math.round(q1*2);q++){if(ax)this.hz[p*CW+q]=v;else this.vx[q*(W+1)+p]=v}},
- los(x,z,dx,dz,max){let t=max;if(Math.abs(dx)>1e-5){const s=dx>0?1:-1;for(let k=dx>0?Math.floor(x)+1:Math.ceil(x)-1;;k+=s){const u=(k-x)/dx;if(u>=t)break;if(k<0||k>W){t=u;break}const q=Math.floor((z+dz*u)*2);if(q<0||q>=CH){t=u;break}if(this.vx[q*(W+1)+k]){t=u;break}}}
-  if(Math.abs(dz)>1e-5){const s=dz>0?1:-1;for(let k=dz>0?Math.floor(z)+1:Math.ceil(z)-1;;k+=s){const u=(k-z)/dz;if(u>=t)break;if(k<0||k>H){t=u;break}const q=Math.floor((x+dx*u)*2);if(q<0||q>=CW){t=u;break}if(this.hz[k*CW+q]){t=u;break}}}
-  for(let u=.8;u<t;u+=.4){const c=this.i(x+dx*u,z+dz*u);if(c<0||this.see[c])return u}return t}};
+ los(x,z,dx,dz,max,gun){/* gun：自己人往外看、開槍。釘兩層以上的窗留有射擊孔（4），外面看不進來 */let t=max;this.hv=0;/* hv：被什麼擋住。1 牆、2 門、3 窗簾、9 家具 */if(Math.abs(dx)>1e-5){const s=dx>0?1:-1;for(let k=dx>0?Math.floor(x)+1:Math.ceil(x)-1;;k+=s){const u=(k-x)/dx;if(u>=t)break;if(k<0||k>W){t=u;break}const q=Math.floor((z+dz*u)*2);if(q<0||q>=CH){t=u;break}const v=this.vx[q*(W+1)+k];if(v&&!(gun&&v===4)){t=u;this.hv=v;break}}}
+  if(Math.abs(dz)>1e-5){const s=dz>0?1:-1;for(let k=dz>0?Math.floor(z)+1:Math.ceil(z)-1;;k+=s){const u=(k-z)/dz;if(u>=t)break;if(k<0||k>H){t=u;break}const q=Math.floor((x+dx*u)*2);if(q<0||q>=CW){t=u;break}const v=this.hz[k*CW+q];if(v&&!(gun&&v===4)){t=u;this.hv=v;break}}}
+  for(let u=.8;u<t;u+=.4){const c=this.i(x+dx*u,z+dz*u);if(c<0||this.see[c]){this.hv=9;return u}}return t}};
 export function reset(){Gd.cb.fill(0);Gd.cm.fill(0);Gd.cs.fill(0);Gd.base.fill(0);Gd.see.fill(0);Gd.bf.fill(0);Gd.brk.clear();Gd.wn.clear();Gd.vx.fill(0);Gd.hz.fill(0);Gd.col.clear();Object.assign(TN,{blds:[],pads:[],props:[],trees:[],fences:[],lamps:[],cars:[],fur:new Map(),out:[],grass:[],byId:new Map(),zones:[],ruin:[],burn:[],decals:[],wires:[],sts:new Map()})}
 export const TN={blds:[],pads:[],props:[],trees:[],fences:[],lamps:[],cars:[],fur:new Map(),out:[],grass:[],byId:new Map(),zones:[],ruin:[],burn:[],decals:[],wires:[],sts:new Map()};
 
