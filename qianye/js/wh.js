@@ -2,13 +2,13 @@
 import {G,clamp} from './actors.js';
 import {TN} from './town.js';
 import {bldAt,dirty} from './stream.js';
-import {ITEMS,WEAPONS,BUILD,FT} from './data.js';
+import {ITEMS,WEAPONS,BUILD,FT,wkey,gs} from './data.js';
 import * as O from './ops.js';
 import * as g from './game.js';
 import {sfx} from './sfx.js';
 // 類別和順序。整理時照這個順序放，會壞的先搶冰箱
 export const GR={fresh:'生鮮',med:'藥品',gun:'武器彈藥',tool:'工具',food:'乾糧',drink:'飲水',book:'書',wear:'裝備',misc:'雜物',mat:'材料'};
-export function group(k){const i=O.itm(k);if(i.wp||i.cat=='彈藥'||i.cat=='投擲')return'gun';if(i.cat=='食物')return i.rot?'fresh':(i.water||0)>(i.food||0)?'drink':'food';return{醫療:'med',工具:'tool',材料:k=='empty'?'drink':'mat',裝備:'wear',書:'book'}[i.cat]||'misc'}
+export function group(k){const i=O.itm(k);if(i.wp||i.cat=='彈藥'||i.cat=='投擲'||i.cat=='配件')return'gun';if(i.cat=='食物')return i.rot?'fresh':(i.water||0)>(i.food||0)?'drink':'food';return{醫療:'med',工具:'tool',材料:k=='empty'?'drink':'mat',裝備:'wear',書:'book'}[i.cat]||'misc'}
 // 每種家具負責哪一類
 const ROLE={fridge:'fresh',cooler:'fresh',kd:'food',kc2:'food',kup:'food',ktable:'food',cbox:'food',vegb:'food',vegb2:'food',vegb3:'food',ksink:'drink',shelfn:'drink',bsink:'med',medcab:'med',night:'med',locker:'gun',lockera:'gun',lockers:'gun',gsafe:'gun',acrate:'gun',grack:'gun',wbench:'tool',fshelf:'tool',shelf:'mat',tcrate:'mat',scrate:'mat',wardrobe:'wear',dresser:'wear',books:'book',desk:'misc',desk2:'misc',tvst:'misc',tvst2:'misc',radio:'misc',altar:'misc'};
 // 沒地方放才會用到：床底、沙發、烤箱、洗衣機、垃圾桶
@@ -38,10 +38,10 @@ export const keepOf=k=>kp()[k]||0;
 export function cycleKeep(k){const K=kp(),v=K[k]||0;const n=ITEMS[k].one?(v?0:99):v==0?3:v<99?99:0;if(n)K[k]=n;else delete K[k];g.saveMeta();return n}
 export const keepTxt=k=>{const v=keepOf(k);return ITEMS[k].cat=='任務'?'':!v?'入庫：收走':v<99?`入庫：留 ${v} 個`:'入庫：留著'};
 // 武器：手上那把、鎖住的，再加上另一類最好的一把
-export function keptW(){const S=G.S,K=new Set();S.weps.forEach((w,i)=>{if(w.lk||i==S.cur)K.add(i)});for(const t of['gun','melee']){if([...K].some(i=>WEAPONS[S.weps[i].id].t==t))continue;let b=-1,v=-1;S.weps.forEach((w,i)=>{const x=WEAPONS[w.id];if(x.t!=t)return;const q=x.dmg*(x.pel||1)/x.rate*(t=='gun'&&!(S.inv[x.ammo]>0||w.mag)?.2:1);if(q>v){v=q;b=i}});if(b>=0)K.add(b)}return K}
+export function keptW(){const S=G.S,K=new Set();S.weps.forEach((w,i)=>{if(w.lk||i==S.cur)K.add(i)});for(const t of['gun','melee']){if([...K].some(i=>WEAPONS[S.weps[i].id].t==t))continue;let b=-1,v=-1;S.weps.forEach((w,i)=>{const x=gs(w);if(x.t!=t)return;const q=x.dmg*(x.pel||1)/x.rate*(t=='gun'&&!(S.inv[x.ammo]>0||w.mag)?.2:1);if(q>v){v=q;b=i}});if(b>=0)K.add(b)}return K}
 export function stay(k,n,K=keptW()){const it=ITEMS[k];if(!it||it.cat=='任務')return n;let q=Math.min(n,keepOf(k));if(it.cat=='彈藥')for(const i of K){const x=WEAPONS[G.S.weps[i].id];if(x.ammo==k)q=Math.max(q,Math.min(n,Math.max(30,x.mag*4)))}return q}
 // 背包裡會被收走的東西
-export function out(){const S=G.S,K=keptW(),it={},wi=[];for(const k in S.inv){if(ITEMS[k]?.live)continue;const n=S.inv[k]-stay(k,S.inv[k],K);if(n>0)it[k]=n}S.weps.forEach((w,i)=>{if(K.has(i))return;wi.push(i);const x=WEAPONS[w.id],k='w:'+w.id+(x.dur?':'+Math.round(w.dur):'');it[k]=(it[k]||0)+1});return{it,wi,K}}
+export function out(){const S=G.S,K=keptW(),it={},wi=[];for(const k in S.inv){if(ITEMS[k]?.live)continue;const n=S.inv[k]-stay(k,S.inv[k],K);if(n>0)it[k]=n}S.weps.forEach((w,i)=>{if(K.has(i))return;wi.push(i);const k=wkey(w);it[k]=(it[k]||0)+1});return{it,wi,K}}
 export const outW=()=>O.wt(out().it);
 
 // ---- 真的動手。多人時由房主執行，兩邊才不會同時搬同一個櫃子
@@ -60,7 +60,7 @@ export function start(mode){const S=G.S,P=G.P,ui=G.ui;if(G.drv)return g.say('先
  const w=(bag?outW():0)+(car?trunks().reduce((s,c)=>s+O.wt(goods(S.cont['c'+c.id])),0):0);if(w<=0)return g.say(car&&!bag?'後車廂是空的':'沒有要收的東西');
  g.busy(clamp(2.6+w*.05,3,8),car?'把東西搬進家裡':'把東西收進櫃子',()=>{if(!atHome())return;let left=0,kinds=0,sent={};const L=free(spots().filter(s=>!busyC(s)));
   if(bag){const o=out();const T=trial(L,o.it);const got={};for(const k in o.it){const n=o.it[k]-(T[k]||0);if(n>0){got[k]=n;kinds++}left+=T[k]||0}
-   const cw=S.weps[S.cur],dead=new Set(),q={...got};for(const i of o.wi){const e=S.weps[i],x=WEAPONS[e.id],k='w:'+e.id+(x.dur?':'+Math.round(e.dur):'');if(!(q[k]>0))continue;q[k]--;dead.add(e);if(x.ammo&&e.mag)O.give(x.ammo,e.mag)}S.weps=S.weps.filter(e=>!dead.has(e));S.cur=cw?S.weps.indexOf(cw):-1;P.setW();for(const k in got)if(!k.startsWith('w:'))O.take(k,got[k]);sent=got}
+   const cw=S.weps[S.cur],dead=new Set(),q={...got};for(const i of o.wi){const e=S.weps[i],x=WEAPONS[e.id],k=wkey(e);if(!(q[k]>0))continue;q[k]--;dead.add(e);if(x.ammo&&e.mag)O.give(x.ammo,e.mag)}S.weps=S.weps.filter(e=>!dead.has(e));S.cur=cw?S.weps.indexOf(cw):-1;P.setW();for(const k in got)if(!k.startsWith('w:'))O.take(k,got[k]);sent=got}
   const tr=car?trunks():[];for(const c of tr)kinds+=Object.keys(goods(S.cont['c'+c.id])).length;let r;if(G.auth)r=run({a:'in',it:sent,tr:tr.map(c=>'c'+c.id),x:P.x,z:P.z});else{r=0;for(const c of tr){const T=trial(L,goods(S.cont['c'+c.id]));for(const k in T)r+=T[k]}run({a:'in',it:sent,tr:tr.map(c=>'c'+c.id),x:+P.x.toFixed(1),z:+P.z.toFixed(1)})}
   left+=r;sfx('drop',.8);sfx('pack',.6);g.say(left?`${kinds} 種東西入庫。櫃子滿了，還有 ${left} 個放不下`:`${kinds} 種東西入庫了`,left>0);ui.hud();ui.carUI?.()})}
 // 試算：放不下的會剩多少。會用掉 L 的 free

@@ -14,7 +14,7 @@ export const list=o=>Object.entries(o).sort((a,b)=>(ITEMS[b[0]].ql||0)-(ITEMS[a[
 export const best=o=>Math.max(0,...Object.keys(o).map(k=>ITEMS[k].ql||0));
 
 // ---- 自由料理
-const LT=[.9,2.2,3.8,5.6,8],QM=[1,1.6,2.3],CF={wheat:7,flour:12,butter:8,can:12,canred:9,jam:7,cheese:9,pickle:6},RK={m:0,f:1,v:2,u:3,g:4,d:5,e:-1};
+const LT=[.9,2.2,3.8,5.6,8],QM=[1,1.6,2.3],CF={wheat:7,flour:12,butter:8,can:12,canred:9,jam:7,cheese:9,pickle:6},RK={m:0,f:1,v:2,u:3,g:4,d:5,e:-1,r:7,s:8};
 const lv=p=>{let n=0;for(const t of LT)if(p>=t)n++;return n};
 export const base=k=>ITEMS[k]?.base||k;
 export const can=k=>!!ING[base(k)];
@@ -25,9 +25,9 @@ export function plan(L,w){if(!L.length)return null;const P={},B=[],cl=lvl('cook'
  const n=L.length,sv=n>2?2:1,av=q/n,Q=av>=1.5?2:av>=.6?1:0;const r5=(v,a,b)=>clamp(Math.round(v/5)*5,a,b);
  const ef=Object.entries(P).map(([k,p])=>[k,lv(p),p]).filter(e=>e[1]).sort((a,b)=>b[1]-a[1]||b[2]-a[2]).slice(0,2);
  const gs=new Set(B.map(b=>ING[b][2])),h=c=>gs.has(c),only=(...c)=>[...gs].every(x=>c.includes(x));
- const t=w?h('d')?'cream':'soup':h('g')?'pie':only('u','d')&&h('u')?'fruit':only('d')?'cream':h('m')||h('f')?B.length>1&&(h('v')||h('d')||h('e'))?'stew':h('m')?'meat':'fish':h('e')?'egg':h('d')?'stew':'stir';
+ const t=w?h('d')?'cream':'soup':h('r')?'rice':B.length>1&&h('s')&&(h('m')||h('f'))?'bbq':B.length>1&&B.includes('lettuce')&&only('v','u','d','s')?'salad':h('g')?'pie':only('u','d')&&h('u')?'fruit':only('d')?'cream':h('m')||h('f')?B.length>1&&(h('v')||h('d')||h('e'))?'stew':h('m')?'meat':'fish':h('e')?'egg':h('d')?'stew':'stir';
  // 主料排前面：炒蛋和煎餅把蛋和麵放後面說
- const rk=b=>t=='egg'?ING[b][2]=='e'?-1:RK[ING[b][2]]:ING[b][2]=='e'?2.5:RK[ING[b][2]];const nm=[...B].sort((a,b)=>rk(a)-rk(b)||ING[b][1]-ING[a][1]);
+ const rk=b=>t=='egg'?ING[b][2]=='e'?-1:RK[ING[b][2]]:ING[b][2]=='e'?2.5:RK[ING[b][2]];const nz=B.filter(b=>!'rs'.includes(ING[b][2])),nm=[...(nz.length?nz:B)].sort((a,b)=>rk(a)-rk(b)||ING[b][1]-ING[a][1]);
  const hr=Math.round(3+B.length+av*2.5+(w?2:0)+cl*.3);
  const key=['d',t,nm[0],nm[1]||'',Q,...[0,1].map(i=>ef[i]?ef[i][0]+ef[i][1]:''),ef.length?hr:0,r5(food*2.6/sv,10,80),r5((water+(w?46:0))/sv,0,60),r5(4+3*B.length+6*av,5,30)].join('.');
  return{key,n:sv,ef,hr,q:Q,t,B}}
