@@ -40,11 +40,11 @@ function leafMat(t){const m=new T.MeshStandardMaterial({map:t,alphaTest:.45,side
 export function surf(name,o={}){const key=name+JSON.stringify(o);if(A.mats[key])return A.mats[key];const{ns,wet,...po}=o;const m=new T.MeshStandardMaterial({map:A.tex[name],normalMap:A.tex[name+'_n'],roughness:.92,metalness:0,envMapIntensity:.6,...po});if(wet!=null)m.defines.OUTW=wet;if(o.ns)m.normalScale.set(o.ns,o.ns);return A.mats[key]=m}
 
 export async function load(cb){
- const est={chars:3.11e6,props:8.16e6},got={chars:0,props:0,tex:0};const total=est.chars+est.props+1.5e6;const rep=()=>cb(Math.min(1,(got.chars+got.props+got.tex)/total));
+ const est={chars:3.11e6,props:8.16e6,p2:1.4e6},got={chars:0,props:0,p2:0,tex:0};const total=est.chars+est.props+est.p2+1.5e6;const rep=()=>cb(Math.min(1,(got.chars+got.props+got.p2+got.tex)/total));
  const tl=new T.TextureLoader();const T1=(n,srgb,rep_=true)=>fetch('assets/tex/'+n+'.webp').then(r=>{if(!r.ok)throw Error(n);return r.blob()}).then(b=>tl.loadAsync(URL.createObjectURL(b))).then(t=>{if(rep_)t.wrapS=t.wrapT=T.RepeatWrapping;if(srgb)t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;A.tex[n]=t;got.tex+=4e4;rep()});
  const job=[...TEX.flatMap(n=>[T1(n,true),T1(n+'_n',false)]),T1('dirt',true),T1('smoke',true,false),...LEAF.map(n=>T1(n,true).then(()=>{A.tex[n].flipY=false;A.tex[n].needsUpdate=true}))];
- const [C,P]=await Promise.all([grab('assets/chars.json',n=>{got.chars=n;rep()}),grab('assets/props.json',n=>{got.props=n;rep()}),...job]);
- const pb=b64(P.data);for(const k in P.meta){const m=P.meta[k],g=geo(pb,m);/* 要在換成簡化版之前先切，不然頂點對不上，貨架上的東西會整個消失 */if(m.i3!=null)A.geo[k+'~']=pack(g,new Uint16Array(pb,m.i3,m.n3));A.geo[k]=fit(g,pb,m);A.size[k]=P.meta[k].sz}A.leafOf={...P.leaf,bush:P.leaf.tree1};
+ const [C,P,P2]=await Promise.all([grab('assets/chars.json',n=>{got.chars=n;rep()}),grab('assets/props.json',n=>{got.props=n;rep()}),grab('assets/props2.json',n=>{got.p2=n;rep()}),...job]);
+ for(const Q of[P,P2]){const pb=b64(Q.data);for(const k in Q.meta){const m=Q.meta[k],g=geo(pb,m);/* 要在換成簡化版之前先切，不然頂點對不上，貨架上的東西會整個消失 */if(m.i3!=null)A.geo[k+'~']=pack(g,new Uint16Array(pb,m.i3,m.n3));A.geo[k]=fit(g,pb,m);A.size[k]=m.sz}}A.leafOf={...P.leaf,bush:P.leaf.tree1};
  const cb_=b64(C.data);const nm=s=>s.replace('.','');A.chars={geo:{},joints:C.joints,arm:new T.Matrix4().fromArray(C.arm),fingers:C.fingers};for(const k in C.meta)A.chars.geo[k]=fit(geo(cb_,C.meta[k]),cb_,C.meta[k]);
  const low=/^(Hips|UpperLeg|LowerLeg|Foot)/;
  for(const k in C.clips){const c=C.clips[k],nb=C.bones.length;const q=new Int16Array(cb_,c.q,c.n*nb*4),h=new Float32Array(cb_,c.h,c.n*3);const ts=Float32Array.from({length:c.n},(_,i)=>c.d*i/(c.n-1));const tr=[];C.bones.forEach((b,bi)=>{const v=new Float32Array(c.n*4);for(let f=0;f<c.n;f++)for(let j=0;j<4;j++)v[f*4+j]=q[(f*nb+bi)*4+j]/32767;tr.push(new T.QuaternionKeyframeTrack(nm(b)+'.quaternion',ts,v))});tr.push(new T.VectorKeyframeTrack('Hips.position',ts,h));

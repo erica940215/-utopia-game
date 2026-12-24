@@ -7,10 +7,11 @@ import {Gd,W,H} from './town.js';
 import {bldAt} from './stream.js';
 import {Field} from './nav.js';
 import {sfx} from './sfx.js';
-export const G={S:null,P:null,Z:[],B:[],proj:[],fires:[],cars:[],npc:[],lamps:[],trap:new Map(),nav:new Field(),nav2:new Field(),input:{mx:0,mz:0,run:false,fire:false,ax:0,az:0,aim:false},say:()=>{},hooks:{},maxZ:32,tick:0,nt:0,nz:()=>{},net:null,mate:null,auth:true,ev:()=>{}};
+export const G={S:null,P:null,Z:[],B:[],proj:[],fires:[],cars:[],npc:[],lamps:[],trap:new Map(),nav:new Field(),nav2:new Field(),input:{mx:0,mz:0,run:false,fire:false,ax:0,az:0,aim:false},say:()=>{},hooks:{},maxZ:32,tick:0,nt:0,nz:()=>{},gy:()=>0,net:null,mates:[],auth:true,ev:()=>{}};
 // 多人：離某點最近、還站著的玩家（單人時就是自己）
-export const people=()=>G.mate?.on?[G.P,G.mate]:[G.P];
-export const nearP=(x,z,alive)=>{const a=G.P,b=G.mate;if(!b?.on)return a;if(alive&&a.dead!==b.dead)return a.dead?b:a;return Math.hypot(a.x-x,a.z-z)<=Math.hypot(b.x-x,b.z-z)?a:b};
+Object.defineProperty(G,'mate',{get(){return G.mates[0]||null}});
+export const people=()=>{if(!G.mates.length)return[G.P];return[G.P,...G.mates.filter(m=>m.on)]};export const mates=()=>G.mates.length?G.mates.filter(m=>m.on):G.mates;
+export const nearP=(x,z,alive)=>{let a=G.P,d=Math.hypot(a.x-x,a.z-z);for(const b of G.mates){if(!b.on)continue;const e=Math.hypot(b.x-x,b.z-z);if(alive&&a.dead!==b.dead?a.dead:e<d){a=b;d=e}}return a};
 export const minD=(x,z)=>{const p=nearP(x,z);return Math.hypot(p.x-x,p.z-z)};
 let zid=1;
 const V=new T.Vector3(),V2=new T.Vector3(),Q=new T.Quaternion(),Q2=new T.Quaternion(),o={x:0,z:0},PI=Math.PI;
@@ -75,7 +76,7 @@ export class Player{constructor(){const k=this.k=character('hero');this.root=k.r
   let lo=this.crouch?(mv>.25?'Crouch_Fwd_Loop':'Crouch_Idle_Loop'):mv>4?'Sprint_Loop':mv>1.9?'Jog_Fwd_Loop':mv>.25?'Walk_Loop':'Idle_Loop',up=lo;const gun=w.t=='gun';if(drawn&&gun)up='Pistol_Idle_Loop';if(drawn&&gun&&mv<.25&&!this.crouch)lo='Pistol_Idle_Loop';if(G.carry)up='Walk_Carry_Loop';if(this.busy?.anim){up=this.busy.anim;if(!this.busy.walk||mv<.25)lo=up}if(this.sit)lo=up=this.sit.anim||(this.sit.lay?'LayToIdle':'Sitting_Idle_Loop');if(this.vault>0)lo=up='Jog_Fwd_Loop';
   let ts=lo=='Sprint_Loop'?mv/5.6:lo=='Jog_Fwd_Loop'?mv/3.3:lo=='Walk_Loop'?mv/1.35:lo=='Crouch_Fwd_Loop'?mv/1.5:1;const back=drawn&&mv>.3&&(this.vx*Math.sin(this.ry)+this.vz*Math.cos(this.ry))<-.2*mv;if(back)ts=-ts;if(this.sit?.lay)ts=.0001;
   if(!this.dead){const o1=this.one;if(!o1)this.play(lo,up,ts);else if(!o1.lo){const sv=this.cur.up;this.play2(lo,ts);this.cur.up=sv}}
-  k.mixer.update(dt);const ind=bldAt(this.x,this.z);this.root.position.set(this.x,(ind?.05:.01)+this.y+(this.sit?(this.sit.y||0)*(this.sit.t||0):0),this.z);this.root.rotation.y=this.ry;this.root.updateMatrixWorld(true);
+  k.mixer.update(dt);const ind=bldAt(this.x,this.z);this.root.position.set(this.x,(ind?.05:.01+G.gy(this.x,this.z))+this.y+(this.sit?(this.sit.y||0)*(this.sit.t||0):0),this.z);this.root.rotation.y=this.ry;this.root.updateMatrixWorld(true);
   if(mv>.6){this.step+=mv*dt;if(this.step>(mv>4?1.9:1.35)){this.step=0;const st=ind?(ind.kind=='house'?'wstep':'step'):G.hooks.floor?.(this.x,this.z)||'gstep';sfx(st+(1+(Math.random()*3|0)),(mv>4?.4:.22)*(this.crouch?.3:1),rn(.9,1.1));if(mv>4&&!ind)fx.dust(this.x,this.z,1)}}
   this.pose(drawn,gun,w)}
  loaded(){const S=G.S,e=this.wep(),w=this.weapon();if(w.t!='gun')return;const n=Math.min(w.mag-(e.mag||0),S.inv[w.ammo]||0);e.mag=(e.mag||0)+n;S.inv[w.ammo]-=n;if(S.inv[w.ammo]<=0)delete S.inv[w.ammo];G.hooks.hud?.()}
@@ -120,8 +121,8 @@ export class Zombie{
   this.look(P===G.P?clear:null);
   if(P.dead)return;const car=P.car;let R=car?(G.nt>.5&&!car.lights?14:24):G.nt>.5?((P===G.P?X.flash.on:P.fl)?14:8.5):15;if(!car){if(P.crouch)R*=.42;if(P.run)R*=1.15;if(this.bi&&bldAt(px,pz)!==this.bi||!this.bi&&bldAt(px,pz))R*=.7}R*=[.8,1,1.15][G.S.diff]*(1-.03*lvl('sneak'));if(G.S.fogE>G.S.min)R*=1-.42*Math.min(1,(G.S.min-G.S.fogS)/22);
   const fr=Math.sin(this.ry)*dx+Math.cos(this.ry)*dz;const see=clear&&(pd<(P.crouch?1.1:2.2)||pd<R*(fr>.35?1:fr>-.2?.55:.22));if(see){this.alert();this.lost=0;this.lx=px;this.lz=pz}else if(this.mode==2&&!this.hunt){this.lost+=.22;if(this.lost>(P.crouch?4:7)&&pd>3){this.mode=1;this.tx=this.lx??px;this.tz=this.lz??pz;this.tm=10}}}
- update(dt,n){if(G.mate?.on&&!this.net){// 多人：換到比較近、還站著的人
-   if(!this.tg||!this.tg.on&&this.tg!==G.P)this.tg=G.P;if((G.tick+n)%14==0||this.tg.dead){const o=this.tg===G.P?G.mate:G.P;if(!o.dead&&(this.tg.dead||Math.hypot(o.x-this.x,o.z-this.z)<Math.hypot(this.tg.x-this.x,this.tg.z-this.z)*.78))this.tg=o}}else this.tg=G.P;
+ update(dt,n){if(G.mates.length&&!this.net){// 多人：換到比較近、還站著的人
+   if(!this.tg||!this.tg.on&&this.tg!==G.P)this.tg=G.P;if((G.tick+n)%14==0||this.tg.dead)for(const o of people())if(o!==this.tg&&!o.dead&&(this.tg.dead||Math.hypot(o.x-this.x,o.z-this.z)<Math.hypot(this.tg.x-this.x,this.tg.z-this.z)*.78))this.tg=o}else this.tg=G.P;
   const P=this.tg,k=this.k,car=P.car;const f=this.m.userData.flash;f.value*=Math.exp(-dt*12);const px=car?car.x:P.x,pz=car?car.z:P.z;const dx=px-this.x,dz=pz-this.z,pd=Math.hypot(dx,dz)||.01;this.pd=P===G.P?pd:Math.hypot(G.P.x-this.x,G.P.z-this.z)||.01;
   if(this.dead){this.dt+=dt;if(this.dt<2.5)k.mixer.update(dt);const q=Math.exp(-dt*5);this.x+=this.kx*dt;this.z+=this.kz*dt;this.kx*=q;this.kz*=q;const s=Math.max(0,this.dt-70);if(this.bi){this.vT=this.bi===bldAt(G.P.x,G.P.z)?1:this.vT-dt}k.root.visible=(!this.bi||this.vT>0)&&seen(this.x,.5,this.z,1.6);k.root.position.set(this.x,-s*.35,this.z);k.root.rotation.y=this.ry;return this.dt<72&&this.pd<70}
   if(this.net)return this.puppet(dt,n);
@@ -134,7 +135,7 @@ export class Zombie{
   const reach=.72+this.rad+(this.t.boss?.7:0);const inR=car?Math.abs(dx)<car.hl+reach&&pd<car.hl+reach&&carDist(this,car)<reach:pd<reach+P.r&&(Gd.los(this.x,this.z,dx/pd,dz/pd,pd)>=pd-.35);
   if(this.mode==2){if(inR&&!P.dead)atk=car||P;else{let dc=null;for(const b of G.B)if(b.t=='decoy'&&b.hp>0&&G.powered&&!this.t.boss){const q=Math.hypot(b.x-this.x,b.z-this.z);if(q<BUILD.decoy.range&&q<pd-1.5){dc=b;break}}
     if(dc){const q=Math.hypot(dc.x-this.x,dc.z-this.z);tx=(dc.x-this.x)/q;tz=(dc.z-this.z)/q;if(q<1.15+this.rad)atk=dc;else{const br=Gd.brk.get(Gd.i(this.x+tx*.55,this.z+tz*.55));if(br&&br.hp>0)atk=br}}
-    else{const br=(P===G.P||!G.navM?G.nav:G.navM).dir(this.x,this.z,o);tx=o.x;tz=o.z;if(o.out){// 流場範圍外：直走，撞到牆就沿著牆繞
+    else{const br=(P.nav||G.nav).dir(this.x,this.z,o);tx=o.x;tz=o.z;if(o.out){// 流場範圍外：直走，撞到牆就沿著牆繞
  if(!(this.dt2>G.tick)&&Gd.blocked(this.x+tx*.7,this.z+tz*.7)){this.da=0;for(const q of[.8,-.8,1.5,-1.5,2.3,-2.3]){const a=q*(this.ds||(this.ds=Math.random()<.5?1:-1)),c=Math.cos(a),k=Math.sin(a),u=tx*c+tz*k,w=tz*c-tx*k;if(!Gd.blocked(this.x+u*.8,this.z+w*.8)&&!Gd.blocked(this.x+u*1.6,this.z+w*1.6)){this.da=a;break}}this.dt2=G.tick+(this.da?70:20);if(Math.random()<.06)this.ds=-this.ds}if(this.dt2>G.tick&&this.da){const c=Math.cos(this.da),k=Math.sin(this.da),u=tx*c+tz*k,w=tz*c-tx*k;if(Gd.blocked(this.x+u*.6,this.z+w*.6))this.dt2=0;tx=u;tz=w}}if(br&&br.hp>0)atk=br;if(pd<3.5&&!br&&!Gd.blocked(this.x+dx/pd*.6,this.z+dz/pd*.6)&&Gd.los(this.x,this.z,dx/pd,dz/pd,pd)>=pd-.4){tx=dx/pd;tz=dz/pd}}}}
   else if(this.mode==1){this.tm-=dt;const ex=this.tx-this.x,ez=this.tz-this.z,e=Math.hypot(ex,ez);if(e<1.6||this.tm<0){this.mode=0;this.tm=rn(1,5)}else{const N=G.nav2;if(N.ok&&Math.hypot(N.x-this.tx,N.z-this.tz)<5&&N.at(this.x,this.z)<65000){const br=N.dir(this.x,this.z,o);tx=o.x;tz=o.z;if(br&&br.hp>0)atk=br}else{tx=ex/e;tz=ez/e;const br=Gd.brk.get(Gd.i(this.x+tx*.6,this.z+tz*.6));if(br&&br.hp>0&&br.k!='win')atk=br}}}
   else{this.tm-=dt;if(this.tm<0){this.tm=rn(4,14);this.walk=Math.random()<.55;const a=rn(0,6.3),r=rn(2,7);this.tx=this.x+Math.sin(a)*r;this.tz=this.z+Math.cos(a)*r;if(this.home&&bldAt(this.tx,this.tz)!==this.bi)this.walk=false}if(this.walk){const ex=this.tx-this.x,ez=this.tz-this.z,e=Math.hypot(ex,ez);if(e<.5||Gd.blocked(this.x+ex/e*.6,this.z+ez/e*.6))this.walk=false;else{tx=ex/e;tz=ez/e}}}
@@ -154,12 +155,12 @@ export class Zombie{
   const mv=Math.hypot(this.vx,this.vz);if(!atk){if(mv>.15)this.ry+=angd(this.ry,Math.atan2(this.vx,this.vz))*(1-Math.exp(-dt*7));const run=this.t.run&&mv>1.3;this.go(mv>.12?(run?this.walkA:this.slowA):this.idleA,run?Math.max(.6,mv/3):mv>.12?Math.max(.5,mv/.85):1)}
   // 遠的、看不到的角色降低動畫更新頻率
   this.acc+=dt;const far=!k.root.visible?8:pd>18?3:pd>10?2:1;if((n+G.tick)%far==0){k.mixer.update(this.acc);this.acc=0}
-  k.root.position.set(this.x,this.bi?.04:0,this.z);k.root.rotation.y=this.ry;return true}
+  k.root.position.set(this.x,this.bi?.04:this.pd<34?G.gy(this.x,this.z):0,this.z);k.root.rotation.y=this.ry;return true}
  // 隊友端：位置和動作照房主傳來的演
- puppet(dt,n){const k=this.k,b=this.nb;const q=b.at(G.net.view,NB);if(q){const vx=(q[0]-this.x)/Math.max(dt,.004),vz=(q[1]-this.z)/Math.max(dt,.004);const e=Math.min(1,dt*10);this.vx+=(clamp(vx,-9,9)-this.vx)*e;this.vz+=(clamp(vz,-9,9)-this.vz)*e;this.x=q[0];this.z=q[1];this.ry=q[2]}
+ puppet(dt,n){const k=this.k,b=this.nb;const q=G.net&&b.at(G.net.view,NB);if(q){const vx=(q[0]-this.x)/Math.max(dt,.004),vz=(q[1]-this.z)/Math.max(dt,.004);const e=Math.min(1,dt*10);this.vx+=(clamp(vx,-9,9)-this.vx)*e;this.vz+=(clamp(vz,-9,9)-this.vz)*e;this.x=q[0];this.z=q[1];this.ry=q[2]}
   this.sT-=dt;if(this.sT<=0){this.sT=.22;this.bi=bldAt(this.x,this.z);this.look()}k.root.visible=this.vis&&seen(this.x,1,this.z,1.4);this.voice-=dt;if(this.voice<0){this.voice=this.mode?rn(4,12):rn(9,26);sfx(this.t.boss?'boss':'z'+(1+(Math.random()*4|0)),this.t.boss?.9:.3,rn(.8,1.15),this.x,this.z)}
   const c=this.ac;this.down=c==3?1.5:c==4?.5:0;const mv=Math.hypot(this.vx,this.vz);if(c==3){if(this.a!==this.dieA){this.dieA.setLoop(T.LoopOnce);this.dieA.clampWhenFinished=true;this.go(this.dieA,2.2,.08)}}else if(c==4){if(this.a!==this.upA){this.upA.setLoop(T.LoopOnce);this.upA.clampWhenFinished=true;this.go(this.upA,this.upA.getClip().duration/.95,.15)}}else if(c==2)this.go(this.attA,this.attA.getClip().duration/this.t.rate,.12);else{const run=this.t.run&&mv>1.3;this.go(mv>.2?(run?this.walkA:this.slowA):this.idleA,run?Math.max(.6,mv/3):mv>.2?Math.max(.5,mv/.85):1)}
-  this.acc+=dt;const far=!k.root.visible?8:this.pd>18?3:this.pd>10?2:1;if((n+G.tick)%far==0){k.mixer.update(this.acc);this.acc=0}k.root.position.set(this.x,this.bi?.04:0,this.z);k.root.rotation.y=this.ry;return true}
+  this.acc+=dt;const far=!k.root.visible?8:this.pd>18?3:this.pd>10?2:1;if((n+G.tick)%far==0){k.mixer.update(this.acc);this.acc=0}k.root.position.set(this.x,this.bi?.04:this.pd<34?G.gy(this.x,this.z):0,this.z);k.root.rotation.y=this.ry;return true}
  remove(){this.root.visible=false;this.id=0;const p=pool[this.v]||(pool[this.v]=[]);if(p.length<5)p.push(this);else{this.root.removeFromParent();this.k.mesh.skeleton.dispose();this.m.dispose()}}}
 const brDist=(b,x,z)=>{const w=b.fence?1:b.w?b.w/2:b.hw||.5,h=b.fence||b.w?.12:b.hd||.5;const X_=b.ax||!(b.fence||b.w);const dx=Math.abs(x-b.x)-(X_?w:h),dz=Math.abs(z-b.z)-(X_?h:w);return Math.hypot(Math.max(0,dx),Math.max(0,dz))};
 export function carDist(p,c){const dx=p.x-c.x,dz=p.z-c.z,s=Math.sin(c.r),k=Math.cos(c.r);const lx=Math.abs(dx*k-dz*s)-c.hw,lz=Math.abs(dx*s+dz*k)-c.hl;return Math.hypot(Math.max(0,lx),Math.max(0,lz))}

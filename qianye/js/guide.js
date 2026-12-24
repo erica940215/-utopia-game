@@ -1,0 +1,77 @@
+// 新手教學：一次只說一件事，做到了就換下一步。說過的話、看過的步驟都記在 G.M，下一輪不會再出現
+import {G} from './actors.js';
+import {TN} from './town.js';
+import {bldAt} from './stream.js';
+import * as O from './ops.js';
+import * as D from './data.js';
+import * as g from './game.js';
+import * as Wh from './wh.js';
+import * as Sr from './search.js';
+import {sfx} from './sfx.js';
+const {FT,WEAPONS}=D,$=s=>document.querySelector(s),touch=()=>document.body.classList.contains('touch');
+const home=()=>TN.home,own=()=>G.cars.find(c=>c.own),zone=k=>TN.zones.find(z=>z.k==k),dist=(x,z)=>Math.hypot(x-G.P.x,z-G.P.z);
+const shop=q=>TN.blds.find(b=>b.quest?.includes(q)&&b.kind=='shop');
+const near=(k,r)=>{const z=zone(k);return z&&dist(z.x,z.z)<r};
+const trunk=()=>O.wt(G.S.cont.cown||{}),wins=()=>home().ops.filter(o=>o.k=='win'),nailed=()=>wins().filter(o=>o.lvl>0).length,needW=()=>Math.min(4,wins().length);
+const FOOD=['can','canred','mre','ramen','potato','flour','jam','pickle'],WATER=['water','soda'];
+export const want=()=>{const n=G.mates.length;return[20+n*6,14+n*4]};
+// 店門口 → 店裡最近、有要買的東西的架子
+const best=(L,f)=>{let b=null,m=1e9;for(const e of L){const d=f(e);if(d<m){m=d;b=e}}return b};
+function shelf(b,ks,n){if(!b||G.drv)return null;const P=G.P;if(bldAt(P.x,P.z)!==b){const d=best(b.ops.filter(o=>o.ext&&o.k!='win'),o=>dist(o.x,o.z));return d&&dist(d.x,d.z)<60?[d.x,2.5,d.z,'入口']:null}
+ const f=best(b.fur.filter(f=>{if(f.gone||!FT[f.t].cap||FT[f.t].lock||FT[f.t].till)return false;const c=O.peek(f);return c&&Object.keys(c).some(k=>c[k]>0&&ks(k))}),f=>dist(f.x,f.z));return f?[f.x,(f.h||1)+.6,f.z,n]:null}
+const door=b=>{const d=best(b.ops.filter(o=>o.ext&&o.k!='win'),o=>dist(o.x,o.z));return d&&[d.x,2.5,d.z]};
+let mv=0,lx=null,lz=0;
+const carAt=()=>{const c=own();return c&&!c.wreck&&!G.drv?[c.x,2.1,c.z,'你的車']:null};
+// p：0 災變前、1 災變後。ok 做到了；at 要指的地方
+const T=[
+ {p:0,k:'walk',t:'先走走看',d:()=>touch()?'推左邊的搖桿走路。右邊的「跑」可以切換跑步，空白處左右滑能轉鏡頭。':'WASD 走路，按住 Shift 跑步，右鍵拖曳轉鏡頭。',ok:()=>mv>3.5},
+ {p:0,k:'phone',t:'打電話籌錢',d:()=>'跟著黃色箭頭走到電話旁，按「打電話」，把補助和貸款都領了。等一下採購要用。',ok:S=>S.flags.vet&&S.flags.loan,at:()=>{const b=G.B.find(b=>b.t=='fur'&&FT[b.ft].phone);if(b)return[b.x,1.3,b.z,'電話'];const f=home().fur.find(f=>FT[f.t].phone&&!f.gone);return f?[f.x,(f.h||.8)+.5,f.z,'電話']:null}},
+ {p:0,k:'car',t:'開車出門',d:()=>'走到皮卡旁邊，按「上車」。東西太多，走路搬不完。',ok:S=>S.flags.drove,at:carAt},
+ {p:0,k:'drive',t:'開到超市',d:()=>touch()?'搖桿推哪邊，車就往哪邊開。跟著畫面邊緣的白色箭頭走，到了先按「煞」停好，再按「下車」。':'W 油門、A 和 D 轉彎、S 煞車。跟著畫面邊緣的白色箭頭走，到了停好，按 E 下車。',ok:S=>S.flags.o1&&S.flags.o2||near('mart',30)&&!G.drv,at:carAt},
+ {p:0,k:'food',t:'買食物和水',d:S=>{const[a,b]=want();return`走進超市，靠近架子按「選購」。買放得久的：罐頭、泡麵、馬鈴薯。存到食物 ${a} 份、水 ${b} 瓶。背太重就先放到後車廂。`},ok:S=>S.flags.o1&&S.flags.o2,at:S=>{const w=O.bagW()/O.bagCap()>.95,c=own();if(w&&c&&!G.drv&&dist(c.x,c.z)<70)return back(c);return S.flags.o1?shelf(shop('disc1'),k=>WATER.includes(k),'水'):shelf(shop('disc1'),k=>FOOD.includes(k),'食物')}},
+ {p:0,k:'trunk',t:'東西放後車廂',d:()=>'背太重會走很慢。走到車尾按「後車廂」，再按「全部放入」。',ok:S=>[...FOOD,...WATER].reduce((n,k)=>n+(S.cont.cown?.[k]||0),0)>=8||O.bagW()<O.bagCap()*.45,at:()=>{const c=own();return c&&!G.drv?back(c):null}},
+ {p:0,k:'tool',t:'去五金行',d:()=>'買 1 支鐵鎚、40 根釘子、12 片木板。晚上要靠這些封窗戶。',ok:S=>S.flags.o3,at:S=>near('tool',34)?shelf(shop('r_bat'),k=>{const h=n=>(S.inv[n]||0)+(S.cont.cown?.[n]||0)+Wh.total(n);return k=='hammer'&&!h('hammer')||k=='nails'&&h('nails')<40||k=='wood'&&h('wood')<12},'釘子和木板'):carAt()},
+ {p:0,k:'gun',t:'去獵人用品店',d:()=>'買一把槍，再買它用的子彈。錢不夠的話，回家打電話還可以賣掉手錶。',ok:S=>S.flags.o4,at:()=>near('gun',34)?shelf(shop('c4'),k=>k.startsWith('w:')&&WEAPONS[k.split(':')[1]]?.t=='gun','槍'):carAt()},
+ {p:0,k:'home',t:'回家，東西入庫',d:()=>'車停在家旁邊。按右上角的房子按鈕，再按「全部入庫」，背包和車上的東西會自動分類放進櫃子。',ok:()=>Wh.atHome()&&!G.drv&&Wh.outW()+trunk()<6,at:carAt},
+ {p:0,k:'nail',t:'把窗戶釘起來',d:()=>`靠近窗戶按「釘木板」，材料會自己從櫃子拿。已經釘好 ${nailed()}/${needW()} 扇。`,ok:()=>nailed()>=needW(),at:()=>{const o=best(wins().filter(o=>!o.lvl),o=>dist(o.x,o.z));return o?[o.x,1.9,o.z,'窗戶']:null}},
+ {p:0,k:'dusk',t:'等天黑',d:()=>`晚上 19:00 災變，大家都會變成殭屍。還有空可以再去買東西，或在院子種菜。${G.net?'':'準備好了就按快轉。'}`,ok:S=>S.phase!='prep'},
+ {p:1,k:'night',t:'災變了，先躲在家裡',d:()=>`現在外面都是殭屍。第一晚先別出門：關門、關燈、拉上窗簾。累了走到床邊按「睡覺」，${G.net?'大家都睡下':'睡著後'}時間會走得很快。`,ok:S=>S.min>1440+300,at:()=>{const f=home().fur.find(f=>FT[f.t].sleep>=.9&&!f.gone);return f&&G.S.en<72&&bldAt(G.P.x,G.P.z)===home()?[f.x,1.2,f.z,'床']:null}},
+ {p:1,k:'loot',t:'天亮了，出門搜房子',d:()=>`每一棟房子都能進去，不用錢。靠近櫃子按「翻找」，黃色小菱形是還沒翻的。已經翻了 ${Math.min(6,cnt())}/6 個。`,ok:()=>cnt()>=6,at:()=>{if(G.drv||bldAt(G.P.x,G.P.z)&&bldAt(G.P.x,G.P.z)!==home())return null;const b=best(TN.blds.filter(b=>b.kind=='house'&&!b.own&&!Sr.stat(b).ok),b=>dist(b.cx,b.cz));const d=b&&door(b);return d?[...d,'這家可以搜']:null}},
+ {p:1,k:'fight',t:'遇到殭屍怎麼辦',d:()=>`牠們靠聲音和眼睛找你。蹲下慢慢走，從背後打最痛；一次來太多就跑，或上車離開。打倒 ${Math.min(3,G.S.kills)}/3 隻。`,ok:S=>S.kills>=3},
+ {p:1,k:'back',t:'天黑前回家',d:()=>'每天都是這樣過：白天出門搜東西，傍晚回家入庫、吃飯喝水、修窗戶，晚上睡覺。',ok:S=>S.day>=2&&bldAt(G.P.x,G.P.z)===home()&&!G.drv&&S.min%1440>900||S.day>=3},
+ {p:1,k:'horde',t:'準備第一波屍群',d:()=>'第 3 天晚上 22:00，一群殭屍會直接找上門，躲在哪都一樣。白天先把門窗再釘一層，用「製作」蓋拒馬和鐵絲網，留好子彈。',ok:S=>S.hordes[0]?.done&&!G.atk},
+ {p:1,k:'goal',t:'選一條活下去的路',d:()=>'撐過第一波了。接下來選一種結局努力：撤離、根除或堅守。按「任務」裡的「整個流程」，會寫要找什麼、去哪裡找。',ok:()=>flowSeen||end>14}];
+let flowSeen=false,end=0;
+const cnt=()=>Sr.list().reduce((s,e)=>s+e.n,0);
+const back=c=>[c.x-Math.sin(c.r)*c.hl,1.7,c.z-Math.cos(c.r)*c.hl,'後車廂'];
+// ---- 進度。S.flags.tu 是目前第幾步，G.M.tut=1 表示學完或跳過了
+let el=null,sh=-1,ex=0,cT=0,dn=0;
+export const on=()=>!!(G.S&&!G.M.tut&&!G.title&&!G.over);
+const cur=()=>T[G.S.flags.tu||0];
+function step(S){let i=S.flags.tu||0;const live=S.phase!='prep';const skip=e=>live&&!e.p||S.day>3&&e.k!='goal'||S.day==3&&['night','loot','fight','back'].includes(e.k);while(T[i]&&skip(T[i]))i++;
+ // 已經做到的就直接跳過，不用再教
+ if(i!==(S.flags.tu||0)||sh<0){while(T[i]&&T[i].k!='goal'&&(skip(T[i])||T[i].ok(S)))i++;S.flags.tu=i;return}
+ if(dn>0)return;if(T[i]?.ok(S)){dn=1.1;sfx('ok2',.6);draw(true)}}
+function next(){const S=G.S;let i=(S.flags.tu||0)+1;while(T[i]&&T[i].k!='goal'&&(S.phase!='prep'&&!T[i].p||T[i].ok(S)))i++;S.flags.tu=i;if(!T[i])return finish();ex=11;draw()}
+function finish(){G.M.tut=1;g.saveMeta();hide()}
+export function hide(){if(el&&!el.hidden){el.hidden=true;document.body.classList.remove('teach')}sh=-1;dn=0}
+export function skip(){finish();g.say('教學關掉了。設定裡可以再打開')}
+export function again(){G.M.tut=0;g.saveMeta();if(G.S){G.S.flags.tu=0;sh=-1}flowSeen=false;end=0}
+export const saw=()=>{flowSeen=true};
+export function reset(){sh=-1;dn=0;mv=0;lx=null;flowSeen=false;end=0;ex=0}
+function draw(ok){const S=G.S,i=S.flags.tu||0,e=T[i];if(!e)return;const p=e.p,L=T.filter(t=>t.p==p),n=L.indexOf(e)+1;el.hidden=false;el.classList.toggle('ok',!!ok);el.classList.toggle('min',!ok&&ex<=0);document.body.classList.toggle('teach',!ok&&ex>0);el.children[0].innerHTML=`<i>${ok?'✓':p?'生存':'準備'}${ok?'':` ${n}/${L.length}`}</i>${ok?'做到了':e.t}`;const d=ok?e.t:e.d(S);if(el.children[1].textContent!==d)el.children[1].textContent=d;sh=i}
+let aT=0,ar=null;
+export function tick(dt){if(!el){el=$('#guide');el.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(e.target.closest('.gx'))return skip();ex=ex>0?0:12;draw()})}
+ const S=G.S;if(!on()||!G.P){if(!el.hidden)hide();return}
+ const P=G.P;if(lx!=null&&!P.car)mv+=Math.min(1,Math.hypot(P.x-lx,P.z-lz));lx=P.x;lz=P.z;if(G.paused&&!G.net)return;
+ if(dn>0){dn-=dt;if(dn<=0)next();return}
+ if((cT-=dt)>0)return;const q=.3;cT=q;step(S);const e=cur();if(!e)return finish();if(e.k=='goal'){end+=q;}
+ const nw=sh!==(S.flags.tu||0);if(nw)ex=11;if(dn>0)return;const m=ex>0;ex-=q;if(G.atk||P.dead||G.sleep){el.hidden=true;document.body.classList.remove('teach')}else if(nw||m||el.hidden)draw();
+ ar=null;if(!G.atk)try{ar=e.at?.(S)||null}catch{}if(ar&&dist(ar[0],ar[2])<.9)ar=null}
+export const goal=()=>on()&&!(dn>0)?ar:null;
+
+// ---- 整個流程，一頁看完
+export function flow(S){const p=S?S.phase=='prep'?0:S.day<3||S.day==3&&!S.hordes[0]?.done?1:2:-1;const R=[['災變前 08:00 到 19:00','用錢買東西，把家準備好','你知道今晚會出事，有 11 個小時準備。打電話籌錢，開車去超市、五金行、獵人用品店，回家把窗戶釘好。'],
+ ['第 1 天 19:00 開始','災變，開始求生',`商店不用錢了，全鎮 180 多棟房子都能進去翻。白天出門搜，天黑前回家吃飯、修窗戶、睡覺。搜完的房子地圖上會打勾，大約 ${S?Sr.days():4} 天後會再有一些東西，勾就消失。`],
+ ['第 3、5、7、9、11、14 天 22:00','屍群上門','一波比一波多，會直接找到你。每次之前先補門窗、蓋陷阱、留子彈。第 4 到 6 天會停電，第 6 到 8 天會停水，要先存水，也可以種田、釣魚。']];
+ return`<ol class="flow">${R.map(([a,b,c],i)=>`<li class="${i==p?'on':i<p?'ok':''}"><small>${a}${i==p?'<em>你在這裡</em>':''}</small><b>${b}</b><p>${c}</p></li>`).join('')}</ol><h3>怎麼算贏：三選一</h3><div class="ends"><div><b>撤離</b><p>找齊三樣無線電零件，第 5 天後用家裡的無線電叫直升機，隔天 22:00 到第三小學的球場上機。</p></div><div><b>根除</b><p>找齊三份資料碟和 2 顆 C4，到恆生生技大樓炸掉培養槽，75 秒內跑出來。</p></div><div><b>堅守</b><p>什麼都不用找，活到第 15 天早上。第 14 天晚上那一波最大。</p></div></div><h3>死掉會怎樣</h3><p>回到災變前的早上重來，拿到的點數可以換永久能力，下一輪會比較輕鬆。</p>`}

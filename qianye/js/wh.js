@@ -43,7 +43,7 @@ export function out(){const S=G.S,K=keptW(),it={},wi=[];for(const k in S.inv){co
 export const outW=()=>O.wt(out().it);
 
 // ---- 真的動手。多人時由房主執行，兩邊才不會同時搬同一個櫃子
-const busyC=s=>G.mate?.on&&G.mate.open===s.id||G.net&&G.ui.openId?.()===s.id;
+const busyC=s=>G.mates.some(m=>m.on&&m.open===s.id)||G.net&&G.ui.openId?.()===s.id;
 function exec(m){const S=G.S,L=free(spots().filter(s=>!busyC(s)));
  if(m.a=='in'){const lost={};for(const k of byG(m.it||{})){const r=place(L,k,m.it[k],1);if(r>0)lost[k]=r}if(Object.keys(lost).length)g.dropAt(m.x,m.z,lost);let left=0;for(const id of m.tr||[]){const c=S.cont[id];if(!c)continue;for(const k of byG(c)){const r=place(L,k,c[k],1);if(r>0){c[k]=r;left+=r}else delete c[k]}}clean(L);return left}
  // 整理：全部拿出來，照類別重新放
@@ -67,7 +67,7 @@ function trial(L,it){const T={};for(const k of byG(it)){const r=place(L,k,it[k],
 // ---- 給畫面看的數字
 export function stock(){const L=spots(),o={};let used=0,cap=0;for(const s of L){cap+=s.cap;used+=O.wt(s.c);for(const k in s.c){if(!(s.c[k]>0))continue;const e=o[k]||(o[k]={n:0,at:[]});e.n+=s.c[k];const a=e.at.find(a=>a[0]==s.n);if(a)a[1]+=s.c[k];else e.at.push([s.n,s.c[k]])}}return{o,used,cap,L}}
 export function total(k){let n=0;for(const f of TN.home?.fur||[])if(!f.gone)n+=G.S.cont[f.id]?.[k]||0;for(const b of G.B)if(b.t=='crate'||b.fid)n+=G.S.cont[b.fid||'B'+b.id]?.[k]||0;return n}
-export function days(st){let f=0,w=0;for(const k in st.o){const i=ITEMS[k];if(!i||i.cat!='食物')continue;f+=(i.food||0)*st.o[k].n;w+=(i.water||0)*st.o[k].n}const k=[.8,1,1.15][G.S.diff]*1440*.85*(G.mate?2:1);return[f/(.042*k),w/(.056*k)]}
+export function days(st){let f=0,w=0;for(const k in st.o){const i=ITEMS[k];if(!i||i.cat!='食物')continue;f+=(i.food||0)*st.o[k].n;w+=(i.water||0)*st.o[k].n}const k=[.8,1,1.15][G.S.diff]*1440*.85*(1+G.mates.length);return[f/(.042*k),w/(.056*k)]}
 // 沒有放在通電的冰箱裡、會壞的東西
 export function spoil(st){const o={};for(const s of st.L){if(s.cold&&g.powered(s.x,s.z))continue;for(const k in s.c)if(ITEMS[k]?.rot)o[k]=(o[k]||0)+s.c[k]}return Object.entries(o).sort((a,b)=>ITEMS[a[0]].rot-ITEMS[b[0]].rot)}
 export function take(k,n){let m=0;const w=O.itm(k).w||.001;const L=spots().filter(s=>s.c[k]>0).sort((a,b)=>(a.cold?1:0)-(b.cold?1:0)||a.c[k]-b.c[k]);n=Math.min(n,Math.floor((O.bagCap()*1.5-O.bagW())/w+1e-6));for(const s of L){const q=Math.min(n-m,s.c[k]);if(q<=0)break;s.c[k]-=q;m+=q}if(m)O.give(k,m);clean(L);return m}
