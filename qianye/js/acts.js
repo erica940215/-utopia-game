@@ -2,6 +2,9 @@
 import {mq} from './coop.js';
 import {G,rn,pick,lvl,gain,carDist,clamp,angd,shotSnd} from './actors.js';
 import {Gd,TN,onRoad} from './town.js';
+import * as Sh from './show.js';
+import * as Nw from './news.js';
+import * as Rv from './rival.js';
 import {bldAt,dirty} from './stream.js';
 import * as O from './ops.js';
 import * as C from './cars.js';
@@ -36,7 +39,7 @@ export function find(){const P=G.P,S=G.S,c=[];const add=(d,x,z,bias,mk)=>{const 
  for(const z of G.Z)if(z.dead&&z.dt>.8&&Math.hypot(z.x-P.x,z.z-P.z)<1.35&&!z.sr)add(Math.hypot(z.x-P.x,z.z-P.z),z.x,z.z,.3,()=>corpseT(z));
  for(const d of S.drops)if(Math.hypot(d.x-P.x,d.z-P.z)<1.3)add(Math.hypot(d.x-P.x,d.z-P.z)*.6,d.x,d.z,-.1,()=>({x:d.x,z:d.z,y:.4,n:'地上的東西',acts:[{n:'查看',do:()=>G.ui.open('cont',{id:'d'+d.id,n:'地上',cap:999,drop:d})}]}));
  for(const n of G.npc)if(Math.hypot(n.x-P.x,n.z-P.z)<1.6)add(Math.hypot(n.x-P.x,n.z-P.z),n.x,n.z,.5,()=>({x:n.x,z:n.z,y:1.9,n:n.dn?'昏倒的人':'鎮民',acts:[{n:n.dn?'查看':'交談',do:()=>n.talk()}]}));
- Sw.acts(add);Ev.acts(add);Bs.acts(add);Ec.acts(add);Fk.acts(add);Dg.acts(add);Hs.acts(add);Farm.wild(add);Fi.acts(add);Lv.find(add);
+ Nw.acts(add);Rv.acts(add);Sw.acts(add);Ev.acts(add);Bs.acts(add);Ec.acts(add);Fk.acts(add);Dg.acts(add);Hs.acts(add);Farm.wild(add);Fi.acts(add);Lv.find(add);
  for(const M of G.mates)if(M.on&&M.dead&&!M.car){const d=Math.hypot(M.x-P.x,M.z-P.z);if(d<1.7)add(d*.3-1.2,M.x,M.z,0,()=>({x:M.x,z:M.z,y:.6,n:M.nm,acts:[{n:'扶起來',do:()=>g.busy(3,'扶起'+M.nm,()=>{if(M.dead){G.ev({e:'rv',to:M.id});gain('aid',12);sfx('cloth',.8)}},{anim:'Fixing_Kneeling'}),off:null}]}))}
  if(!c.length)return null;c.sort((a,b)=>a[0]-b[0]);const T_=[];for(const e of c.slice(0,5)){const t=e[1]();if(t&&t.acts.length&&T_.length<3)T_.push(t)}if(!T_.length)return null;T_[0].others=T_.slice(1);return T_[0]}
 
@@ -64,6 +67,7 @@ function furT(f,m){const d=FT[f.t],S=G.S,P=G.P,b=f.b||bldAt(f.x,f.z),L_=[],prep=
  if((d.light||d.lamp)&&b&&!pub)q(S.off[b.id]?'開燈':'關燈',()=>lights(b));
  if(d.mir)q('照鏡子',()=>G.ui.open('health'));if(d.plant)q('澆花',()=>{if(S.flags['pl'+f.id]==S.day)return say('土還是濕的');if(!g.waterOn()&&!(S.inv.water>0))return say('沒有水',1);if(!g.waterOn()){O.take('water');O.give('empty')}S.flags['pl'+f.id]=S.day;S.mood=Math.min(100,S.mood+4);gain('farm',2);sfx('water',.5);say('葉子好像比較有精神了')});
  if(d.pray)q('禱告',()=>g.busy(3,'禱告',()=>{if(S.flags.pray!=S.day){S.flags.pray=S.day;S.mood=Math.min(100,S.mood+14)}say('教堂裡很安靜')},{anim:'Idle_Loop'}));
+ if(d.disp&&m){const n=Sh.items(m).length;q(n?'看收藏':'擺東西上去',()=>Sh.look(m))}
  if(d.deco)q('看一看',()=>{const k='dc'+f.t;say(d.deco>5?'是你把牠打倒的。':'看著看著，心情好一點');if(S.flags[k]!=S.day){S.flags[k]=S.day;S.mood=Math.min(100,S.mood+d.deco)}});if(d.tgt)q('練習射擊（6 發）',()=>{const w=P.weapon();if(w.t!='gun')return say('先把槍拿在手上',1);if(!(S.inv[w.ammo]>=6))return say('子彈不夠',1);if(g.nearDanger(24))return say('附近有殭屍，先別練',1);g.busy(3.2,'練習射擊',()=>{O.take(w.ammo,6);gain('gun',5);say('手感好多了')},{anim:'Pistol_Idle_Loop',tick:dt=>{P.prT=(P.prT||0)-dt;if(P.prT<0){P.prT=.5;shotSnd(w,rn(.95,1.05));G.nz(P.x,P.z,w.noise,'gun')}}})});
  if(f.t=='board')q('看黑板',()=>say(pick(['黑板上寫著：「校外教學延期，恆生生技暫停參觀。」','黑板上寫著：「今日值日生：小安。」','黑板上寫著：「放學請直接回家。」'])));
  if(!pub){if(d.wt){q('搬動',()=>g.pickup(f,m));if(!d.flat)q('轉方向',()=>g.turnFur(f,m))}if(d.dis&&Object.keys(d.dis).length)q('拆解',()=>g.dismantle(f,m))}

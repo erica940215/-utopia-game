@@ -62,7 +62,7 @@ export const isRipe=ripe;
 export const wet1=q=>{q.wet=HOLD[q.t];q.dr=0;show(q)};
 export const debug1=q=>{q.bg=0;show(q)};
 export const sow1=(q,crop)=>{q.crop=crop;q.grow=0;q.bg=0;q.fz=0;q.dr=0;show(q)};
-function harvest(b){const L=round(b,ripe);g.busy(.9+.4*L.length,L.length>1?`收成（${L.length} 塊）`:'收成',()=>{const got={};for(const q of L)if(reap(q,got))gain('farm',12);for(const k in got)O.give(k,got[k]);sfx('pack',.7);if(Ck.best(got))sfx('ok2',.5);say('收成 '+Ck.list(got));G.ui.hud()},{anim:'Farm_Harvest'})}
+function harvest(b){const L=round(b,ripe);g.busy(.9+.4*L.length,L.length>1?`收成（${L.length} 塊）`:'收成',()=>{const got={};for(const q of L)if(reap(q,got))gain('farm',12);for(const k in got)O.give(k,got[k]);G.hooks.nw?.('crop',{n:Object.values(got).reduce((a,b)=>a+b,0)});sfx('pack',.7);if(Ck.best(got))sfx('ok2',.5);say('收成 '+Ck.list(got));G.ui.hud()},{anim:'Farm_Harvest'})}
 export function sow(b,k){const L=round(b,q=>!q.crop&&q.t==b.t);const n=Math.min(L.length,O.cnt(k),b._all?99:1);g.busy(.8+.35*n,'播種',()=>{let m=0;for(const q of L.slice(0,n)){if(q.crop||!O.has(k))continue;O.pay({[k]:1});q.crop=ITEMS[k].seed;q.grow=0;q.bg=0;q.fz=0;q.dr=0;show(q);m++;gain('farm',2)}G.S.flags.lsd=k;sfx('gstep1',.8);say(`種下${CROPS[ITEMS[k].seed].n}${m>1?` ×${m} 塊`:''}。記得澆水`);G.ui.hud()},{anim:'Farm_PlantSeed'})}
 // 菜圃和種植箱能做的事
 export function acts(b,q){const S=G.S,c=CROPS[b.crop];

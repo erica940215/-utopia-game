@@ -278,3 +278,19 @@ export const CPS=Object.keys(ITEMS).filter(k=>ITEMS[k].car);
 export const cpOk=(m,k)=>{const c=ITEMS[k].car;if(/^(pickupa|trucka)$/.test(m)&&(c.s=='front'||c.s=='body'||c.s=='bed'))return false;if(m=='tractor'&&c.s=='roof')return false;return !(c.no&&c.no.split(' ').includes(m))&&!(c.only&&!c.only.split(' ').includes(m))};
 // 上一輪的自己
 ZT.echo={n:'上一輪的你',hp:400,spd:1.75,dmg:15,rate:1.15,v:['hero'],s:1.03,boss:1,bid:'echo',xp:20,att:'Punch_Cross'};
+// ---- 2.6：收藏室。disp：k 能擺什麼，p 每一格 [x, y, z, 最長, 往後仰]
+Object.assign(FT,{
+ dfish:{n:'魚標本架',m:'dp_fish',dis:{wood:4},wt:14,disp:{k:'fish',p:[[0,.57,.05,.86],[0,1.01,.05,.86],[0,1.45,.05,.86]]}},
+ dgun:{n:'展示槍架',m:'dp_gun',dis:{wood:5},wt:20,disp:{k:'gun',p:[[0,1.57,.03,1.15],[0,1.21,.03,1.15],[0,.85,.03,1.15],[0,.49,.03,1.15]]}},
+ dcase:{n:'玻璃展示櫃',m:'dp_case',dis:{wood:3,metal:2},wt:24,disp:{k:'any',glass:1,p:[[-.24,1.322,0,.34],[.24,1.322,0,.34],[-.24,.842,0,.34],[.24,.842,0,.34],[-.24,.365,0,.34],[.24,.365,0,.34]]}},
+ dped:{n:'戰利品台',m:'dp_ped',dis:{wood:3},wt:16,disp:{k:'trop',p:[[0,.832,0,.42],[-.52,.552,0,.42],[.52,.432,0,.42]]}},
+});
+Object.assign(FMK,{dfish:{c:{wood:5,nails:8},k:'收藏'},dgun:{c:{wood:6,nails:8,cloth:2},lv:1,k:'收藏'},dcase:{c:{wood:4,metal:4,parts:1,nails:6},lv:1,k:'收藏'},dped:{c:{wood:5,nails:6,cloth:2},k:'收藏'}});
+Object.assign(ITEMS,{
+ tr_doc:{n:'醫師的面具',w:1,cat:'收藏',i:'tr_doc',one:1,d:'腐毒醫師臉上的面具'},tr_cap:{n:'隊長的盾牌',w:3,cat:'收藏',i:'tr_cap',one:1,d:'鎮暴隊長的盾，上面滿是抓痕'},tr_que:{n:'女王的下顎',w:1,cat:'收藏',i:'tr_que',one:1,d:'尖嘯女王就是用這個叫的'},tr_hun:{n:'獵者的利爪',w:1,cat:'收藏',i:'tr_hun',one:1,d:'潛獵者的爪子，還是很利'},
+ // 狗穿的
+ dgv1:{n:'狗用布背心',w:.4,cat:'狗用品',p:30,i:'dgv1i',dog:'v',arm:.28,one:1,d:'少受兩成八的傷'},dgv2:{n:'狗用防彈背心',w:1.6,cat:'狗用品',p:120,i:'dgv2i',dog:'v',arm:.55,one:1,d:'少受五成五的傷'},dgl:{n:'項圈燈',w:.1,cat:'狗用品',p:35,i:'dgli',dog:'c',one:1,d:'晚上和下水道裡，牠走到哪就亮到哪'},
+});
+// 魚放上架子就做成標本，不能吃，也不會壞
+for(const k of Object.keys(ITEMS))if(/^f_[a-z]+$/.test(k)&&ITEMS[k].fv)ITEMS['sp_'+k.slice(2)]={n:ITEMS[k].n+'標本',w:ITEMS[k].w*.7,cat:'收藏',i:ITEMS[k].i,ic:k,sp:k,d:'做好的標本，放多久都不會壞'};
+RECIPES.push({id:'dgv1',q:1,n:'狗用布背心',c:{cloth:6,rope:1},k:'裝備'},{id:'dgv2',q:1,n:'狗用防彈背心',c:{vest:1,metal:2,cloth:3},k:'裝備'},{id:'dgl',q:1,n:'項圈燈',c:{flash:1,cloth:1,tape:1},k:'裝備'});

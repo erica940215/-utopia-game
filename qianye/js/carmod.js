@@ -21,7 +21,7 @@ export function why(c,k,make){if(!cpOk(c.m,k))return'這台車裝不了';if(!O.t
 // 換上去：油量照公升換算，換下來的零件拿回身上
 function apply(c,p){const t0=c.d.tk;C.setParts(c,p.join('.'));if(t0!==c.d.tk)c.fuel=Math.min(100,c.fuel*t0/c.d.tk);C.saveCar(c);G.ui.hud()}
 const work=(c,t,n,fn)=>{G.ui.close();const P=G.P;P.ry=Math.atan2(c.x-P.x,c.z-P.z);g.busy(t,n,()=>{fn();sfx('metal3',.8);sfx('build',.5);G.nz(c.x,c.z,12,'hammer');g.tickMin(12);G.ui.open('car',{c:c.id})},{anim:'Fixing_Kneeling'})};
-export function install(c,k,make){const w=why(c,k,make);if(w)return say(w,1);const s=ITEMS[k].car.s,old=Ft.partIn(c,s);work(c,3-.16*lvl('mech'),'裝'+ITEMS[k].n,()=>{if(why(c,k,make))return say('東西不夠了',1);if(make){O.pay(O.costOf(recipe(k).c));gain('mech',12)}else O.payX(k);if(old)O.give(old);apply(c,[...partsOf(c).filter(x=>x!==old),k]);gain('mech',8);say(`${c.d.n}裝上了${ITEMS[k].n}`+(k=='cp_mg'?'。開車時按住射擊':k=='cp_camp'?'。停好車就能進去睡覺、煮東西':''))})}
+export function install(c,k,make){const w=why(c,k,make);if(w)return say(w,1);const s=ITEMS[k].car.s,old=Ft.partIn(c,s);work(c,3-.16*lvl('mech'),'裝'+ITEMS[k].n,()=>{if(why(c,k,make))return say('東西不夠了',1);if(make){O.pay(O.costOf(recipe(k).c));gain('mech',12)}else O.payX(k);if(old)O.give(old);apply(c,[...partsOf(c).filter(x=>x!==old),k]);gain('mech',8);G.hooks.nw?.('car',{n:ITEMS[k].n});say(`${c.d.n}裝上了${ITEMS[k].n}`+(k=='cp_mg'?'。開車時按住射擊':k=='cp_camp'?'。停好車就能進去睡覺、煮東西':''))})}
 export function remove(c,k){if(!O.tool('wrench'))return say('要有扳手',1);if(busyWith(c))return say('車上有人',1);work(c,1.8,'拆'+ITEMS[k].n,()=>{if(!partsOf(c).includes(k))return;apply(c,partsOf(c).filter(x=>x!==k));O.give(k)})}
 export const paints=c=>C.tints(c.m);
 export function paint(c,i){c.ti=i;C.saveCar(c);C.repaint(c);sfx('hiss',.6,1.2);G.ui.open('car',{c:c.id})}
