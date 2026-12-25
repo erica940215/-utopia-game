@@ -1,4 +1,5 @@
 // 啟動、輸入、主迴圈
+import './fast.js';
 import {A,T,U,load,vmat} from './assets.js';
 import {X,init,resize,quality,scale,gpu,ground,isPhone,sky,camera,render,lamps,fxTick,CUT} from './gfx.js';
 import {build} from './models.js';
@@ -12,6 +13,9 @@ import {build8} from './models8.js';
 import {build9} from './models9.js';
 import {build10} from './models10.js';
 import {build11} from './models11.js';
+import {build12} from './models12.js';
+import {build13} from './models13.js';
+import * as Ar from './arms.js';
 import * as Fm from './fam.js';
 import * as Fk from './folk.js';
 import * as Cm from './carmod.js';
@@ -45,6 +49,7 @@ import * as acts from './acts.js';
 import * as co from './coop.js';
 import * as Cl from './cloud.js';
 import * as Sw from './sewer.js';
+import * as Bm from './base.js';
 import * as Dg from './dog.js';
 import * as Ct from './cast.js';
 import * as Sh from './show.js';
@@ -58,33 +63,34 @@ import * as Mood from './mood.js';
 import {TN,Gd} from './town.js';
 import {BUILD,FT} from './data.js';
 import {loadAudio,unlock,volume,sfx} from './sfx.js';
+import * as Wm from './warm.js';
 const $=s=>document.querySelector(s);const I=G.input;
 g.setUI(ui);g.loadLocal();
 {const c=document.createElement('canvas'),gl=c.getContext('webgl2',{powerPreference:'high-performance'});if(!gl){$('#boot small').textContent=isPhone?'這台裝置的瀏覽器元件太舊，畫不出 3D。請到 Play 商店更新「Android System WebView」或 Chrome 再開一次。':'瀏覽器沒有打開圖形加速，畫不出 3D。到瀏覽器的「設定」→「系統」，打開「在可用時使用圖形加速」，重新啟動瀏覽器再試一次。';throw new Error('no webgl2')}X.gpu=gpu(gl);X.soft=X.gpu.soft;gl.getExtension('WEBGL_lose_context')?.loseContext()}
 let k0=null;try{k0=JSON.parse(localStorage.getItem('qyfx-gpu')||'null')}catch{}if(k0?.n!==X.gpu.name)k0=null;
 const q0=G.M.q??(X.soft?0:k0?.q??(isPhone||X.gpu.weak?1:2));G.maxZ=isPhone?22:36;A.lite=q0<2;ST.dens=isPhone&&q0<2?.45:1;
 try{await Promise.all([load(v=>{$('#boot i').style.width=(v*100).toFixed(0)+'%'}),loadAudio(),document.fonts?.ready])}catch(e){$('#boot small').textContent='素材讀取失敗，請重新整理。'+e.message;throw e}
-build();build2();build3();build4();build5();build5b();build6();build7();build8();build9();build10();build11();Fi.init();init($('#gl'),q0);volume(G.M.vs??.9,G.M.vm??.55);
+build();build2();build3();build4();build5();build5b();build6();build7();build8();build9();build10();build11();build12();build13();Fi.init();init($('#gl'),q0);volume(G.M.vs??.9,G.M.vm??.55);
 // ---- 迴圈：高更新率螢幕不多畫（省電、不燙）；跑不動先降解析度，還是不行才降畫質
 let last=performance.now(),az=0;const QN=['流暢','均衡','高畫質'];
 const F=new Pace({now:()=>performance.now(),cap:()=>G.M.fps||60,lock:()=>G.M.q??null,canQ:()=>!G.title&&!G.P?.busy,
  // 改大小會先清空畫布，要等下一格開始畫之前才改，不然會閃一下
- set(q,rs){F.want=()=>{if(q!==X.q)g.setQ(q);scale(rs);keep()}},
+ set(q,rs){const go=()=>{F.want=()=>{if(q!==X.q)g.setQ(q);scale(rs);keep()}};q!==X.q?Wm.prep(q).then(go):go()},
  tip(k,f){f=Math.round(f);if(k=='lock')ui.toast(X.q>0?`這台跑「${QN[X.q]}」大約 ${f} 幀。到設定把畫質改成「自動」會順很多`:`大約只有 ${f} 幀。設定裡可以看是不是沒用到顯示卡`);else if(k=='down'){if(!F.told){F.told=1;ui.toast('為了順暢，已自動調低畫質')}}else if(k=='floor'&&!isPhone)ui.toast('已經調到最省，還是跑不順。設定裡可以看是不是沒用到顯示卡')}});
 F.cap=()=>G.M.fps||60;
 // 記住這台適合的畫質，下次開場直接用
 function keep(){if(G.M.q!=null)return;try{localStorage.setItem('qyfx-gpu',JSON.stringify({n:X.gpu.name,q:X.q,rs:+(X.rs||1).toFixed(2)}))}catch{}}
 G.hooks.autoQ=()=>{delete G.M.q;g.saveMeta();if(X.soft||isPhone){g.setQ(X.soft?0:1);scale(X.soft?.55:1)}else bench();F.q=X.q;F.rs=X.rs||1;F.clear()};G.hooks.pq=()=>{F.q=X.q;F.rs=1;F.clear()};
 // 開場先畫幾格測速，挑一個跑得動的畫質（只有「自動」才測）
-function bench(){if(isPhone||X.gpu.soft)return;const gl=X.r.getContext(),px=new Uint8Array(4),one=()=>{const a=performance.now();render();gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px);return performance.now()-a},t=()=>{one();one();let m=1e9;for(let i=0;i<4;i++){m=Math.min(m,one());if(m>120)break}return m},e=16.7,fit=(m,k,f)=>Math.max(f,Math.min(1,Math.sqrt(k*e/m)));
- try{if((X.rs||1)<1)scale(1);let m=t();F.b=[[X.q,+m.toFixed(1)]];const to=q=>{g.setQ(q);scale(1);m=t();F.b.push([q,+m.toFixed(1)])};
-  if(X.q==0&&m<e*.4){to(1);if(m>e*.95)to(0)}if(X.q==1&&m<e*.24){to(2);if(m>e*.62)to(1)}else if(X.q==2&&m>e*.95)to(1);if(X.q==1&&m>e*1.7)to(0);const r=fit(m,X.q>1?.62:.7,[.55,.6,.7][X.q]);if(r<.97)scale(r)}catch(e){console.error(e)}F.q=X.q;F.rs=X.rs;keep()}
+async function bench(){if(isPhone||X.gpu.soft)return;const gl=X.r.getContext(),px=new Uint8Array(4),one=()=>{const a=performance.now();render();gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px);return performance.now()-a},t=()=>{one();one();let m=1e9;for(let i=0;i<4;i++){m=Math.min(m,one());if(m>120)break}return m},e=16.7,fit=(m,k,f)=>Math.max(f,Math.min(1,Math.sqrt(k*e/m)));
+ try{if((X.rs||1)<1)scale(1);await Wm.prep();let m=t();F.b=[[X.q,+m.toFixed(1)]];const to=async q=>{g.setQ(q);scale(1);await Wm.prep();m=t();F.b.push([q,+m.toFixed(1)])};
+  if(X.q==0&&m<e*.4){await to(1);if(m>e*.95)await to(0)}if(X.q==1&&m<e*.24){await to(2);if(m>e*.62)await to(1)}else if(X.q==2&&m>e*.95)await to(1);if(X.q==1&&m>e*1.7)await to(0);const r=fit(m,X.q>1?.62:.7,[.55,.6,.7][X.q]);if(r<.97)scale(r)}catch(e){console.error(e)}F.q=X.q;F.rs=X.rs;keep()}
 function diag(ms){const f=$('#fps');if(!f)return;const s=!!G.M.sf&&!G.title;f.hidden=!s;X.diag=s;if(!s)return;F.cpu=F.cpu==null?ms:F.cpu+(ms-F.cpu)*.05;if((F.dt=(F.dt||0)+1)%20)return;const c=X.r.domElement;f.textContent=`${Math.round(F.fps)} 幀・${QN[X.q]}・${c.width}×${c.height}・${X.gms!=null?`顯示卡 ${X.gms.toFixed(1)}・`:''}程式 ${F.cpu.toFixed(1)} 毫秒・螢幕 ${Math.round(F.hz)}Hz${X.gpu.name?'・'+X.gpu.name:''}`}
-function frame(t){requestAnimationFrame(frame);if(self.__hold)return;if(!F.beat(t))return;const ms=t-last;last=t;const a=performance.now();const w=F.want;F.want=null;w?.();step(Math.max(0,Math.min(.05,ms/1000)));diag(performance.now()-a);if(!document.hidden&&ms<700)F.frame(ms)}
+function frame(t){requestAnimationFrame(frame);if(self.__hold)return;if(!F.beat(t))return;const ms=t-last;last=t;const a=performance.now();const w=F.want;F.want=null;w?.();step(Math.max(0,Math.min(.05,ms/1000)));{const c=performance.now()-a;diag(c);Wm.idle(G.title,G.paused,c)}if(!document.hidden&&ms<700)F.frame(ms)}
 
 // 標題背景：黃昏的家
 G.hooks.backdrop=()=>{G.title=true;const M=G.M,b=g.backdrop();g.load(b);const h=TN.home;G.P.x=h.cx+4.5;G.P.z=h.z1+3.6;G.P.ry=.5;G.P.update(0.001)};
-G.hooks.backdrop();if(G.M.q==null){if(X.soft)scale(.55);else if(k0)scale(k0.rs)}F.q=X.q;F.rs=X.rs||1;if(G.M.q==null){step(.016);bench()}F.probe();last=performance.now();ui.title();$('#boot').style.opacity=0;setTimeout(()=>$('#boot').remove(),600);g.initCloud();Cl.init();
+G.hooks.backdrop();if(G.M.q==null){if(X.soft)scale(.55);else if(k0)scale(k0.rs)}F.q=X.q;F.rs=X.rs||1;{const s=$('#boot p'),i=$('#boot i');s.textContent='準備畫面';i.style.width='100%';await new Promise(f=>setTimeout(f,30));await Wm.prep();step(.016);if(G.M.q==null)await bench();await Wm.prep();Wm.flush(()=>step(.016));Wm.models(isPhone?500:900)}F.probe();last=performance.now();ui.lay();ui.title();$('#boot').style.opacity=0;setTimeout(()=>$('#boot').remove(),600);g.initCloud();Cl.init();
 
 // ---- 放置預覽
 let gh=null,ghT=null;const gm=[0x9fe07a,0xe0523a,0xe8c15a].map(c=>new T.MeshBasicMaterial({color:c,transparent:true,opacity:.5,depthWrite:false}));
@@ -120,9 +126,10 @@ cv.addEventListener('pointerdown',e=>{unlock();if(e.pointerType!='mouse')return;
 addEventListener('wheel',e=>{if(off())return;X.zoom=Math.min(zMax(),Math.max(.6,X.zoom*(1+Math.sign(e.deltaY)*.08)))},{passive:true});
 // ---- 觸控：左半邊搖桿、右半邊轉鏡頭、雙指縮放
 const st=$('#stick'),kn=st.firstElementChild;let js=null;const tp=new Map();let pin=0;
-const joy=(x,y)=>{const r=st.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let dx=(x-cx)/52,dz=(y-cy)/52;const l=Math.hypot(dx,dz);if(l>1){dx/=l;dz/=l}I.mx=l<.14?0:dx;I.mz=l<.14?0:dz;kn.style.transform=`translate(${dx*42}px,${dz*42}px)`};
-const jend=()=>{js=null;I.mx=I.mz=0;kn.style.transform='';st.style.left=st.style.bottom=st.style.top=''};
-function tdown(e){if(e.pointerType=='mouse')return;I.mouse=false;unlock();if(off())return;if(ui.moreOpen())ui.hideMore();const x=e.clientX,y=e.clientY;if(js==null&&x<innerWidth*.46&&y>innerHeight*.42){js=e.pointerId;const r=st.getBoundingClientRect();if(Math.hypot(x-r.left-r.width/2,y-r.top-r.height/2)>70){st.style.left=(x-66)+'px';st.style.bottom='auto';st.style.top=(y-66)+'px'}joy(x,y);return}if(G.build&&!tp.size&&!bp){bp={id:e.pointerId,x,y};finger(x,y);return}if(bp){tp.set(bp.id,[bp.x,bp.y]);bp=null;if(G.build)G.build.fx=null}tp.set(e.pointerId,[x,y])}
+// 按下去的時候量一次中心就好；往外推到底會跑
+let jc=[0,0,52];const joy=(x,y)=>{const R=jc[2];let dx=(x-jc[0])/R,dz=(y-jc[1])/R;const l=Math.hypot(dx,dz);if(l>1){dx/=l;dz/=l}I.mx=l<.14?0:dx;I.mz=l<.14?0:dz;const pr=!G.drv&&l>(I.pr?1.25:1.55);if(pr!==!!I.pr){I.pr=pr;st.classList.toggle('run',pr)}kn.style.transform=`translate(${dx*R*.8}px,${dz*R*.8}px)`};
+const jend=()=>{js=null;I.pr=false;st.classList.remove('run','go');I.mx=I.mz=0;kn.style.transform='';st.style.left=st.style.bottom=st.style.top=''};
+function tdown(e){if(e.pointerType=='mouse')return;I.mouse=false;unlock();if(off())return;if(ui.moreOpen())ui.hideMore();const x=e.clientX,y=e.clientY;if(js==null&&x<innerWidth*.46&&y>innerHeight*.42){js=e.pointerId;const r=st.getBoundingClientRect();if(Math.hypot(x-r.left-r.width/2,y-r.top-r.height/2)>70){st.style.left=(x-r.width/2)+'px';st.style.bottom='auto';st.style.top=(y-r.height/2)+'px'}{const q=st.getBoundingClientRect();jc=[q.left+q.width/2,q.top+q.height/2,q.width*.394]}st.classList.add('go');joy(x,y);return}if(G.build&&!tp.size&&!bp){bp={id:e.pointerId,x,y};finger(x,y);return}if(bp){tp.set(bp.id,[bp.x,bp.y]);bp=null;if(G.build)G.build.fx=null}tp.set(e.pointerId,[x,y])}
 // 擺放時：手指點哪裡就放哪裡，按住可以拖著看位置
 let bp=null;function finger(x,y){const b=G.build,q=b&&ground(x,y,.05);if(q){b.go=null;b.fx=q.x;b.fz=q.z}}
 cv.addEventListener('pointerdown',tdown);st.addEventListener('pointerdown',tdown);
@@ -133,13 +140,13 @@ document.addEventListener('gesturestart',e=>e.preventDefault());document.addEven
 for(const e of['touchend','click'])addEventListener(e,unlock,{passive:true});let rz=0;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{const w=F.want;F.want=()=>{w?.();resize()};F.probe()},120)});document.addEventListener('visibilitychange',()=>{if(!document.hidden)F.probe();if(document.hidden){I.fire=false;if(G.net){if(G.auth&&!G.title)g.save();return}if(!G.title&&!G.over){if(!G.paused&&!g.nearDanger(14)&&!G.carry)g.save();if(!G.paused&&!G.carry)ui.open('gear')}}});
 
 export function step(dt){if(G.title){az+=dt*.045;U.time.value+=dt;X.az=Math.sin(az)*.5+.25;const zs=X.zoom;X.tilt=.2;X.zoom=X.H>X.W?2.1:1.95;const h=TN.home;const p={x:h.cx+(X.H>X.W?4:-1),z:h.z1+(X.H>X.W?8:5)};const nt=sky(1112,{indoor:0,red:0,rain:0});G.P.k.mixer.update(dt);C.carsTick(dt);CUT.on.value=0;for(const e of ST.bl.values())e.roof.visible=true;camera(dt,p,{x:0,z:0},true);lamps([...ST.lamps,...h.lights],p,.95);fxTick(dt,p,0);Mood.tick(dt,{G,ST,TN,Gd,bldAt,sfx:()=>{},p,nt,rain:0,ind:null,car:true,hour:18.6,power:true,live:false});render();ui.overlay();CUT.on.value=1;X.zoom=zs;return}
- {const k=(a,b)=>(K[a]||K[b]?1:0);const mx=k('KeyD','ArrowRight')-k('KeyA','ArrowLeft'),mz=k('KeyS','ArrowDown')-k('KeyW','ArrowUp');if(js==null){const l=Math.hypot(mx,mz)||1;I.mx=mx/l*.9;I.mz=mz/l*.9;I.kx=mx;I.kz=mz;if(mx||mz)I.touchDrive=false}else I.touchDrive=true;I.run=!!(K.ShiftLeft||K.ShiftRight)||!!I.runT;if(G.drv&&js==null)I.brake=!!K.Space||ui.pb.brk.classList.contains('dn')}
+ {const k=(a,b)=>(K[a]||K[b]?1:0);const mx=k('KeyD','ArrowRight')-k('KeyA','ArrowLeft'),mz=k('KeyS','ArrowDown')-k('KeyW','ArrowUp');if(js==null){const l=Math.hypot(mx,mz)||1;I.mx=mx/l*.9;I.mz=mz/l*.9;I.kx=mx;I.kz=mz;if(mx||mz)I.touchDrive=false}else I.touchDrive=true;I.run=!!(K.ShiftLeft||K.ShiftRight)||!!I.runT||!!I.pr;if(G.drv&&js==null)I.brake=!!K.Space||ui.pb.brk.classList.contains('dn')}
  if(I.mouse)I.aimP=ground(I.sx,I.sy,.9);walkTo(dt);ghost();{const mg=Cm.gun();if(G.build||(G.drv||G.ride)&&!mg||G.hold)I.fire=false;I.gun=!!mg&&I.fire}if(G.net&&G.paused){I.mx=I.mz=I.kx=I.kz=0;I.fire=I.brake=false}g.update(dt)}
 requestAnimationFrame(frame);
 // 多人時切到別的分頁，瀏覽器會停掉畫面更新，房主一停大家都不能動。用背景計時器繼續算，只是不畫
 let bg=null;const bgStop=()=>{bg?.terminate();bg=null};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden||!G.net||G.title)return bgStop();if(bg)return;try{const u=URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),50)'],{type:'text/javascript'}));bg=new Worker(u);URL.revokeObjectURL(u)}catch(e){return}last=performance.now();for(const k in K)K[k]=0;I.mx=I.mz=I.kx=I.kz=0;bg.onmessage=()=>{if(!document.hidden||!G.net||G.title)return bgStop();const t=performance.now(),ms=Math.min(400,t-last);last=t;self.__nr=1;try{for(let d=ms;d>0;d-=50)step(Math.min(50,d)/1000)}finally{self.__nr=0}}});
-self.__g={Rd,Wi,Td,Ci,Mk,Mn,Hy,Cu,Nw,Rv,Sw,Dg,Ct,Rt,Sh,Du,Fm,Fk,Lv,Ck,Ev,Wh,Wt,Farm,Fi,Hs,Sr,Gu,Df,Pm,F,G,g,ui,X,step,I,O,C,L,ST,TN,Gd,T,A,acts,co,Cl};
+self.__g={Ar,Bm,Rd,Wi,Td,Ci,Mk,Mn,Hy,Cu,Nw,Rv,Sw,Dg,Ct,Rt,Sh,Du,Fm,Fk,Lv,Ck,Ev,Wh,Wt,Farm,Fi,Hs,Sr,Gu,Df,Pm,F,G,g,ui,X,step,I,O,C,L,ST,TN,Gd,T,A,acts,co,Cl};
 // 給手機 App 的返回鍵用：能關的先關，遊戲中開設定，標題畫面才真的離開
 self.__back=()=>{if(Fi.on()){Fi.stop();return true}if(ui.moreOpen()){ui.hideMore();return true}if(G.build&&!G.carry){ui.endBuild();return true}if(!$('#panel').hidden){const a=$('#panel [data-a="close"]');if(a){ui.close();return true}return true}if(G.title)return false;if(!G.over&&!G.sleep&&!G.carry)ui.open('gear');return true};
 self.__save=()=>{if(G.title||G.over||!G.S||G.carry||g.nearDanger(14)&&G.S.phase!='prep')return false;g.save();Cl.flush();return true};

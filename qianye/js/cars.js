@@ -2,11 +2,12 @@
 import {A,T,prop} from './assets.js';
 import {X,fx,puff,isPhone} from './gfx.js';
 import {G,rn,pick,clamp,angd,lvl,gain,carPush,carDist,minD} from './actors.js';
-import {TN,Gd,P,GX,GZ,roadV,roadH,onRoad} from './town.js';
+import {TN,Gd,P,GX,GZ,UZ,roadV,roadH,onRoad} from './town.js';
 import {rng,breakFence,breakOp,smash,wreck,dropFur} from './ops.js';
 import {FT,ITEMS} from './data.js';
 import {sfx,loop} from './sfx.js';
 import * as Ft from './carfit.js';
+import * as Bm from './base.js';
 // n 名稱 v 極速（公尺/秒） a 加速 c 後車廂 f 每百公尺耗油% m 質量
 // 可以坐幾個人，含駕駛。沒寫的是 5 個
 const SEAT={sports:2,sportsa:2,tractor:1,garb:3,flat:8,van:8,ambul:6,deliv:6,fireT:6,pickup:6,pickupa:6,truck:10,trucka:10};
@@ -33,19 +34,22 @@ export function initCars(){const S=G.S;for(const c of G.cars){park(c,false);c.g?
 // 尾燈與頭燈的小燈片
 const mr=new T.MeshBasicMaterial({color:0x4a0c08}),mR=new T.MeshBasicMaterial({color:0xff3a20}),mW=new T.MeshBasicMaterial({color:0xfff4d0});let lq=null;
 function lampsOf(c){const g=new T.Group();lq=lq||new T.PlaneGeometry(.3,.13);const two=(z,ry,m,y)=>{const q=new T.Group();for(const u of[-1,1]){const p=new T.Mesh(lq,m);p.position.set(u*c.hw*.72,y,z);p.rotation.y=ry;q.add(p)}return q};const y=Math.min(.85,c.h*.46);const a=new T.Group();const B=T.BufferGeometryUtils.mergeGeometries([-1,1].map(u=>lq.clone().rotateY(Math.PI).translate(u*c.hw*.72,y,-c.hl*1.045)));g.add(new T.Mesh(B,mr));const F=T.BufferGeometryUtils.mergeGeometries([-1,1].map(u=>lq.clone().translate(u*c.hw*.7,y*.9,c.hl*1.045)));g.add(new T.Mesh(F,mW));g.visible=false;return g}
-export function show(c,v){if(v&&!c.g){const m=c.mesh=new T.Mesh(geo(c.m,c.ti,c.wreck),A.mats.prop);m.castShadow=m.receiveShadow=true;c.g=new T.Group();c.g.add(m);m.add(c.bl=lampsOf(c));X.scene.add(c.g);c.g.rotation.order='YXZ';kit(c);place(c)}else if(!v&&c.g){c.g.removeFromParent();c.g=null}}
-export const place=c=>{if(!c.g)return;c.g.position.set(c.x,.01+(c.bob||0)+Ft.lift(c),c.z);if(c.bl){const n=c===G.drv||c.rem===2;c.bl.visible=n;c.bl.children[0].material=n&&c.brl?mR:mr;c.bl.children[1].visible=n&&c.lights}c.g.rotation.y=c.r;c.mesh.rotation.x=-(c.pit||0);c.mesh.rotation.z=c.rol||0};
+export function show(c,v){if(v&&!c.g){const m=c.mesh=new T.Mesh(geo(c.m,c.ti,c.wreck),A.mats.prop);m.castShadow=m.receiveShadow=true;c.g=new T.Group();c.g.add(m);m.add(c.bl=lampsOf(c));X.scene.add(c.g);c.g.rotation.order='YXZ';kit(c);place(c)}else if(!v&&c.g){if(c.mesh.layers.mask==2)X.shd();c.g.removeFromParent();c.g=null}}
+// 停著的車影子畫在底圖上，動起來才每格重畫
+const carLay=(c,k)=>{if(c.mesh.layers.mask===k)return;c.mesh.layers.mask=k;if(c.kitm)c.kitm.layers.mask=k;X.shd(k==1)};
+const slope=(x,z)=>z>UZ-2?Bm.rise(x,z):Bm.gy(x,z);
+export const place=c=>{if(!c.g)return;c.plT=G.tick;carLay(c,1);let y=0,pt=0;/* 坡道：前後輪一高一低 */if(G.gy){const s=Math.sin(c.r)*c.hl*.7,k=Math.cos(c.r)*c.hl*.7,a=slope(c.x+s,c.z+k),b=slope(c.x-s,c.z-k);if(a||b){y=(a+b)/2;pt=Math.atan2(a-b,c.hl*1.4)}}c.gy=y;c.g.position.set(c.x,.01+(c.bob||0)+Ft.lift(c)+y,c.z);if(c.bl){const n=c===G.drv||c.rem===2;c.bl.visible=n;c.bl.children[0].material=n&&c.brl?mR:mr;c.bl.children[1].visible=n&&c.lights}c.g.rotation.y=c.r;c.mesh.rotation.x=-(c.pit||0)-pt;c.mesh.rotation.z=c.rol||0};
 export const regeo=()=>{Ft.flush();for(const k in gc)delete gc[k];for(const c of G.cars)repaint(c)};
 export const repaint=c=>{if(c.g){c.g.removeFromParent();c.g=null;show(c,true)}};
 // 輕的東西會被撞飛：路牌、三角錐、垃圾袋、信箱、長椅
 const LIGHT={mail:.96,binl:.95,bin:.98,bench:.93,cbox:.99,chair:.98,dtable:.92,stool:.99,plantb:.98,vend:.72};
-function knock(q,c){let m,x=q.x,z=q.z,r=0,sc=1;if(q.f){const f=q.f,d=FT[f.t];m=d.m;r=f.r;sc=d.s||1;x=f.x;z=f.z;dropFur(f)}else{const u=q.soft;m=u.m;r=u.r;sc=u.s||1;Gd.unsolid(q);u.dead=true;if(u.mesh)u.mesh.visible=false;(G.S.px||(G.S.px={}))[u.i]=1}
+function knock(q,c){let m,x=q.x,z=q.z,r=0,sc=1;if(q.f){const f=q.f,d=FT[f.t];m=d.m;r=f.r;sc=d.s||1;x=f.x;z=f.z;dropFur(f)}else{const u=q.soft;m=u.m;r=u.r;sc=u.s||1;Gd.unsolid(q);u.dead=true;if(u.mesh){u.mesh.visible=false;X.shd()}(G.S.px||(G.S.px={}))[u.i]=1}
  const g=prop(m);Array.isArray(sc)?g.scale.set(...sc):g.scale.setScalar(sc);g.position.set(x,.05,z);g.rotation.y=r;X.scene.add(g);const v=Math.hypot(c.vx,c.vz);G.fly.push({m:g,vx:c.vx*rn(.75,1.05)+rn(-1.5,1.5),vz:c.vz*rn(.75,1.05)+rn(-1.5,1.5),vy:rn(1.5,3)+v*.16,wx:rn(-5,5),wz:rn(-7,7),t:0,h:Math.min(.5,(A.size[m]?.[0]||.4)/2)});sfx(m=='cbox'||m.startsWith('trash')?'cloth':'metal3',.7,rn(.8,1.1),x,z);X.shake=Math.max(X.shake,.05);G.nz(x,z,14,'crash');c.hp-=.25}
 export function flyTick(dt){for(let i=G.fly.length-1;i>=0;i--){const f=G.fly[i];f.t+=dt;const p=f.m.position;if(!f.rest){f.vy-=14*dt;p.x+=f.vx*dt;p.y+=f.vy*dt;p.z+=f.vz*dt;f.m.rotation.x+=f.wx*dt;f.m.rotation.z+=f.wz*dt;if(p.y<.04){p.y=.04;if(f.vy<-2){f.vy*=-.32;f.vx*=.6;f.vz*=.6;f.wx*=.5;f.wz*=.5}else{f.rest=1;f.m.rotation.x=0;f.m.rotation.z=Math.PI/2*Math.sign(f.wz||1);p.y=f.h}}}if(f.t>26||G.fly.length>16&&i==0){f.m.removeFromParent();G.fly.splice(i,1)}}}
 // 對固定物的碰撞：沿車身放四個圓
 function hitWorld(c,dt){const s=Math.sin(c.r),k=Math.cos(c.r);let mx=0;const r=c.hw,L=c.hl-c.hw;for(const u of[1,.33,-.33,-1]){const Lu=L*u+(u==1?c.d.fx||0:0),p={x:c.x+s*Lu,z:c.z+k*Lu};const ox=p.x,oz=p.z;const sp=Math.hypot(c.vx,c.vz);
   Gd.near(p.x,p.z,r+.05,q=>{if(q.off||q.ref&&q.ref.hp<=0)return;const dx=p.x-q.x,dz=p.z-q.z;let ex=q.hw+r-Math.abs(dx),ez=q.hd+r-Math.abs(dz);if(ex<=0||ez<=0)return;const cx=Math.abs(dx)-q.hw,cz=Math.abs(dz)-q.hd;let nx=0,nz=0,d=0;if(cx>0&&cz>0){const l=Math.hypot(cx,cz);if(l>=r)return;nx=Math.sign(dx)*cx/(l||1);nz=Math.sign(dz)*cz/(l||1);d=r-l}else if(ex<ez){nx=Math.sign(dx||1);d=ex}else{nz=Math.sign(dz||1);d=ez}
-   const vn=-(c.vx*nx+c.vz*nz);if(sp>2.2&&(q.soft||q.f&&LIGHT[q.f.t])){knock(q,c);const m=q.f?LIGHT[q.f.t]:.97;c.vx*=m;c.vz*=m;return}if(q.fence){const f=q.fence;if(vn>(f.gate?11:f.k=='chainl'?6:3.2)){if(f.gate)G.hooks.gate?.();else breakFence(f);c.vx*=.86;c.vz*=.86;crash(c,vn*.35);return}}if(q.op&&vn>5&&(q.op.k!='win')){q.op.hp-=vn*vn*5*c.d.m;if(q.op.hp<=0){breakOp(q.op);c.vx*=.7;c.vz*=.7;crash(c,vn*.7);return}}if(q.ref&&vn>3){q.ref.hp-=vn*vn*3*c.d.m;if(q.ref.hp<=0){wreck(q.ref);crash(c,vn*.5);return}}
+   const vn=-(c.vx*nx+c.vz*nz);if(sp>2.2&&(q.soft||q.f&&LIGHT[q.f.t])){knock(q,c);const m=q.f?LIGHT[q.f.t]:.97;c.vx*=m;c.vz*=m;return}if(q.fence){const f=q.fence;if(vn>(f.gate?11:f.k=='chainl'?6:3.2)){if(f.gate)G.hooks.gate?.();else breakFence(f);c.vx*=.86;c.vz*=.86;crash(c,vn*.35);return}}if(q.op&&vn>5&&(q.op.k!='win')){q.op.hp-=vn*vn*5*c.d.m;if(q.op.hp<=0){breakOp(q.op);c.vx*=.7;c.vz*=.7;crash(c,vn*.7);return}}if(q.bm&&vn>3.4&&G.hooks.bmhit(q.bm,vn*vn*5*c.d.m)){c.vx*=.6;c.vz*=.6;crash(c,vn*.5);return}if(q.ref&&vn>3){q.ref.hp-=vn*vn*3*c.d.m;if(q.ref.hp<=0){wreck(q.ref);crash(c,vn*.5);return}}
    p.x+=nx*d;p.z+=nz*d;if(vn>0){c.vx+=nx*vn*1.08;c.vz+=nz*vn*1.08;const fr=1-Math.min(.12,vn*.012);c.vx*=fr;c.vz*=fr;if(vn>mx)mx=vn}});
   const px=p.x-ox,pz=p.z-oz;if(px||pz){c.x+=px;c.z+=pz;c.yaw+=clamp((u*L)*(px*k-pz*s)*2.2,-1.4,1.4)}}
  if(mx>2.5)crash(c,mx);return mx}
@@ -55,8 +59,8 @@ export function carCar(a,b){const dx=a.x-b.x,dz=a.z-b.z;if(dx*dx+dz*dz>(a.hl+b.h
 export function alarm(c){c.alarm=false;c.siren=26;G.say('汽車警報響了！',1)}
 // ---- 駕駛
 // 轉向照「最小迴轉半徑」和「側向抓地力」算：慢的時候轉得小，快的時候自然變鈍，甩尾靠手煞車
-export function drive(c,dt){const I=G.input,d=c.d,S=G.S;const road=onRoad(c.x,c.z)||G.hooks.paved?.(c.x,c.z);const s=Math.sin(c.r),k=Math.cos(c.r);let fwd=c.vx*s+c.vz*k,lat=c.vx*k-c.vz*s;let th=0,st=0,br=0;const hb=!!I.brake;
- const hpk=.55+.45*Math.min(1,c.hp/55),wet=S.rain&&S.phase!='prep'?d.on.grip?.97:.82:1,vm=d.v*hpk*(road?1:(d.off||.6)),acc=d.a*hpk*(road?1:.8),aLat=(road?21:d.on.grip?17:12)*(d.m>1.7?.8:1)*wet,R=3+c.hl*.9;
+export function drive(c,dt){const I=G.input,d=c.d,S=G.S,un=c.z>UZ-2||Bm.slow(c);const road=un||onRoad(c.x,c.z)||G.hooks.paved?.(c.x,c.z);const s=Math.sin(c.r),k=Math.cos(c.r);let fwd=c.vx*s+c.vz*k,lat=c.vx*k-c.vz*s;let th=0,st=0,br=0;const hb=!!I.brake;
+ const hpk=.55+.45*Math.min(1,c.hp/55),wet=S.rain&&S.phase!='prep'?d.on.grip?.97:.82:1,vm=un?Math.min(7,d.v*hpk*.45):d.v*hpk*(road?1:(d.off||.6)),acc=d.a*hpk*(road?1:.8),aLat=(road?21:d.on.grip?17:12)*(d.m>1.7?.8:1)*wet,R=3+c.hl*.9;
  if(I.touchDrive){const l=Math.hypot(I.mx,I.mz);if(l>.12){const a=Math.cos(X.az),b=Math.sin(X.az);let w=Math.atan2(I.mx*a+I.mz*b,-I.mx*b+I.mz*a);if(road){// 搖桿大致順著馬路時，幫忙把車頭擺正
  const q=Math.round(w/(Math.PI/2))*Math.PI/2,o=angd(q,w);if(Math.abs(o)<.3)w=q+o*Math.abs(o)/.3}let e=angd(c.r,w);const ae=Math.abs(e);if(ae>2.15&&fwd>2.2&&!c.rev){br=1;st=clamp(e*.6,-1,1)*.3}else if(ae>2.15||c.rev&&ae>1.25){c.rev=true;th=-Math.min(1,l*1.1);e=angd(c.r+Math.PI,w);st=clamp(-e*1.6,-1,1)}else{c.rev=false;st=clamp(e*2.1-c.yaw*.22,-1,1);
     // 要轉大彎時自動收油，手機上才不會衝出路口
@@ -64,7 +68,7 @@ export function drive(c,dt){const I=G.input,d=c.d,S=G.S;const road=onRoad(c.x,c.
  else{th=-I.kz;st=-I.kx;if(th<0&&fwd>.6){br=1;th=0}else if(th>0&&fwd<-.6){br=1;th=0}}
  if(!c.on||c.fuel<=0){th=0;if(c.on&&c.fuel<=0){c.on=false;G.say('沒油了',1);sfx('mclick',.8)}}
  const f0=fwd;if(th>0){if(fwd<vm)fwd+=acc*th*(1.18-Math.max(0,fwd)/vm)*(fwd<6?1.12:1)*dt}else if(th<0){if(fwd>-7)fwd+=acc*.75*th*dt}
- if(!th){const dr=(I.touchDrive?.34:.2)*fwd+Math.sign(fwd)*.7;fwd=Math.abs(dr*dt)>Math.abs(fwd)?0:fwd-dr*dt}if(fwd>vm)fwd-=(fwd-vm)*dt*1.3;
+ if(!th){const dr=(I.touchDrive?.34:.2)*fwd+Math.sign(fwd)*.7;fwd=Math.abs(dr*dt)>Math.abs(fwd)?0:fwd-dr*dt}if(fwd>vm)fwd-=(fwd-vm)*dt*(un?6:1.3);
  const bk=Math.max(br*(road?17:11)*wet,hb?(road?8.5:7):0);if(bk){const q=Math.min(Math.abs(fwd),bk*dt);fwd-=Math.sign(fwd)*q}
  // 方向盤有回正速度，不會一按就打到底
  const tr=(Math.abs(st)<Math.abs(c.st)||st*c.st<0?6.5:3.6+3/(1+Math.abs(fwd)*.16))*dt;c.st+=clamp(st-c.st,-tr,tr);const av=Math.abs(fwd);const drift=hb&&av>5;let ym=Math.min(av/R,aLat/Math.max(av,1));if(drift)ym*=1.55;const w=Math.sign(fwd)*c.st*ym;c.yaw+=(w-c.yaw)*Math.min(1,dt*(drift?5:road?9:5.5));c.r+=c.yaw*dt;
@@ -80,7 +84,7 @@ export function drive(c,dt){const I=G.input,d=c.d,S=G.S;const road=onRoad(c.x,c.
  // 撞殭屍
  const sp=Math.hypot(c.vx,c.vz);for(const z of G.Z){if(z.dead)continue;const dx=z.x-c.x,dz=z.z-c.z;if(dx*dx+dz*dz>16)continue;const lx=Math.abs(dx*k2-dz*s2),lz=dx*s2+dz*k2;if(lx<c.hw+z.rad&&lz>-c.hl-z.rad&&lz<c.hl+(d.fx||0)+z.rad){const n=Math.hypot(dx,dz)||1;if(sp>2.6&&!(z.ran>G.tick)){z.ran=G.tick+18;const boss=z.t.boss;z.damage((sp*sp*1.15*Math.sqrt(d.m)+8)*(lz>0?z.t.boss?.65*Math.sqrt(d.rm):d.rm:z.t.boss?.65:1),c.vx/sp*.6+dx/n*.5,c.vz/sp*.6+dz/n*.5,Math.min(7,sp*.55));if(!boss)z.fall();const kq=(boss?.5:z.t.fat?.82:.95)**(d.kq/d.m);c.vx*=kq;c.vz*=kq;c.hp-=(boss?9:z.t.fat?2.4:.55)*(1-(d.ar||0))*d.rs;sfx('flesh'+(1+(Math.random()*3|0)),.9,.8);sfx('metal2',.3,.7);X.shake=Math.max(X.shake,.08);gain('mech',.15);if(c.hp<=0)dead(c)}else carPush(z,z.rad,c)}else if(d.on.hub&&sp>2.2&&lx<c.hw+z.rad+.45&&Math.abs(lz)<c.hl&&!(z.hbT>G.tick)){z.hbT=G.tick+16;z.damage(26+sp*3,dx/(Math.hypot(dx,dz)||1),dz/(Math.hypot(dx,dz)||1),1.2);sfx('flesh2',.6,1.1,z.x,z.z)}}
  for(const n of G.npc)if(!n.dead&&Math.hypot(n.x-c.x,n.z-c.z)<c.hl+.4&&sp>4){n.jump?.(c)}}
-function step(c,dt){if(c.x<5||c.x>GX*P-5){c.x=clamp(c.x,5,GX*P-5);c.vx=0}if(c.z<5||c.z>GZ*P-5){c.z=clamp(c.z,5,GZ*P-5);c.vz=0}const n=Math.max(1,Math.ceil(Math.hypot(c.vx,c.vz)*dt/.35));for(let i=0;i<n;i++){c.x+=c.vx*dt/n;c.z+=c.vz*dt/n;hitWorld(c,dt);for(const o of G.cars)if(o!==c&&Math.abs(o.x-c.x)<7&&Math.abs(o.z-c.z)<7)carCar(c,o)}place(c)}
+function step(c,dt){if(c.x<5||c.x>GX*P-5){c.x=clamp(c.x,5,GX*P-5);c.vx=0}const z0=c.z>UZ-2?UZ+3:5,z1=c.z>UZ-2?UZ+GZ*P-3:GZ*P-5;if(c.z<z0||c.z>z1){c.z=clamp(c.z,z0,z1);c.vz=0}const n=Math.max(1,Math.ceil(Math.hypot(c.vx,c.vz)*dt/.35));for(let i=0;i<n;i++){c.x+=c.vx*dt/n;c.z+=c.vz*dt/n;hitWorld(c,dt);for(const o of G.cars)if(o!==c&&Math.abs(o.x-c.x)<7&&Math.abs(o.z-c.z)<7)carCar(c,o)}place(c)}
 // ---- 上下車
 export function enter(c){const P=G.P;P.halt();if(G.net&&G.mates.some(m=>m.car===c&&m.drives))return riders(c)>=seats(c)?G.say('坐滿了',1):ride(c);if(c.rem)return G.say('有人在開',1);P.car=c;G.drv=c;G.S.lc=c.id;if(c.own)G.S.flags.drove=1;P.sit=null;P.crouch=false;park(c,false);c.vx=c.vz=0;c.yaw=0;c.pit=c.rol=0;sfx('door2',.7);if(c.key&&c.hp>0&&c.fuel>0){c.on=true;sfx('engine',.5,1.2)}if(G.nt>.4)c.lights=true;G.hooks.carUI?.();if(!c.key)G.say('沒有鑰匙，可以接線發動');else if(c.hp<=0)G.say('引擎壞了，要用引擎零件修',1);else if(c.fuel<=0)G.say('油箱是空的',1)}
 // 副駕、後座
@@ -109,7 +113,7 @@ export function aiCar(m,v,{cv=null,lag=0}={}){const Pl=G.P;if(G.S.phase!='prep')
 const SIR=new Set(['police','ambul','fireT']);let sl=new Map();
 function sirTick(c,dt){const d=Math.hypot(c.x-G.P.x,c.z-G.P.z);if((c.wT=(c.wT||0)-dt)<0){c.wT=3.15;sfx('wail',Math.max(0,1-d/80)**1.4*.5,c.m=='ambul'?.86:1)}let e=sl.get(c);if(!e){e={l:{x:0,y:1.9,z:0,i:15,r:10,c:0xff2a1a,always:1,core:1},t:0};sl.set(c,e);G.lamps.push(e.l)}e.u=G.tick;e.l.x=c.x;e.l.z=c.z;if((e.t-=dt)<0){e.t=.17;e.k=!e.k;e.l.c=e.k?0xff2a1a:0x2a5aff;const s=e.k?1:-1,x=c.x+Math.cos(c.r)*.45*s,z=c.z-Math.sin(c.r)*.45*s;puff(x,c.h+.1,z,{c:e.l.c,a:2.4,s0:.7,s1:.5,life:.16,add:true})}}
 // 每幀：附近的車才顯示，被撞開的車會滑行
-export function carsTick(dt){for(const[c,e]of sl)if(e.u<G.tick-1){const i=G.lamps.indexOf(e.l);if(i>=0)G.lamps.splice(i,1);sl.delete(c)}const Pl=G.P,R=isPhone?56:72;G.cT=(G.cT||0)-dt;const upd=G.cT<0;if(upd)G.cT=.3;for(const c of G.cars){if(upd){const d=Math.hypot(c.x-Pl.x,c.z-Pl.z);c.near=(G.auth&&G.mates.length?minD(c.x,c.z):d)<50;show(c,d<R)}if(c.ai&&SIR.has(c.m))sirTick(c,dt);if(c.rem)continue;
+export function carsTick(dt){for(const[c,e]of sl)if(e.u<G.tick-1){const i=G.lamps.indexOf(e.l);if(i>=0)G.lamps.splice(i,1);sl.delete(c)}const Pl=G.P,R=isPhone?56:72;G.cT=(G.cT||0)-dt;const upd=G.cT<0;if(upd)G.cT=.3;for(const c of G.cars){if(upd){const d=Math.hypot(c.x-Pl.x,c.z-Pl.z);c.near=(G.auth&&G.mates.length?minD(c.x,c.z):d)<50;show(c,d<R);if(c.g&&!c.ai&&c!==G.drv&&G.tick-c.plT>45)carLay(c,2)}if(c.ai&&SIR.has(c.m))sirTick(c,dt);if(c.rem)continue;
   if(c.mv>0&&c!==G.drv){c.mv-=dt;const q=Math.exp(-dt*2.6);c.vx*=q;c.vz*=q;c.yaw*=q;c.r+=c.yaw*dt;c.x+=c.vx*dt;c.z+=c.vz*dt;hitWorld(c,dt);place(c);if(c.mv<=0){c.vx=c.vz=0;c.yaw=0;c.mv=0;if(!c.ai){park(c,true);saveCar(c)}}}
   if(c.siren>0){c.siren-=dt;c.sT=(c.sT||0)-dt;if(c.sT<0){c.sT=.9;sfx('horn',.7,1.25,c.x,c.z);G.nz(c.x,c.z,55,'horn');c.fl=!c.fl}}}
  if(!G.drv&&!G.ride)loop('engine',0);flyTick(dt)}

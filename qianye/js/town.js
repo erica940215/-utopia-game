@@ -27,7 +27,7 @@ export const Gd={cb:new Uint8Array(CW*CH),cs:new Uint8Array(CW*CH),base:new Uint
  // 碰撞盒用 4 公尺的桶分類
  addCol(c){c.bk=[];for(let a=Math.floor((c.x-c.hw)/4);a<=Math.floor((c.x+c.hw)/4);a++)for(let b=Math.floor((c.z-c.hd)/4);b<=Math.floor((c.z+c.hd)/4);b++){const k=a+b*1000;let l=this.col.get(k);if(!l)this.col.set(k,l=[]);l.push(c);c.bk.push(l)}return c},
  rmCol(c){for(const l of c.bk||[]){const i=l.indexOf(c);if(i>=0)l.splice(i,1)}c.bk=[]},
- near(x,z,r,f){const s=new Set();for(let a=Math.floor((x-r)/4);a<=Math.floor((x+r)/4);a++)for(let b=Math.floor((z-r)/4);b<=Math.floor((z+r)/4);b++){const l=this.col.get(a+b*1000);if(l)for(const c of l)if(!s.has(c)){s.add(c);if(Math.abs(c.x-x)<c.hw+r&&Math.abs(c.z-z)<c.hd+r&&f(c))return true}}return false},
+ ns:1,near(x,z,r,f){const s=++this.ns,a1=Math.floor((x+r)/4),b0=Math.floor((z-r)/4),b1=Math.floor((z+r)/4);for(let a=Math.floor((x-r)/4);a<=a1;a++)for(let b=b0;b<=b1;b++){const l=this.col.get(a+b*1000);if(l)for(const c of l)if(c.nq!==s){c.nq=s;if(Math.abs(c.x-x)<c.hw+r&&Math.abs(c.z-z)<c.hd+r&&f(c))return true}}return false},
  solid(x,z,hw,hd,o={}){const c=this.addCol({x,z,hw,hd,...o});this.rect(x,z,hw,hd,i=>{this.cb[i]++;this.base[i]=255;if(o.see){this.cs[i]++;this.see[i]=1}});return c},
  unsolid(c){this.rmCol(c);this.rect(c.x,c.z,c.hw,c.hd,i=>{if(this.cb[i])this.cb[i]--;if(!this.cb[i])this.base[i]=0;if(c.see){if(this.cs[i])this.cs[i]--;if(!this.cs[i])this.see[i]=0}})},
  setBrk(i,o){this.brk.set(i,o);this.bf[i]=1},clrBrk(i,o){if(this.brk.get(i)===o){this.brk.delete(i);this.bf[i]=0}},

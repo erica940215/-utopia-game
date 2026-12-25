@@ -1,16 +1,17 @@
 // 地下水道：鋪在整座小鎮的馬路底下，從路上的人孔蓋爬下去。
 // 座標和地面上一樣，只是 z 加上 UZ，所以殭屍、槍、尋路都照原本的方式運作
 import {A,T,U,Batch,surf,prop} from './assets.js';
-import {X,CUT,cutMat,cutIn,cutProp,camera,fx,puff,isPhone} from './gfx.js';
+import {X,CUT,cutMat,cutIn,cutProp,camera,fx,puff,isPhone,calm} from './gfx.js';
 import {G,rn,pick,clamp,people,nearP,minD,late,gain} from './actors.js';
 import {TN,Gd,W,H,UZ,GH,CW,CH,P as BP,GX,GZ,roadV,roadH} from './town.js';
-import {ST,stream} from './stream.js';
+import {ST,stream,innTick} from './stream.js';
 import * as O from './ops.js';
 import * as g from './game.js';
 import {sfx,loop} from './sfx.js';
+import * as Bm from './base.js';
 const HP=Math.PI/2,CS=32,TH=2.62;
 const say=(t,b)=>G.say(t,b);
-// ---- 平面圖：一格一公尺。0 土 1 走道 2 水道 3 房間 4 鐵格橋（下面是水）
+// ---- 平面圖：一格一公尺。0 土 1 走道 2 水道 3 房間 4 鐵格橋（下面是水） 5 地下室 6 地下室的車道
 const C=new Uint8Array(W*H);
 export const cell=(x,z)=>{x=Math.floor(x);z=Math.floor(z);return x<0||z<0||x>=W||z>=H?0:C[z*W+x]};
 export const UZ_=UZ;
@@ -19,7 +20,7 @@ export const fz=z=>z>UZ-2?z-UZ:z;// 換算成地圖上的位置
 export const lz=z=>fz(z)+(isU(G.P.z)?UZ:0);// 換到我這一層
 let sd=1;const rnd=()=>{sd=(sd*16807)%2147483647;return(sd-1)/2147483646},rr=(a,b)=>a+rnd()*(b-a),ri=(a,b)=>Math.floor(rr(a,b+1)),rp=a=>a[Math.floor(rnd()*a.length)];
 export let MH=[],SG=[],RM=[],LP=[];let BRG=[],DC=[],CT=[],PP=[],WL=[],genned=false;
-const byC=new Map();
+const byC=new Map(),ty=v=>v>4?v:1;
 // 一段：{i,ax(1 南北向),c 中線,a 起點} 長度都是 64
 export function gen(){if(genned)return;genned=true;sd=90917;
  const put=(x0,z0,x1,z1,v,f)=>{for(let z=Math.max(0,z0);z<Math.min(H,z1);z++)for(let x=Math.max(0,x0);x<Math.min(W,x1);x++){const i=z*W+x;if(!f||f(C[i]))C[i]=v}};
@@ -41,13 +42,14 @@ export function gen(){if(genned)return;genned=true;sd=90917;
   const u0=t-(w>>1),u1=u0+w,v0=sg>0?s.c+4:s.c-4-d,v1=v0+d,dv=sg>0?s.c+3:s.c-4;const x0=s.ax?v0:u0,x1=s.ax?v1:u1,z0=s.ax?u0:v0,z1=s.ax?u1:v1;if(x0<3||z0<3||x1>W-3||z1>H-3)continue;let ok=1;for(let z=z0-1;z<=z1&&ok;z++)for(let x=x0-1;x<=x1;x++)if((s.ax?(sg>0?x>=v0:x<v1):(sg>0?z>=v0:z<v1))&&cell(x,z)){ok=0;break}if(!ok)continue;bag.pop();
   put(x0,z0,x1,z1,3);const dt=t;s.ax?put(dv,dt-1,dv+1,dt+1,3):put(dt-1,dv,dt+1,dv+1,3);
   RM.push({i:RM.length,k,x0,z0,x1,z1,cx:(x0+x1)/2,cz:(z0+z1)/2,s,sg,dx:s.ax?dv+.5:dt,dz:s.ax?dt:dv+.5})}
+ Bm.plan(cell,put);
  // 格子：下水道以外全部擋住
  for(let z=H*2;z<CH;z++){const o=z*CW,zz=(z>>1)-UZ;if(zz<0){Gd.base.fill(255,o,o+CW);Gd.see.fill(1,o,o+CW);continue}for(let x=0;x<CW;x++)if(!C[zz*W+(x>>1)]){Gd.base[o+x]=255;Gd.see[o+x]=1}}
  // 牆：開放格和土的交界，連成一段一段
- for(let z=0;z<=H;z++){let q=null;const end=x=>{if(q){WL.push({ax:1,p:z,q0:q.x,q1:x,s:q.s});q=null}};for(let x=0;x<=W;x++){const a=x<W&&cell(x,z-1)?1:0,b=x<W&&cell(x,z)?1:0,s=x<W?(a&&!b?1:!a&&b?-1:0):0;if(q&&s!==q.s)end(x);if(!q&&s)q={x,s}}}
- for(let x=0;x<=W;x++){let q=null;const end=z=>{if(q){WL.push({ax:0,p:x,q0:q.z,q1:z,s:q.s});q=null}};for(let z=0;z<=H;z++){const a=z<H&&cell(x-1,z)?1:0,b=z<H&&cell(x,z)?1:0,s=z<H?(a&&!b?1:!a&&b?-1:0):0;if(q&&s!==q.s)end(z);if(!q&&s)q={z,s}}}
+ for(let z=0;z<=H;z++){let q=null;const end=x=>{if(q){WL.push({ax:1,p:z,q0:q.x,q1:x,s:q.s,t:q.t});q=null}};for(let x=0;x<=W;x++){const a=x<W?cell(x,z-1):0,b=x<W?cell(x,z):0,s=x<W?(a&&!b?1:!a&&b?-1:0):0,t=s?ty(a||b):0;if(q&&(s!==q.s||t!==q.t))end(x);if(!q&&s)q={x,s,t}}}
+ for(let x=0;x<=W;x++){let q=null;const end=z=>{if(q){WL.push({ax:0,p:x,q0:q.z,q1:z,s:q.s,t:q.t});q=null}};for(let z=0;z<=H;z++){const a=z<H?cell(x-1,z):0,b=z<H?cell(x,z):0,s=z<H?(a&&!b?1:!a&&b?-1:0):0,t=s?ty(a||b):0;if(q&&(s!==q.s||t!==q.t))end(z);if(!q&&s)q={z,s,t}}}
  for(const w of WL){const L=(w.q1-w.q0)/2+.25,m=(w.q0+w.q1)/2,o=w.p+w.s*.3;Gd.addCol(w.ax?{x:m,z:o+UZ,hw:L,hd:.3}:{x:o,z:m+UZ,hw:.3,hd:L})}
- deco();for(const e of[...PP,...DC,...CT,...LP,...BRG,...MH]){const k=Math.floor(e.x/CS)+','+Math.floor(e.z/CS);(byC.get(k)||byC.set(k,[]).get(k)).push(e)}}
+ deco();Bm.furnish(WL);for(const e of[...PP,...DC,...CT,...LP,...BRG,...MH]){const k=Math.floor(e.x/CS)+','+Math.floor(e.z/CS);(byC.get(k)||byC.set(k,[]).get(k)).push(e)}}
 const sol=(x,z,hw,hd,see)=>Gd.solid(x,z+UZ,hw,hd,see?{see:1}:{});
 // 家具靠牆放：從房間四邊挑位置，留出門口
 function furnish(r){const used=[],D=2.1;const place=(m,o={})=>{const s=A.size[m],sc=o.s||1,w=s[0]*sc,d=s[2]*sc;for(let t=0;t<40;t++){const e=o.c?4:Math.floor(rnd()*4);let x,z,ry;if(e==4){x=rr(r.x0+1.6,r.x1-1.6);z=rr(r.z0+1.6,r.z1-1.6);ry=rnd()*6.28}else{const l=w/2+.12;ry=e*HP;if(e==0){x=rr(r.x0+l,r.x1-l);z=r.z0+d/2+.08}else if(e==2){x=rr(r.x0+l,r.x1-l);z=r.z1-d/2-.08}else if(e==1){z=rr(r.z0+l,r.z1-l);x=r.x0+d/2+.08}else{z=rr(r.z0+l,r.z1-l);x=r.x1-d/2-.08}}
@@ -69,10 +71,10 @@ function deco(){for(const p of PP)sol(p.x,p.z,.45,.45,1);for(const r of RM)furni
   for(let i=0;i<9;i++){const t=rr(7,57),o=rr(1.5,2.7)*(rnd()<.5?1:-1),[x,z]=P_(t,o),q=rnd();if(q<.34)DC.push({k:'p',m:'sw_moss',x,z,r:rnd()*6,s:rr(.8,1.6)});else if(q<.6)DC.push({k:'p',m:rp(['trash1','trash2','bottle2','canopen','cbox','fbone','paprs']),x,z,r:rnd()*6,s:rr(.8,1.1)});else if(q<.76)DC.push({k:'p',m:'sw_brk',x,z,r:rnd()*6,s:rr(.6,1)});else if(q<.86&&Math.abs(o)>2.2&&clr(t,Math.sign(o),.6)&&Math.abs(mt-t)>1.6){const m=rp(['drum','barrel','pallet','wheel','cinder']),h=A.size[m];if(h){const e=Math.sign(o)*(3-Math.max(h[0],h[2])*.5-.06),[u,v]=P_(t,e);DC.push({k:'p',m,x:u,z:v,r:rnd()*6,s:1});if(h[1]>.45)sol(u,v,h[0]*.42,h[2]*.42)}}}}}
 
 // ---- 材質
-let MT=null;function mats(){if(MT)return MT;const w=cutMat('brick',{color:0x8c8678}).clone();w.onBeforeCompile=s=>{cutIn(s);s.fragmentShader=s.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+let MT=null;export function mats(){if(MT)return MT;const w=cutMat('brick',{color:0x8c8678}).clone();w.onBeforeCompile=s=>{cutIn(s);s.fragmentShader=s.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
  {float n=wn(vW.xz*.8+vW.y*1.3),q=wn(vW.xz*.31+vW.y*.45+9.),st=wn(vec2(vW.x+vW.z,vW.y*.12)*2.3);float sl=smoothstep(1.05,.05,vW.y+n*.6-.28);diffuseColor.rgb*=.62+.62*q;diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.36,.52,.3)*1.1,sl*.9);diffuseColor.rgb*=1.-.45*smoothstep(.55,.85,st)*smoothstep(.4,2.2,vW.y);}`)};w.customProgramCacheKey=()=>'swall';
- const grime=(m,c,k)=>{m.defines={...m.defines,OUTW:'1.'};m.onBeforeCompile=s=>{s.vertexShader='varying vec3 vG;\n'+s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nvG=(modelMatrix*vec4(transformed,1.)).xyz;');s.fragmentShader='varying vec3 vG;\n'+s.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
- {float a=wn(vG.xz*.33),b=wn(vG.xz*1.7+4.);diffuseColor.rgb*=mix(.55,1.18,a)*mix(.82,1.12,b);diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.5,.66,.4),smoothstep(.45,.8,wn(vG.xz*.62+21.))*${k});}`)};m.customProgramCacheKey=()=>'sgr'+k;return m};
+ const grime=(m,c,k)=>{m.defines={...m.defines,OUTW:'1.'};m.onBeforeCompile=s=>{s.uniforms.uK={value:+k};s.vertexShader='varying vec3 vG;\n'+s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nvG=(modelMatrix*vec4(transformed,1.)).xyz;');s.fragmentShader='varying vec3 vG;uniform float uK;\n'+s.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+ {float a=wn(vG.xz*.33),b=wn(vG.xz*1.7+4.);diffuseColor.rgb*=mix(.55,1.18,a)*mix(.82,1.12,b);diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.5,.66,.4),smoothstep(.45,.8,wn(vG.xz*.62+21.))*uK);}`)};m.customProgramCacheKey=()=>'sgr';return m};
  const f=grime(surf('concrete',{color:0x8d8c80}).clone(),0,'.75'),r=grime(surf('concrete',{color:0x9c978a}).clone(),0,'.35'),c=grime(surf('concrete',{color:0x4d5444}).clone(),0,'.95'),e=grime(surf('concrete',{color:0xb0ad9e}).clone(),0,'.5');
  const wa=new T.MeshStandardMaterial({color:0x1d2a1c,roughness:.12,metalness:.05,transparent:true,opacity:.86,envMapIntensity:.6});wa.onBeforeCompile=s=>{s.uniforms.uT=U.time;s.vertexShader='varying vec3 vG;\n'+s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nvG=(modelMatrix*vec4(transformed,1.)).xyz;');s.fragmentShader='varying vec3 vG;uniform float uT;\n'+s.fragmentShader.replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
  {vec2 p=vG.xz;float e=.06;
@@ -87,21 +89,24 @@ let MT=null;function mats(){if(MT)return MT;const w=cutMat('brick',{color:0x8c86
 // ---- 靠近的區塊才蓋出來
 const V=new Map();let root=null,holes=null,was=null,hk=-1;
 function rects(cx,cz,ok){const D=new Uint8Array(CS*CS),o=[];const t=(x,z)=>x<CS&&z<CS&&!D[z*CS+x]&&ok(C[(cz*CS+z)*W+cx*CS+x],cx*CS+x,cz*CS+z);for(let z=0;z<CS;z++)for(let x=0;x<CS;x++){if(!t(x,z))continue;let w=1;while(t(x+w,z))w++;let h=1;for(;;){let q=z+h<CS;for(let i=0;i<w&&q;i++)if(!t(x+i,z+h))q=false;if(!q)break;h++}for(let j=0;j<h;j++)for(let i=0;i<w;i++)D[(z+j)*CS+x+i]=1;o.push([cx*CS+x,cz*CS+z,w,h])}return o}
-function build(cx,cz){const M=mats(),g_=new T.Group(),b=new Batch(),x0=cx*CS,z0=cz*CS,x1=x0+CS,z1=z0+CS;const pl=(m,L,y,uv)=>{for(const[x,z,w,h]of L)b.plane(m,w,h,x+w/2,y,z+h/2+UZ,uv)};
+// 和地面一樣分成很多小段做
+const build=(a,b)=>{const j=buildJ(a,b);let r;while(!(r=j.next()).done);return r.value};
+function* buildJ(cx,cz){const M=mats(),g_=new T.Group(),b=new Batch(),x0=cx*CS,z0=cz*CS,x1=x0+CS,z1=z0+CS;const pl=(m,L,y,uv)=>{for(const[x,z,w,h]of L)b.plane(m,w,h,x+w/2,y,z+h/2+UZ,uv)};
  pl(M.f,rects(cx,cz,v=>v===1),0,2.4);pl(M.r,rects(cx,cz,v=>v===3),.004,2.4);const wt=rects(cx,cz,v=>v===2||v===4);pl(M.c,wt,-.44,2);
- // 水道兩側和邊緣
+ yield;// 水道兩側和邊緣
  const ed=(x,z,a,c)=>{const q=C[z*W+x];if(q!==2&&q!==4)return 0;const n=cell(x+a,z+c);return n===1||n===3};
  for(const[a,c]of[[1,0],[-1,0],[0,1],[0,-1]])for(let p=0;p<CS;p++){let q=-1;for(let i=0;i<=CS;i++){const x=a?x0+p:x0+i,z=a?z0+i:z0+p,y=i<CS&&ed(x,z,a,c);if(y&&q<0)q=i;if(!y&&q>=0){const L=i-q,m=(q+i)/2;if(a){const u=x0+p+(a>0?1:0);b.box(M.c,.06,.46,L,u+a*.03,-.215,z0+m+UZ,0,2);b.box(M.e,.16,.03,L,u+a*.08,.006,z0+m+UZ,0,2)}else{const u=z0+p+(c>0?1:0);b.box(M.c,L,.46,.06,x0+m,-.215,u+c*.03+UZ,0,2);b.box(M.e,L,.03,.16,x0+m,.006,u+c*.08+UZ,0,2)}q=-1}}}
- for(const w of WL){const lo=w.ax?x0:z0,hi=w.ax?x1:z1,pp=w.p-(w.s>0?.01:-.01);if(w.ax?(pp<z0||pp>=z1):(pp<x0||pp>=x1))continue;const a=Math.max(lo,w.q0),e=Math.min(hi,w.q1);if(e-a<.01)continue;const ea=a===w.q0?.3:0,ee=e===w.q1?.3:0,L=e-a,m=(a+e)/2;w.ax?b.box(M.w,L,TH,.3,m,TH/2,w.p+w.s*.15+UZ,0,2.2):b.box(M.w,.3,TH,L,w.p+w.s*.15,TH/2,m+UZ,0,2.2)}
- const wb=new Batch();for(const e of byC.get(cx+','+cz)||[]){const z=e.z+UZ;if(e.k=='p')b.add(e.m,e.x,.005+e.y||.005,z,e.r,e.s||1,e.t);else if(e.k=='w')wb.add(e.m,e.x,e.y,z,e.r,1);else if(e.k=='l'){if(e.m!==0)wb.add(e.on?'sw_lamp':'sw_lampx',e.x,e.y,z,e.r,1)}else if(e.k=='col'){b.box(M.w,.9,TH,.9,e.x,TH/2,z,0,2.2);b.box(M.e,1.06,.24,1.06,e.x,.12,z,0,2)}else if(e.s?.a!=null){/* 人孔下面的梯子和天光 */wb.add('sw_lad',e.s.ax?e.s.c+2.86:e.x,0,e.s.ax?z:e.s.c-2.86+UZ,e.s.ax?-HP:0,1);const c=new T.Mesh(M.cg,M.sh),q=new T.Mesh(M.pg,M.pl);c.position.set(e.x,0,z);q.position.set(e.x,.03,z);c.renderOrder=4;q.renderOrder=3;c.userData.sh=q.userData.sh=1;g_.add(c,q)}else if(e.ax!=null)b.add('sw_grat',e.x,.0,z,e.ax?0:HP,1)}
- g_.add(b.build(CS));const W_=wb.build(CS);for(const m of W_.children)m.material=cutProp();g_.add(W_);
- if(wt.length){const q=new Batch();for(const[x,z,w,h]of wt)q.plane(M.wa,w,h,x+w/2,-.17,z+h/2+UZ,2);const m=q.build(CS);for(const e of m.children){e.castShadow=false;e.renderOrder=2}g_.add(m)}
- root.add(g_);g_.updateMatrixWorld(true);return{g:g_,cx,cz}}
+ for(const w of WL){if(w.t>4)continue;const lo=w.ax?x0:z0,hi=w.ax?x1:z1,pp=w.p-(w.s>0?.01:-.01);if(w.ax?(pp<z0||pp>=z1):(pp<x0||pp>=x1))continue;const a=Math.max(lo,w.q0),e=Math.min(hi,w.q1);if(e-a<.01)continue;const ea=a===w.q0?.3:0,ee=e===w.q1?.3:0,L=e-a,m=(a+e)/2;w.ax?b.box(M.w,L,TH,.3,m,TH/2,w.p+w.s*.15+UZ,0,2.2):b.box(M.w,.3,TH,L,w.p+w.s*.15,TH/2,m+UZ,0,2.2)}
+ yield;const wb=new Batch();for(const e of byC.get(cx+','+cz)||[]){const z=e.z+UZ;if(e.k=='p')b.add(e.m,e.x,.005+e.y||.005,z,e.r,e.s||1,e.t);else if(e.k=='w')wb.add(e.m,e.x,e.y,z,e.r,1);else if(e.k=='l'){if(e.m!==0)wb.add(e.on?'sw_lamp':'sw_lampx',e.x,e.y,z,e.r,1)}else if(e.k=='col'){b.box(M.w,.9,TH,.9,e.x,TH/2,z,0,2.2);b.box(M.e,1.06,.24,1.06,e.x,.12,z,0,2)}else if(e.s?.a!=null){/* 人孔下面的梯子和天光 */wb.add('sw_lad',e.s.ax?e.s.c+2.86:e.x,0,e.s.ax?z:e.s.c-2.86+UZ,e.s.ax?-HP:0,1);const c=new T.Mesh(M.cg,M.sh),q=new T.Mesh(M.pg,M.pl);c.position.set(e.x,0,z);q.position.set(e.x,.03,z);c.renderOrder=4;q.renderOrder=3;c.userData.sh=q.userData.sh=1;g_.add(c,q)}else if(e.ax!=null)b.add('sw_grat',e.x,.0,z,e.ax?0:HP,1)}
+ g_.add(yield* b.job(CS));const W_=yield* wb.job(CS);for(const m of W_.children)m.material=cutProp();g_.add(W_);
+ if(wt.length){const q=new Batch();for(const[x,z,w,h]of wt)q.plane(M.wa,w,h,x+w/2,-.17,z+h/2+UZ,2);const m=yield* q.job(CS);for(const e of m.children){e.castShadow=false;e.renderOrder=2}g_.add(m)}
+ root.add(calm(g_));g_.updateMatrixWorld(true);g_.updateMatrixWorld=()=>{};X.shd();return{g:g_,cx,cz}}
+let SJ=null;
 const kill=c=>{c.g.traverse(o=>{if(o.isMesh&&!o.userData.sh)o.geometry.dispose()});c.g.removeFromParent()};
-export function show(px,pz,all){const R=isPhone?40:46,cx=Math.floor(px/CS),cz=Math.floor(pz/CS),n=2;let q=null,qd=1e9;for(let a=cx-n;a<=cx+n;a++)for(let b=cz-n;b<=cz+n;b++){if(a<0||b<0||a*CS>=W||b*CS>=H)continue;const k=a+','+b,d=Math.hypot(Math.max(0,Math.abs((a+.5)*CS-px)-CS/2),Math.max(0,Math.abs((b+.5)*CS-pz)-CS/2));if(d>R||V.has(k))continue;if(all)V.set(k,build(a,b));else if(d<qd){qd=d;q=[a,b,k]}}if(q)V.set(q[2],build(q[0],q[1]));for(const[k,c]of V){const d=Math.hypot(Math.max(0,Math.abs((c.cx+.5)*CS-px)-CS/2),Math.max(0,Math.abs((c.cz+.5)*CS-pz)-CS/2));if(d>R+26){kill(c);V.delete(k)}}}
+export function show(px,pz,all){const R=isPhone?40:46,cx=Math.floor(px/CS),cz=Math.floor(pz/CS),n=2;let q=null,qd=1e9;for(let a=cx-n;a<=cx+n;a++)for(let b=cz-n;b<=cz+n;b++){if(a<0||b<0||a*CS>=W||b*CS>=H)continue;const k=a+','+b,d=Math.hypot(Math.max(0,Math.abs((a+.5)*CS-px)-CS/2),Math.max(0,Math.abs((b+.5)*CS-pz)-CS/2));if(d>R||V.has(k))continue;if(all)V.set(k,build(a,b));else if(d<qd&&SJ?.k!==k){qd=d;q=[a,b,k]}}if(all)SJ=null;else{if(!SJ&&q)SJ={k:q[2],j:buildJ(q[0],q[1])};if(SJ){const t=performance.now();do{const r=SJ.j.next();if(r.done){if(V.has(SJ.k))kill(r.value);else V.set(SJ.k,r.value);SJ=null;break}}while(performance.now()-t<(isPhone?3:2.4))}}for(const[k,c]of V){const d=Math.hypot(Math.max(0,Math.abs((c.cx+.5)*CS-px)-CS/2),Math.max(0,Math.abs((c.cz+.5)*CS-pz)-CS/2));if(d>R+26){kill(c);V.delete(k)}}}
 
 // ---- 開局
-export function load(){for(const c of V.values())kill(c);V.clear();root=new T.Group();X.scene.add(root);const g_=A.geo.sw_hole;holes=new T.InstancedMesh(g_,A.mats.prop,Math.max(1,MH.length));holes.count=0;holes.frustumCulled=false;holes.receiveShadow=true;X.scene.add(holes);hk=-1;was=null;rT=rn(50,90);hT=2;dT=1;tip=0;G.S.sw=G.S.sw||{}}
+export function load(){SJ=null;hid=false;for(const c of V.values())kill(c);V.clear();root=new T.Group();X.scene.add(root);const g_=A.geo.sw_hole;holes=new T.InstancedMesh(g_,A.mats.prop,Math.max(1,MH.length));holes.count=0;holes.frustumCulled=false;holes.receiveShadow=true;X.scene.add(holes);hk=-1;was=null;rT=rn(50,90);hT=2;dT=1;tip=0;G.S.sw=G.S.sw||{};Bm.load()}
 const opened=m=>!!G.S.sw?.['m'+m.i];
 function lids(){const n=Object.keys(G.S.sw||{}).reduce((s,k)=>s+(k[0]=='m'?1:0),0);if(n===hk)return;hk=n;let i=0;const M=new T.Matrix4(),q=new T.Quaternion(),u=new T.Vector3(0,1,0),s=new T.Vector3(1,1,1);for(const m of MH)if(opened(m)){M.compose(new T.Vector3(m.x,.02,m.z),q.setFromAxisAngle(u,m.i*2.4),s);holes.setMatrixAt(i++,M)}holes.count=i;holes.instanceMatrix.needsUpdate=true}
 
@@ -110,11 +115,15 @@ export const covered=m=>G.cars.some(c=>!c.ai&&Math.hypot(c.x-m.x,c.z-m.z)<c.hl+.
 export const nearMH=(x,z,r=1e9,f)=>{let b=null,m=r;for(const e of MH){if(f&&!f(e))continue;const d=Math.hypot(e.x-x,e.z-z);if(d<m){m=d;b=e}}return b};
 let mvg=0;export function travel(m,dn){const P=G.P,S=G.S;if(mvg)return;mvg=1;P.halt?.();G.ui.fade(true,dn?'爬下去……':'爬上去……');sfx('metal3',.4,.8);setTimeout(()=>sfx('metal3',.35,.95),260);setTimeout(()=>{mvg=0;if(G.S!==S||P!==G.P||P.dead){G.ui.fade(false);return}const o=m.s.ax?[-.35,0]:[0,.35];P.stand();P.x=m.x+o[0];P.z=m.z+o[1]+(dn?UZ:0);P.vx=P.vz=0;P.ry=m.s.ax?-HP:0;P.inv=Math.max(P.inv,1.6);layer(true);if(dn)G.hooks.nw?.('sewer');if(dn&&!S.flags.sw1){S.flags.sw1=1;S.log.push([Math.max(0,S.day),'你掀開人孔蓋，爬進下水道。它就在馬路正下方，通到整座小鎮。']);G.ui.banner('下水道','就在馬路正下方，能走到小鎮的每個地方。裡面有老鼠')}G.ui.fade(false);if(G.sv!=null)G.sv=10},430)}
 // 換層時：切換畫面
-function layer(snap){const u=G.un=isU(G.P.z);if(was===u&&!snap)return;const ch=was!==u;was=u;if(!ST.root)return;ST.root.visible=!u;root.visible=u;holes.visible=!u;fx.clear();if(u){show(G.P.x,G.P.z-UZ,true);if(ch&&!(G.S.inv.flash>0)&&!G.P.weapon?.().lamp)say('太暗了，帶手電筒會看得清楚很多',1)}else{for(const k in ST.pools)ST.pools[k].dirty=true;stream(G.P.x,G.P.z,true);stream(G.P.x,G.P.z,true)}G.lookx=G.lookz=0;G.navT=0;G.nav.flow(G.P.x,G.P.z);camera(1,G.P,{x:0,z:0},true,u?1.12:1.3);G.near=null;G.ltT=0}
+function layer(snap,sf){const u=G.un=isU(G.P.z);if(was===u&&!snap)return;const ch=was!==u;was=u;if(!ST.root)return;ST.root.visible=!u;root.visible=u;holes.visible=!u;Bm.showTop(!u);fx.clear();X.shd(1);const bm=u?Bm.view(root,1):null;if(!u)Bm.view(root,0);shut(!!bm);if(u){if(!bm)show(G.P.x,G.P.z-UZ,true);if(ch&&!(G.S.inv.flash>0)&&!G.P.weapon?.().lamp&&!(bm&&Bm.lit(bm)))say('太暗了，帶手電筒會看得清楚很多',1)}else{for(const k in ST.pools)ST.pools[k].dirty=true;stream(G.P.x,G.P.z,true);stream(G.P.x,G.P.z,true)}G.navT=0;G.nav.flow(G.P.x,G.P.z);G.near=null;G.ltT=0;if(sf)return;G.lookx=G.lookz=0;camera(1,G.P,{x:0,z:0},true,bm?1.05:u?1.12:1.3)}
+// 開車或走路直接穿過去：鏡頭不跳
+export const soft=()=>layer(true,1);
+// 隊友在哪一層
+export const where=p=>!isU(p.z)?'在地面上':Bm.at(p.x,p.z)?'在地下室':'在下水道'
 export const relayer=()=>layer(true);
 // 直接換位置（在家醒來）之後，馬上切換地上地下的畫面
 export const sync=()=>{if(ST.root)layer()};
-export function acts(add){const P=G.P,S=G.S;if(P.car)return;const u=G.un,pz=fz(P.z);
+export function acts(add){const P=G.P,S=G.S;if(P.car)return;Bm.acts(add);if(Bm.now())return;const u=G.un,pz=fz(P.z);
  for(const m of MH){if(Math.abs(m.x-P.x)>2||Math.abs(m.z-pz)>2)continue;const d=Math.hypot(m.x-P.x,m.z-pz);if(d>1.35)continue;if(u){add(d*.35,m.x,m.z+UZ,-.45,()=>({x:m.x,z:m.z+UZ,y:1.7,n:'往地面的梯子',acts:[{n:'爬上去',do:()=>travel(m,0),off:covered(m)?'被車子壓住了，推不開':S.ld?'牽著動物爬不上去':null}]}));continue}
   const op=opened(m),pry=S.weps.some(w=>w.id=='crow')||(S.inv.crow||0)>0,prep=!g.live();add(d*.5,m.x,m.z,.05,()=>({x:m.x,z:m.z,y:.45,n:op?'打開的人孔':'人孔蓋',acts:[op?{n:'爬進下水道',do:()=>travel(m,1),off:covered(m)?'被車子壓住了':S.ld?'牽著動物下不去':null}:{n:'掀開人孔蓋',do:()=>g.busy(pry?1.3:3.4,'掀開人孔蓋',()=>{S.sw['m'+m.i]=1;sfx('metal1',.75,.7);G.nz(m.x,m.z,pry?9:16,'bang');lids();fx.dust(m.x,m.z,4);if(!pry)G.P.spend(18)},{anim:'Fixing_Kneeling',tick:()=>{if(Math.random()<.05)sfx('metal2',.35,.6)}}),off:prep?'現在是白天，大馬路上撬人孔蓋會被報警':covered(m)?'被車子壓住了':null}]}))}
  if(!u)return;for(const c of CT){const nx=clamp(P.x,c.x-c.hw,c.x+c.hw),nz=clamp(pz,c.z-c.hd,c.z+c.hd),d=Math.hypot(P.x-nx,pz-nz);if(d>1.05)continue;const q=S.cont[c.id],emp=q&&!Object.keys(q).length;add(d,nx,nz+UZ,emp?.5:0,()=>({x:c.x,z:c.z+UZ,y:c.y,n:c.n,acts:[{n:q?emp?'打開（空）':'打開':'翻找',do:()=>q?view(c):g.busy(.95,'翻找'+c.n,()=>{loot(c);view(c);gain('srch',3)}),off:null}]}))}}
@@ -124,10 +133,10 @@ function loot(c){const S=G.S;if(S.cont[c.id])return;const o={},q=[1.15,1,.88,1.3
 export function hour(h){if(h!==5||!G.auth)return;const S=G.S;for(const c of CT){const q=S.cont[c.id];if(q&&!Object.keys(q).length&&minD(c.x,c.z+UZ)>40&&Math.random()<.09)delete S.cont[c.id]}}
 
 // ---- 路面高度、腳步
-export const ground=(x,z)=>cell(x,z-UZ)===2?-.4:0;
+export const ground=(x,z)=>{const c=cell(x,z-UZ);return c===2?-.4:c===6?Bm.rise(x,z):0};
 export const wade=P=>isU(P.z)&&cell(P.x,P.z-UZ)===2;
 // 從某一點找最近能站的地方
-export function snap(x,z,r=7){z-=UZ;let b=null,m=r;for(let i=-r;i<=r;i++)for(let j=-r;j<=r;j++){const u=Math.floor(x)+i+.5,v=Math.floor(z)+j+.5;if(!cell(u,v)||Gd.blocked(u,v+UZ))continue;const d=Math.hypot(u-x,v-z);if(d<m){m=d;b=[u,v+UZ]}}return b}
+export function snap(x,z,r=7){const bm=!!Bm.at(x,z);z-=UZ;let b=null,m=r;for(let i=-r;i<=r;i++)for(let j=-r;j<=r;j++){const u=Math.floor(x)+i+.5,v=Math.floor(z)+j+.5;const k=cell(u,v);if(!k||k>4!==bm||Gd.blocked(u,v+UZ))continue;const d=Math.hypot(u-x,v-z);if(d<m){m=d;b=[u,v+UZ]}}return b}
 const mix=()=>{const d=G.S.day,r=Math.random();return r<.03+d*.004?'brute':r<.07+d*.01?'runner':r<.2?'crawler':'walker'};
 const inS=(s,t,o)=>s.ax?[s.c+o,s.a+t+UZ]:[s.a+t,s.c+o+UZ];
 // ---- 裡面的殭屍和老鼠（房主算）。走近一段還沒來過的管道才決定裡面有什麼，過三天又會換
@@ -140,24 +149,24 @@ const sdist=(s,x,z)=>s.ax?Math.hypot(x-s.c,z-clamp(z,s.a,s.a+BP)):Math.hypot(x-c
 let hT=2,dT=1,rT=60,tip=0,nT=0;
 // 黑暗裡突然衝出一群老鼠
 function rush(P){const N=P.nav||G.nav,o=[];if(!N.ok)return;for(let k=0;k<160&&o.length<1;k++){const a=rn(0,6.283),r=rn(15,27),x=P.x+Math.sin(a)*r,z=P.z+Math.cos(a)*r,d=N.at(x,z);if(d<190||d>620||Gd.blocked(x,z)||minD(x,z)<13)continue;o.push([x,z])}if(!o.length)return;const[x,z]=o[0],n=Math.round(rn(3,6)*[.7,1,1.25,.5][G.S.diff]+late()*.1);for(let i=0;i<n;i++){const p=snap(x+rn(-1.5,1.5),z+rn(-1.5,1.5),2);if(p)G.mz.push({x:p[0]+rn(-.2,.2),z:p[1]+rn(-.2,.2),t:'rat',h:'sw',u:0,tx:P.x,tz:P.z,tm:20})}sfx('rat1',.8,.9,x,z);setTimeout(()=>sfx('rat2',.8,1,x,z),350);if(P===G.P)say('黑暗裡傳來一堆細碎的腳步聲……',1)}
-function host(dt){const S=G.S,L=people(),D=L.filter(p=>isU(p.z)&&!p.dead);if((hT-=dt)>0)return;hT=1;
+function host(dt){const S=G.S,L=people(),D=L.filter(p=>isU(p.z)&&!p.dead&&!Bm.at(p.x,p.z));if((hT-=dt)>0)return;hT=1;
  for(const p of D){const x=p.x,z=p.z-UZ;for(const s of SG){if(sdist(s,x,z)>40)continue;const d=S.sw['s'+s.i];if(d&&S.day+1-d<3)continue;if(d&&sdist(s,x,z)<18)continue;fill(s)}}
  if(D.length&&(rT-=1)<0){rT=rn(70,150);rush(pick(D))}
  // 找上門的屍群會從人孔爬下來追；你回到地面，牠們也會跟上去
- if((nT-=1)<0){nT=3;const up=[],dn=[];for(const m of G.mz)if(m.u)(isU(m.z)?dn:up).push(m);const lo=G.Z.filter(z=>!z.dead&&z.hunt&&isU(z.z)).length+dn.length;
+ if((nT-=1)<0){nT=3;const up=[],dn=[];for(const m of G.mz)if(m.u&&!(isU(m.z)&&Bm.at(m.x,m.z)))(isU(m.z)?dn:up).push(m);const lo=G.Z.filter(z=>!z.dead&&z.hunt&&isU(z.z)).length+dn.length;
   if(D.length&&up.length&&lo<8+D.length*3){const p=pick(D),m=nearMH(p.x,p.z-UZ,70,e=>Math.hypot(e.x-p.x,e.z-p.z+UZ)>7);if(m)for(let i=0;i<Math.min(2,up.length);i++){const q=up[i];q.x=m.x+rn(-.3,.3);q.z=m.z+UZ+rn(-.3,.3);S.sw['m'+m.i]=1}if(m&&tip!==S.day){tip=S.day;g.wsay('屍群找到人孔，從梯子掉下來了！',1);sfx('metal1',.7,.6,m.x,m.z+UZ)}}
   const top=L.filter(p=>!isU(p.z)&&!p.dead);if(top.length&&!D.length&&dn.length){const p=pick(top),m=nearMH(p.x,p.z,90,e=>Math.hypot(e.x-p.x,e.z-p.z)>14);if(m)for(let i=0;i<Math.min(3,dn.length);i++){dn[i].x=m.x+rn(-.4,.4);dn[i].z=m.z+rn(-.4,.4);S.sw['m'+m.i]=1}}}}
 
 // ---- 光：整片昏暗，只有緊急照明、人孔的天光和手電筒
 const fc=new T.Color(0x070b09);
-export function dim(){const s=X.sun;s.color.set(0x9db8c4);s.intensity=.85;X.hemi.color.set(0x8aa79b);X.hemi.groundColor.set(0x2c3226);X.hemi.intensity=1.15;X.scene.environmentIntensity=.16;X.scene.fog.color.copy(fc);X.scene.background.copy(fc);X.scene.fog.density=.03;X.r.toneMappingExposure=1.3;U.night.value=1;X.sunDir.set(-.25,.95,.18).normalize();if(X.grade){X.grade.uniforms.uNight.value=.8;X.grade.uniforms.uRed.value=0}return 1}
+export function dim(){const bm=Bm.now();if(bm){X.sunDir.set(-.3,.93,.22).normalize();const n=Bm.dim(bm);U.night.value=1;if(X.grade){X.grade.uniforms.uNight.value=n>.5?.6:.12;X.grade.uniforms.uRed.value=0}return n}const s=X.sun;s.color.set(0x9db8c4);s.intensity=.85;X.hemi.color.set(0x8aa79b);X.hemi.groundColor.set(0x2c3226);X.hemi.intensity=1.15;X.scene.environmentIntensity=.16;X.scene.fog.color.copy(fc);X.scene.background.copy(fc);X.scene.fog.density=.03;X.r.toneMappingExposure=1.3;U.night.value=1;X.sunDir.set(-.25,.95,.18).normalize();if(X.grade){X.grade.uniforms.uNight.value=.8;X.grade.uniforms.uRed.value=0}return 1}
 export function cut(P){const r=CUT.rc.value;r[0].set(-9,UZ-9,W+9,GH+9);for(let i=1;i<4;i++)r[i].set(0,0,0,0)}
 let ll=[];
-export function lights(P){const o=[],x=P.x,z=P.z-UZ,dy=G.dayK??1;for(const l of LP)if(l.on&&Math.abs(l.lx-x)<26&&Math.abs(l.lz-z)<26){const e=l.e||(l.e={x:l.lx,y:l.y>1?1.8:.7,z:l.lz+UZ,i:l.i||(isPhone?17:19),r:9,c:l.c||0xffae52,always:1,core:1,flick:l.fk||l.y<1});o.push(e)}for(const m of MH)if(Math.abs(m.x-x)<22&&Math.abs(m.z-z)<22){const e=m.e||(m.e={x:m.x,y:2.2,z:m.z+UZ,r:7,c:0xbcd2e2,always:1,core:1});e.i=(opened(m)?1:.45)*(1.5+11*dy);o.push(e)}return o}
+export function lights(P){const bm=Bm.now();if(bm)return Bm.lights(bm);const o=[],x=P.x,z=P.z-UZ,dy=G.dayK??1;for(const l of LP)if(l.on&&Math.abs(l.lx-x)<26&&Math.abs(l.lz-z)<26){const e=l.e||(l.e={x:l.lx,y:l.y>1?1.8:.7,z:l.lz+UZ,i:l.i||(isPhone?17:19),r:9,c:l.c||0xffae52,always:1,core:1,flick:l.fk||l.y<1});o.push(e)}for(const m of MH)if(Math.abs(m.x-x)<22&&Math.abs(m.z-z)<22){const e=m.e||(m.e={x:m.x,y:2.2,z:m.z+UZ,r:7,c:0xbcd2e2,always:1,core:1});e.i=(opened(m)?1:.45)*(1.5+11*dy);o.push(e)}return o}
 
 // ---- 每一格
 let dp=1,wT=0;
-export function tick(dt){const P=G.P,S=G.S;if(!S||!root)return;if(!S.sw)S.sw={};layer();lids();const u=G.un;P.wade=u&&!P.car&&wade(P);if(G.auth&&g.live()&&!G.over)host(dt);loop('sewl',u?.34:0);if(!u)return;show(P.x,P.z-UZ);
+export function tick(dt){const P=G.P,S=G.S;if(!S||!root)return;if(!S.sw)S.sw={};Bm.tick(dt);layer();lids();const u=G.un;P.wade=u&&!P.car&&wade(P);if(G.auth&&g.live()&&!G.over)host(dt);const bm=Bm.view(root,u);shut(!!bm);loop('sewl',u&&!bm?.34:0);if(!u)return;innTick(isPhone?2.6:2);if(bm)return room(dt,bm);show(P.x,P.z-UZ);
  const M=mats(),dy=G.dayK??1;M.sh.opacity=.035+.16*dy;M.pl.opacity=.05+.3*dy;
  // 滴水、髒水、牆上流下來的水
  if((dp-=dt)<0){dp=rn(1.1,4.2);const a=rn(0,6.28),r=rn(3,11);sfx('drip',rn(.25,.6),rn(.8,1.25),P.x+Math.sin(a)*r,P.z+Math.cos(a)*r)}
@@ -165,6 +174,9 @@ export function tick(dt){const P=G.P,S=G.S;if(!S||!root)return;if(!S.sw)S.sw={};
  const mv=Math.hypot(P.vx,P.vz);if(P.wade&&mv>.4&&(wT-=dt*mv)<0){wT=1.15;sfx('plash',mv>4?.5:.3,rn(.85,1.15));G.nz(P.x,P.z,P.crouch?3:mv>4?13:7,'step');for(let i=0;i<5;i++)puff(P.x+rn(-.25,.25),-.12,P.z+rn(-.25,.25),{vx:rn(-1,1),vy:rn(.8,2),vz:rn(-1,1),c:0x5c6a52,a:.6,s0:.05,s1:.1,life:.45,g:8});
   // 傷口泡到污水容易發炎
   if(!S.flags.swd||S.min-S.flags.swd>60)for(const w of S.wounds)if(!w.cl&&!w.sep&&Math.random()<.05){w.sep=1;S.flags.swd=S.min;say(`污水跑進${w.p}的傷口，發炎了。上去後要消毒`,1);break}}}
+// 在地下室裡：不蓋下水道，偶爾掉一點灰
+const shut=v=>{if(v===hid)return;hid=v;for(const c of V.values())c.g.visible=!v;X.shd(1)};let hid=false;
+function room(dt){const M=mats(),dy=G.dayK??1;M.sh.opacity=.02+.09*dy;M.pl.opacity=.04+.16*dy}
 let nL=[],nK='';const near=P=>{const k=Math.floor(P.x/8)+','+Math.floor(P.z/8);if(k!==nK){nK=k;nL=DC.filter(e=>e.dr&&Math.hypot(e.x-P.x,e.z-P.z+UZ)<14)}return nL};
 
 // ---- 地圖

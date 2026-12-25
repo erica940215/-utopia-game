@@ -59,7 +59,7 @@ export function acts(b,q){const S=G.S,e=b.ex||{};if(S.zl&&!e.z)q('關進去',()=
   q('打開籠子',()=>g.busy(.8,'開鎖',()=>ask('td',{t:'out',b:b.id})))}
  q('查看電量',()=>say(`家裡存著 ${Math.round(S.pw)} 度電${kw(b)?`，這台每小時補 ${kw(b)} 度，晚上也不會停`:''}`))}
 export function find(add){const S=G.S,P=G.P;if(P.car)return;if(S.zl){add(1.6,P.x+Math.sin(P.ry),P.z+Math.cos(P.ry),.2,()=>({x:hz?hz.x:P.x,z:hz?hz.z:P.z,y:1.9,n:'套住的'+NMZ[S.zl[0]],acts:[...(S.inv.cureS>0&&G.hooks.cureHeld?[{n:'打一針解藥',do:()=>G.hooks.cureHeld()}]:[]),{n:'放開牠',do:()=>free(1)}]}));return}
- if(!hasP())return;for(const z of G.Z){if(!canCap(z))continue;const d=Math.hypot(z.x-P.x,z.z-P.z);if(d>1.9||!easy(z))continue;add(d*.3-.9,z.x,z.z,0,()=>({x:z.x,z:z.z,y:isDn(z)?.5:1.9,n:NMZ[z.type],acts:[{n:'用捕捉桿套住',do:()=>cap(z)}]}))}}
+ let hp_=0;for(const z of G.Z){const d=Math.hypot(z.x-P.x,z.z-P.z);if(d>1.9||!canCap(z)||!easy(z))continue;if(!hp_&&!(hp_=hasP()?1:2))continue;if(hp_>1)return;add(d*.3-.9,z.x,z.z,0,()=>({x:z.x,z:z.z,y:isDn(z)?.5:1.9,n:NMZ[z.type],acts:[{n:'用捕捉桿套住',do:()=>cap(z)}]}))}}
 G.hooks.zlHurt=()=>{const S=G.S;if(S.zl&&Math.random()<.34){say('手一鬆，牠跑掉了！',1);free()}};
 
 // ---- 畫面

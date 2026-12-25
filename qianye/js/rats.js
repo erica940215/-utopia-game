@@ -9,7 +9,7 @@ import {sfx} from './sfx.js';
 const pool=[],MAX=72,NB=[0,0,0],o={x:0,z:0,out:0};let im=null,ia=null,sq=0;
 const isU=z=>z>UZ-2;
 const squeak=(v,x,z,r=1)=>{const t=performance.now();if(t-sq<130)return;sq=t;sfx(Math.random()<.5?'rat1':'rat2',v,rn(.85,1.2)*r,x,z)};
-export class Rat{constructor(){this.root=new T.Object3D();this.m={userData:{flash:{value:0}},dispose(){}};this.v='rat';this.k={root:this.root,mesh:{skeleton:{dispose(){}}}}}
+export class Rat{afx(){}constructor(){this.root=new T.Object3D();this.m={userData:{flash:{value:0}},dispose(){}};this.v='rat';this.k={root:this.root,mesh:{skeleton:{dispose(){}}}}}
  reset(type,x,z,opt){const t=this.t=ZT.rat;this.type='rat';this.id=opt.id||nid();this.y=.2;this.net=!!opt.id;this.nb=null;this.by=0;this.tg=null;this.ac=0;this.sr=1;this.loot=null;this.s=.3;this.rad=.24;this.arm=0;this.x=x;this.z=z;this.ry=rn(0,6.3);this.max=this.hp=1;this.sz=rn(.86,1.18);this.spd=t.spd*rn(.88,1.12);this.cd=rn(.3,1);this.st=0;this.vx=this.vz=this.kx=this.kz=0;this.mode=opt.mode||0;this.tx=opt.tx??x;this.tz=opt.tz??z;this.tm=rn(.2,2);this.sT=rn(0,.3);this.voice=rn(.5,7);this.home=opt.home||null;this.hunt=false;this.vis=true;this.dead=false;this.dt=0;this.down=0;this.rage=0;this.pend=0;this.hold=0;this.pd=99;this.ph=rn(0,6);this.run=0;this.bk=0;this.lp=0;this.fl=0;this.rl=0;this.sd=Math.random();this.w=Math.random()<.5?1:-1;this.lost=0;this.yy=0;this.m.userData.flash.value=0;this.root.visible=true;return this}
  wake(x,z,t=5){if(this.mode==2||this.net)return;this.mode=1;this.tx=x;this.tz=z;this.tm=t}
  alert(){if(this.mode==2)return;this.mode=2;this.lost=0;squeak(.5,this.x,this.z);for(const z of G.Z)if(z!==this&&!z.dead&&z.t.rat&&z.mode<2&&Math.hypot(z.x-this.x,z.z-this.z)<6)z.mode=2}
