@@ -3,7 +3,7 @@
 const URL_='wss://pujvupwghochfklrgvtq.supabase.co/realtime/v1';
 // 這兩把是可公開的用戶端金鑰，只拿來開廣播頻道，不讀寫資料表
 export const KEYS=['sb_publishable_jHEGIwFLfpGOriA-ijixGg_dytbHXQH','eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InB1anZ1cHdnaG9jaGZrbHJndnRxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTM4OTgzOTQsImV4cCI6MjEwOTQ3NDM5NH0.jN0UniBBgs1h_Lt9MEE2IJ-6uvxJo6T2zzLzRnZs9sQ'];
-export const VER=18,MAXG=9; // 房主以外最多幾個人
+export const VER=19,MAXG=9; // 房主以外最多幾個人
 const BUD=80; // 轉送的總預算：免費方案一秒大約 100 則，一則轉送算收、發兩則
 const ICE=[{urls:['stun:stun.l.google.com:19302','stun:stun.cloudflare.com:3478']}];
 const wait=ms=>new Promise(r=>setTimeout(r,ms)),now=()=>performance.now(),uid=()=>Math.random().toString(36).slice(2,10);

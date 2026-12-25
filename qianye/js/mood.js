@@ -1,4 +1,5 @@
 // 氣氛：接觸陰影、路燈光錐、窗光、日光束、飄塵、螢火蟲、落葉、薄霧、飛鳥、烏鴉、閃電
+import * as Up from './upper.js';
 import {A,T,U,prop} from './assets.js';
 import {X,CUT,cutIn,isPhone,softEdge} from './gfx.js';
 const PI=Math.PI,H_=PI/2,rn=(a=1,b)=>b==null?Math.random()*a:a+Math.random()*(b-a),cl=(v,a,b)=>v<a?a:v>b?b:v;
@@ -62,6 +63,7 @@ export function tick(dt,o){if(!D)return;const{G,ST,TN,p,nt,rain,ind,power,live,s
  D.head.count=0;if(nt>.25)for(const c of G.cars)if(c.g&&(c.lights&&(c===G.drv||c.rem===2)&&c.fuel>0||c.ai&&nt>.35)&&near(c.x,c.z,34))for(const s of[-1,1]){const cs=Math.cos(c.r),sn=Math.sin(c.r),u=s*c.hw*.62;at(D.head,c.x+sn*c.hl+cs*u,.72,c.z+cs*c.hl-sn*u,c.r,1,1,1)}D.head.instanceMatrix.needsUpdate=true;r.m.head.opacity=.11*cl(nt*1.4,0,1);
  // 路燈與窗光
  const any=!power&&!!G.hooks.litAny?.(),L=power||any?cl((nt-.22)*1.9,0,1):0,fk=o.flick&&power?(Math.sin(t*31)*Math.sin(t*17.3)>.2?1:.25):1;r.m.cone.opacity=.085*L*fk;r.m.pool.opacity=.34*L*fk;r.m.win.opacity=.85*L*fk;r.m.spill.opacity=.3*L*fk;for(const k of['lcone','lpool','wglow','wspill'])if(ST.pools[k])ST.pools[k].m.visible=L>.01&&ST.pools[k].m.count>0;
+ Up.litUp(power&&!o.un?L*fk:0);
  if((D.lT=(D.lT||0)-dt)<0){D.lT=any?.12:.5;const lv=X.lampV=power?null:l=>any&&!!G.hooks.lampOn(l);for(const l of ST.lamps){const v=power||lv(l);if(l.vs===v)continue;const was=l.vs;l.vs=v;const c=ST.pools.lcone,q=ST.pools.lpool;if(v){if(l.y>5&&l.ci!=null)c.set(l.ci,l.x,0,l.z,0);if(l.pi!=null){const s=any?16:11;q.set(l.pi,l.x,.068,l.z,0,s,1,s)}if(any&&was===false&&L>.05)G.hooks.lampSnd?.(l)}else{if(l.y>5&&l.ci!=null)c.hide(l.ci);if(l.pi!=null)q.hide(l.pi)}}}
  if((D.wT-=dt)<0){D.wT=.8;for(const e of ST.bl.values()){const b=e.b;if(!e.roof||!b.ops||!b.segs)continue;const lt=any||power?!!G.hooks.lit?.(b.cx,b.cz):false,on=L>.01&&!G.S.off[b.id]&&(power?b.own||!live||lt||(b.idx*7)%5<=1:lt);if(e.wl===on&&!e.wd)continue;e.wl=on;e.wd=0;for(const w of b.ops){if(w.k!='win'||w.wg==null)continue;const g=ST.pools.wglow,s=ST.pools.wspill;if(on&&w.glass!==false&&!(w.lvl>1)){const n=w.out*.02,dim=w.curt?.55:1;g.set(w.wg,w.x+(w.ax?0:n),1.45,w.z+(w.ax?n:0),w.ax?0:H_,w.w-.08,1.14*dim,1);if(!w.curt)s.set(w.ws,w.x+(w.ax?0:w.out*.12),.058,w.z+(w.ax?w.out*.12:0),w.ax?(w.out>0?0:PI):(w.out>0?H_:-H_),w.w,1,1);else s.hide(w.ws)}else{g.hide(w.wg);s.hide(w.ws)}}}}
  // 日光束

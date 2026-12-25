@@ -18,7 +18,7 @@ export const itm=k=>{if(k.startsWith('w:')){const[,id,d,m]=k.split(':'),w=WEAPON
 export const wt=o=>{let s=0;for(const k in o)s+=itm(k).w*o[k];return s};
 export const bagW=()=>wt(G.S.inv)+G.S.weps.reduce((s,w)=>s+gs(w).w,0)+Object.values(G.S.eq).reduce((s,k)=>s+(k?ITEMS[k].w*.4:0),0);
 export const bagCap=()=>16+(G.S.ld?.[0]=='donkey'?45:0)+2*bf('cap')+4*perk('pack')+.7*lvl('fit')+Object.values(G.S.eq).reduce((s,k)=>s+(k&&ITEMS[k].cap||0),0);
-export function give(k,n=1){const S=G.S;if(k.startsWith('w:')){const i=itm(k),w=WEAPONS[i.wp];for(let j=0;j<n;j++)S.weps.push({id:i.wp,dur:i.dur??(w.dur?Math.round(w.dur*rn(.55,1)):0),mag:0,...(i.m?{m:i.m}:{})});if(S.cur<0){S.cur=S.weps.length-1;G.P?.setW()}return}S.inv[k]=(S.inv[k]||0)+n}
+export function give(k,n=1){const S=G.S;if(k.startsWith('w:')){const i=itm(k),w=WEAPONS[i.wp];for(let j=0;j<n;j++)S.weps.push({id:i.wp,dur:i.dur??(w.dur?Math.round(w.dur*rn(.55,1)):0),mag:0,...(i.m?{m:i.m}:{})});if(S.cur<0&&!S.hb){S.cur=S.weps.length-1;G.P?.setW()}return}S.inv[k]=(S.inv[k]||0)+n}
 export function take(k,n=1){const S=G.S;S.inv[k]=(S.inv[k]||0)-n;if(S.inv[k]<=0)delete S.inv[k]}
 // ---- 容器
 // 槍和槍彈比較少見：新兵、老兵、最後一人、輕鬆。商店架上的槍不變，只有子彈變少；首領的獎勵不變
@@ -85,5 +85,5 @@ export const exact=k=>{let n=0;for(const o of G.src||(G.src=sources()))n+=o[k]||
 export function payX(k,n=1){for(const o of sources()){const t=Math.min(n,o[k]||0);if(t>0){o[k]-=t;if(o[k]<=0)delete o[k];n-=t}if(n<=0)break}G.src=null;return n<=0}
 export const costOf=c=>{const k=1-.08*perk('hand')-(lvl('carp')>=6?.15:lvl('carp')>=3?.08:0);return Object.fromEntries(Object.entries(c).map(([a,b])=>[a,Math.max(1,Math.round(b*k))]))};
 export const costTxt=c=>Object.entries(c).map(([k,v])=>`${ITEMS[k].n} ${cnt(k)}/${v}`).join('、');
-const TB=new Set(['hammer','saw','sdriver','wrench']);export const tool=k=>G.S.inv[k]>0||has(k)||TB.has(k)&&(G.S.inv.tbox>0||has('tbox'));
+const TALT={sdriver:'mtool',cutter:'mtool',lighter:'flint'};const TB=new Set(['hammer','saw','sdriver','wrench']);export const tool=k=>G.S.inv[k]>0||has(k)||TALT[k]&&(G.S.inv[TALT[k]]>0||has(TALT[k]))||TB.has(k)&&(G.S.inv.tbox>0||has('tbox'));
 export const blade=()=>tool('saw')||G.S.weps.some(w=>['knife','machete','axe','katana','cleaver','sawbat','chainsaw','sickle','scythe'].includes(w.id));

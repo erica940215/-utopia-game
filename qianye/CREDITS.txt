@@ -7,8 +7,11 @@
 可以自己做的家具：Kenney Furniture Kit，CC0 1.0；煉油廠的機器與管線：Kenney Factory Kit，CC0 1.0
 角色動作：Quaternius Universal Animation Library 1、2，CC0 1.0（已轉接到本作骨架）
 實拍材質：ambientCG（ambientcg.com），CC0 1.0；柏油、磁磚、磚牆、鐵皮為衍生製作
-介面與撞擊音效：Kenney（kenney.nl），CC0 1.0
-小鎮、建築、下水道、感染老鼠、廢車場據點、收藏架、報紙、部分家具、防禦工事、雞、雞舍、畜欄、料理、槍聲、殭屍聲、動物叫聲、廣播人聲、喇叭聲、配樂、2.7 新增的作物和料理、跑步機、露天電影院與五部短片、夜市攤子、實驗桌、地下室和裡面的擺設、2.8 新增的二十二種武器與彈藥、3.0 的石牆與石塊：本作自製
+介面、撞擊、腳步、門、布料等音效：Kenney Interface Sounds、Impact Sounds、RPG Audio（kenney.nl），CC0 1.0
+槍聲、換彈、上膛、消音手槍：The Free Firearm Sound Library（Ben Jaszczak 等人錄製），CC0 1.0，本作剪接混音
+玻璃、木頭、金屬、水、爆炸、生物叫聲：rubberduck（opengameart.org）的 100 CC0 SFX、100 CC0 SFX #2、100 CC0 metal and wood SFX、80 CC0 creature SFX、80 CC0 RPG SFX、75 CC0 breaking falling hit SFX、40 CC0 water splash slime SFX、25 CC0 bang SFX、25 CC0 mud SFX、30 CC0 SFX loops，CC0 1.0，本作剪接混音
+工具、剪刀、翻找、書頁、揮動、刀具、水龍頭：Ben Burnes（abstractionmusic.com）的 bb 系列與 Micro Pack，CC0 1.0；野獸低吼：beast_or_animal、angerdog（收錄於 lavenderdotpet/CC0-Public-Domain-Sounds），CC0 1.0，本作剪接混音
+小鎮、建築、下水道、感染老鼠、廢車場據點、收藏架、報紙、部分家具、防禦工事、雞、雞舍、畜欄、料理、動物叫聲、引擎、電話鈴、鋼琴、大鼓、弓弩、電弧、風聲、廣播人聲、喇叭聲、配樂、2.7 新增的作物和料理、跑步機、露天電影院與五部短片、夜市攤子、實驗桌、地下室和裡面的擺設、2.8 新增的二十二種武器與彈藥、3.0 的石牆與石塊、4.0 的東區街屋、火車站、機場、廟、店面家具、飛機、新槍枝與配件、改車零件、新物品與故事道具、材質紋路：本作自製
 3D 引擎：three.js 0.170，MIT
 字型：Noto Sans TC（Adobe／Google，SIL OFL 1.1）與 Saira Condensed（Omnibus-Type，SIL OFL 1.1）的子集，改名為 Qianye TC、Qianye Num
 多人連線：@supabase/realtime-js，MIT，Copyright (c) 2020 Supabase；phoenix，MIT，Copyright (c) 2014 Chris McCord

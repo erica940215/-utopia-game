@@ -2,7 +2,7 @@
 // 房主的裝置算殭屍、時間、車流；每個人自己算自己的角色和正在開的車；門窗、櫃子、蓋的東西用「差異」同步。
 import {A,T,prop} from './assets.js';
 import {X,fx} from './gfx.js';
-import {G,Player,Zombie,rn,clamp,gain,blast,burn,lvl,mates,people,shotSnd,eqv} from './actors.js';
+import {G,Player,Zombie,rn,clamp,gain,blast,burn,lvl,mates,people,shotSnd,eqv,KN} from './actors.js';
 import {body,eject,wear,eqCode} from './rig.js';
 import * as Kit from './kit.js';
 import * as Ar from './arms.js';
@@ -58,7 +58,7 @@ class Mate extends Player{constructor(id,no,l,nm){super();this.name=clean(nm);th
 
 // ---- 世界差異：每次掃一小塊，和上次同步的樣子比，不同就送
 const row=b=>{const r=g.buildRow(b);r.lit=b.lit>0?1:0;return r};
-const W_=['diff','phase','day','rain','gridD','gridH','watD','pw','evac','fogS','fogE','stE','gridB','lq','la','lh','ldg','lr','fe'];
+const W_=['diff','phase','day','rain','gridD','gridH','watD','pw','evac','fogS','fogE','stE','gridB','lq','la','lh','ldg','lr','fe','ff'];
 const SEC={cont:()=>G.S.cont,ops:()=>G.S.ops,gone:()=>G.S.gone,fen:()=>G.S.fen,px:()=>G.S.px||(G.S.px={}),off:()=>G.S.off,hs:()=>G.S.hs||(G.S.hs={}),sr:()=>G.S.sr,sw:()=>G.S.sw||(G.S.sw={}),hm:()=>G.S.hm||(G.S.hm={}),rg:()=>G.S.rg,al:()=>G.S.al||(G.S.al={}),fam:()=>G.S.fam||(G.S.fam={}),cars:()=>G.S.cars,
  build:()=>Object.fromEntries(G.B.map(b=>[b.id,row(b)])),drops:()=>Object.fromEntries(G.S.drops.map(d=>[d.id,[d.x,d.z]])),
  flags:()=>{const o={};for(const k in G.S.flags)if(!g.PFL.has(k))o[k]=G.S.flags[k];return o},
@@ -146,7 +146,7 @@ const pay=(k,n)=>{for(const M of[...mates()].sort((a,b)=>Math.hypot(a.x-G.P.x,a.
 // 這些事其他隊友也要知道，房主會轉過去。NEAR 只給附近的人
 const NEAR=new Set(['fr','an']);const nr=(l,x,z,r=62)=>!l.mate?.on||Math.hypot(l.mate.x-x,l.mate.z-z)<r;
 const setEq=(M,q)=>{M.eqc=String(q||'');wear(M,Object.fromEntries(M.eqc.split('.').filter(k=>D.ITEMS[k]?.slot).map(k=>[D.ITEMS[k].slot,k])))};
-const FW=new Set(['y7','eq','bx','mg','sn','q','qi','wy','an','fr','th','bm','bn','hn','ct','win','fi','sr','cr']);
+const FW=new Set(['y7','say','eq','bx','mg','sn','fz','q','qi','wy','an','fr','th','bm','bn','hn','ct','win','fi','sr','cr']);
 const EV={
  q(m,M){const t=SAY[m.i];if(!t||!M)return;M.say={t,u:now()+4800};const d=Math.hypot(m.x-G.P.x,m.z-G.P.z);sfx('radio',.6);if(d>11)ui().toast(M.nm+'：'+t,m.i==2);if(m.i<3)G.ping={x:m.x,z:m.z,u:now()+(m.i==1?9000:22000),c:m.i==1?'#ff6a4a':M.c1,d:m.i!=1}},
  qi(m,M){if(M)M.qi=m.d;ui().hud()},eq(m,M){if(M)setEq(M,m.q)},
@@ -157,9 +157,10 @@ const EV={
  an(m,M){if(M&&m.n[0]=='@'){if(!M.dead)M.startRel(m.n.slice(1),m.d);return}if(M&&A.clips[m.n]&&!M.dead&&!(m.n=='Death01'))M.once(m.n,m.d,m.b);if(M&&/Attack|Hook|Cross|Regular/.test(m.n))sfx('swing1',.4,1,M.x,M.z)},
  fr(m,M){const s=m.w=='sentry'||m.w=='sgt',wp=s?null:String(m.w).split('|'),w=s?{range:16,s:m.w=='sgt'?'g_shotgun':'g_sentry',muz:0,pel:m.w=='sgt'?7:0}:gs(WEAPONS[wp[0]]?{id:wp[0],m:wp[1]||''}:null);if(!w||w.t=='melee')return;const dx=Math.sin(m.r),dz=Math.cos(m.r),mx=m.x+dx*(s?0:.35+w.muz),mz=m.z+dz*(s?0:.35+w.muz),my=s?1.1:m.c?1:1.36;if(w.fl){if(M)Ar.spray(M,w,false,6);return}if(!w.qt)fx.muzzle(mx,my,mz,dx,dz,w.sil?.35:1);if(s)sfx(w.s,.55,rn(.95,1.05),m.x,m.z);else shotSnd(w,rn(.95,1.05),.8,m.x,m.z);if(!s&&M&&!m.n){M.recoil=1;M.blm=Math.min(2,M.blm+(w.rc||.1));M.kk?.hit(0,rn(-1,1),1.3+(w.rc||.1)*6.5);if(w.act){M.pmp=M.pmD=w.act=='bolt'?.62:w.act=='lever'?.48:.4;M.pmk=0}else eject(M,w)}if(w.nade)return;for(let i=0;i<(w.pel||1);i++){const a=m.r+rn(-1,1)*(w.pel?.12:.03),u=Math.sin(a),v=Math.cos(a);let e=Gd.los(m.x,m.z,u,v,w.range,1);for(const z of G.Z){if(z.dead)continue;const rx=z.x-m.x,rz=z.z-m.z,q=rx*u+rz*v;if(q>0&&q<e&&Math.abs(rx*v-rz*u)<z.rad+.1)e=q}if(w.fly)Ar.fly(w.fly,mx,my,mz,m.x+u*e,1.15,m.z+v*e);else fx.tracer(mx,my,mz,m.x+u*e,1.15,m.z+v*e)}},
  bx(m){Bs.recv(m)},shd(m,M){if(G.auth&&m.d){m.d.nm=M?.nm||'隊友';m.d.ow=M?.id;Ec.add(m.d)}},mg(m){Cm.recv(m)},
- sn(m){if(G.auth)Kit.stun(m.x,m.z,m.r,m.t)},
- th(m){const[x0,z0,tx,tz]=m.a;const o=prop(D.ITEMS[m.id].i);o.position.set(x0,1.5,z0);X.scene.add(o);G.proj.push({m:o,id:m.id,x0,z0,tx,tz,t:0,d:m.id=='tkn'?.08+Math.hypot(tx-x0,tz-z0)*.03:m.h?.16+Math.hypot(tx-x0,tz-z0)*.025:.45+Math.hypot(tx-x0,tz-z0)*.05,h:m.h?.25:undefined,ro:1})},
- bm(m){fx.boom(m.x,m.z,m.r);sfx('boom',.9,1,m.x,m.z);const P=G.P,q=Math.hypot(P.x-m.x,P.z-m.z);X.shake=Math.max(X.shake,.4*(1-Math.min(1,q/30)));if(q<m.r*.6)P.hurt(12,m.x,m.z,'boom')},
+ fz(m){Kit.freeze(m.x,m.z,3.8,8)},sn(m){if(G.auth)Kit.stun(m.x,m.z,m.r,m.t)},
+ th(m){const[x0,z0,tx,tz]=m.a;const o=prop(D.ITEMS[m.id].i);o.position.set(x0,1.5,z0);X.scene.add(o);G.proj.push({m:o,id:m.id,x0,z0,tx,tz,t:0,d:KN.has(m.id)?.08+Math.hypot(tx-x0,tz-z0)*.03:m.h?.16+Math.hypot(tx-x0,tz-z0)*.025:.45+Math.hypot(tx-x0,tz-z0)*.05,h:m.h?.25:undefined,ro:1})},
+ bm(m){fx.boom(m.x,m.z,m.r);sfx('boom',.9,1,m.x,m.z);const P=G.P,q=Math.hypot(P.x-m.x,P.z-m.z);X.shake=Math.max(X.shake,.4*(1-Math.min(1,q/30)));if(m.o){if(G.S.ff&&q<m.r*.85)P.hurt(14+34*(1-q/(m.r*.85)),m.x,m.z,'ff')}else if(q<m.r*.6)P.hurt(12,m.x,m.z,'boom')},
+ pd(m,M){const P=G.P;if(!G.S?.ff||P.dead||P.car)return;P.hurt(m.d,m.x,m.z,'ff');if(P.dead)G.ev({e:'say',t:`${myName()||'隊友'}被${M?.nm||'隊友'}打倒了`,b:1})},
  bn(m){burn(m.x,m.z,m.r,m.t,1)},
  bi(m){G.hooks.bite(m.d,{x:m.x,z:m.z,t:{boss:m.b,rat:m.r}})},
  cr(m){if(G.ride?.id!==m.c)return;G.P.inv=0;G.P.hurt(m.d*.7,G.P.x,G.P.z,'crash')},

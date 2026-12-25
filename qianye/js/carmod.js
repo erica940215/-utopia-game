@@ -26,7 +26,7 @@ export function remove(c,k){if(!O.tool('wrench'))return say('要有扳手',1);if
 export const paints=c=>C.tints(c.m);
 export function paint(c,i){c.ti=i;C.saveCar(c);C.repaint(c);sfx('hiss',.6,1.2);G.ui.open('car',{c:c.id})}
 // 面板上的數值：名稱、現在、原廠
-export function stats(c){const d=c.d,b=Ft.stat(d.b,c.m,[]);const R=x=>x.v,L=[['極速',x=>x.v,30,x=>Math.round(x.v*3.6)+' km/h'],['加速',x=>x.a,12],['撞擊',x=>x.rm*Math.sqrt(x.m),4],['耐撞',x=>1/(1-x.ar)/Math.sqrt(x.rs),6],['越野',x=>x.off||.6,1],['載重',x=>x.c,330,x=>x.c+' 公斤'],['續航',x=>1/x.f,3.2],['安靜',x=>1/x.nz,2.3]];return L.map(([n,f,m,t])=>{const v=f(d),u=f(b),p=Math.round((v/u-1)*100);return{n,w:clamp(Math.sqrt(v/m),.05,1),p,t:t?t(d):null}})}
+export function stats(c){const d=c.d,b=Ft.stat(d.b,c.m,[]);const R=x=>x.v,L=[['極速',x=>x.v,30,x=>Math.round(x.v*3.6)+' km/h'],['加速',x=>x.a,12],['撞擊',x=>x.rm*Math.sqrt(x.m),4],['耐撞',x=>1/(1-x.ar)/Math.sqrt(x.rs),6],['越野',x=>x.off||.6,1],['過彎',x=>x.gr||1,1.6],['載重',x=>x.c,330,x=>x.c+' 公斤'],['續航',x=>1/x.f,3.2],['安靜',x=>1/x.nz,2.3]];return L.map(([n,f,m,t])=>{const v=f(d),u=f(b),p=Math.round((v/u-1)*100);return{n,w:clamp(Math.sqrt(v/m),.05,1),p,t:t?t(d):null}})}
 // ---- 車上的床和爐子
 export const bed=c=>c&&!c.wreck&&!c.lock?c.d.on.camp?.95:c.d.on.tent?.75:0:0;
 export function rest(c){if(G.drv===c){if(Math.hypot(c.vx,c.vz)>1.2)return say('先停車',1);C.exit(true)}sleep(bed(c),null,c)}

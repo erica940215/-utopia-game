@@ -3,7 +3,7 @@
 import {G} from './actors.js';
 import * as Ks from './keys.js';
 const $=s=>document.querySelector(s);
-export const PART=[['all','整體',[],'全部一起放大或縮小'],['st','狀態條',['stat','mood'],'血量、體力、飢餓、口渴'],['mp','小地圖',['mini'],''],['tk','任務和提示',['obj','guide','toasts','cast','paper','mate','talk','say','boss'],'任務、教學、訊息、隊友'],['ck','時間',['clock'],''],['mn','選單按鈕',['menu'],'地圖、背包、設定那一排'],['wp','武器',['wpn'],''],['pr','互動按鈕',['prompt','more','busy'],'靠近東西時跳出來的按鈕'],['bt','動作按鈕',['pad'],'攻擊、推開、蹲下',1],['sk','搖桿',['stick'],'',1],['pn','視窗文字',[],'背包、製作、設定這些視窗']];
+export const PART=[['all','整體',[],'全部一起放大或縮小'],['st','狀態條',['stat','mood'],'血量、體力、飢餓、口渴'],['mp','小地圖',['mini'],''],['tk','任務和提示',['obj','guide','toasts','cast','paper','mate','talk','say','boss'],'任務、教學、訊息、隊友'],['ck','時間',['clock'],''],['mn','選單按鈕',['menu'],'地圖、背包、設定那一排'],['wp','武器和物品欄',['wpn','hb'],''],['pr','互動按鈕',['prompt','more','busy'],'靠近東西時跳出來的按鈕'],['bt','動作按鈕',['pad'],'攻擊、推開、蹲下',1],['sk','搖桿',['stick'],'',1],['pn','視窗文字',[],'背包、製作、設定這些視窗']];
 const LO=.6,HI=1.8,cl=(v,a,b)=>v<a?a:v>b?b:v;
 const uz=()=>G.M.uz||(G.M.uz={});
 export const raw=k=>uz()[k]||1;

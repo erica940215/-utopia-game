@@ -1,5 +1,6 @@
 // 畫面：渲染器、鏡頭、光影、後製、粒子、血跡
 import {A,T,U,surf,vmat} from './assets.js';
+import {level} from './detail.js';
 export const X={q:1,shake:0,az:0,pi:.2,zoom:1,tp:false,cam:null,scene:null,r:null,W:1,H:1};
 export const CUT={pl:{value:new T.Vector3()},dir:{value:new T.Vector2(0,1)},on:{value:1},rc:{value:[new T.Vector4(),new T.Vector4(),new T.Vector4(),new T.Vector4()]}};
 const V=new T.Vector3(),V2=new T.Vector3();
@@ -71,7 +72,7 @@ function sunAt(){const s=X.sun,sd=X.sunDir;if(!s||!sd)return;const tx=SH.half*2/
 const shCam=()=>{const c=X.sun.shadow.camera,h=SH.half;Object.assign(c,{near:1,far:SH.sd*2.1,left:-h,right:h,top:h,bottom:-h});c.updateProjectionMatrix();SH.u=1e9;X.shd(1)};
 // 切換視角：鏡頭的視野、遠近範圍、影子範圍一起換
 const glow=()=>{const b=X.bloom;if(b&&X.comp){b.strength=X.tp?.3:.42;b.threshold=X.tp?.96:.86}};export function tpv(on){if(X.tp===on)return;X.tp=on;const c=X.cam;SH.half=on?isPhone?34:40:27;SH.step=on?8:6;SH.sd=on?72:38;c.near=on?.13:1;c.far=on?230:150;if(!on)c.fov=34;c.updateProjectionMatrix();glow();if(X.sun)shCam();VC.x=1e9;VC.t=0;X.shd(1);for(const f of X.tpf||[])f(on)}
-export function init(canvas,q){X.q=q;const r=X.r=new T.WebGLRenderer({canvas,antialias:q<1,powerPreference:'high-performance'});r.shadowMap.enabled=true;r.shadowMap.type=q>1?T.PCFSoftShadowMap:T.PCFShadowMap;r.toneMapping=T.ACESFilmicToneMapping;r.info.autoReset=false;shadowKit(r);
+export function init(canvas,q){X.q=q;level(q);const r=X.r=new T.WebGLRenderer({canvas,antialias:q<1,powerPreference:'high-performance'});r.shadowMap.enabled=true;r.shadowMap.type=q>1?T.PCFSoftShadowMap:T.PCFShadowMap;r.toneMapping=T.ACESFilmicToneMapping;r.info.autoReset=false;shadowKit(r);
  X.cam=new T.PerspectiveCamera(34,1,1,150);X.cam.layers.mask=3;X.env=new T.PMREMGenerator(r).fromScene(new T.RoomEnvironment(),.04).texture;resize()}
 // 總像素有上限，4K 螢幕才不會一次要畫八百萬點
 const CAP=[1.3e6,2.3e6,4.2e6];
@@ -79,7 +80,7 @@ const ratio=()=>{const p=Math.max(.5,Math.min(devicePixelRatio||1,[1,1.5,2][X.q]
 // 動態解析度：只改渲染大小，不重建後製
 export function scale(v){X.rs=v;const p=ratio();X.r.setPixelRatio(p);X.r.setSize(X.W,X.H,false);if(X.comp)X.comp.setPixelRatio(p)}
 export function resize(){const W=innerWidth,H=innerHeight;X.W=W;X.H=H;const p=ratio();X.r.setPixelRatio(p);X.r.setSize(W,H,false);X.cam.aspect=W/H;X.cam.updateProjectionMatrix();if(!X.scene)return;if(X.comp&&X.cq===X.q){X.comp.setPixelRatio(p);X.comp.setSize(W,H)}else buildPost()}
-export function quality(q,rs=1){X.q=q;X.rs=rs;X.fn=0;if(X.sun){X.sun.shadow.map?.dispose();X.sun.shadow.map=null;SH.u=1e9;X.shd(1);X.sun.shadow.mapSize.setScalar([1024,1536,2048][q])}resize()}
+export function quality(q,rs=1){X.q=q;level(q);X.rs=rs;X.fn=0;if(X.sun){X.sun.shadow.map?.dispose();X.sun.shadow.map=null;SH.u=1e9;X.shd(1);X.sun.shadow.mapSize.setScalar([1024,1536,2048][q])}resize()}
 // 顯示卡的名字，還有瀏覽器是不是根本沒用到它
 export function gpu(gl){let n='';try{const e=gl.getExtension('WEBGL_debug_renderer_info');n=String(gl.getParameter(e?e.UNMASKED_RENDERER_WEBGL:gl.RENDERER)||'')}catch{}const soft=/swiftshader|llvmpipe|softpipe|basic render|software/i.test(n),disc=/nvidia|geforce|\brtx|\bgtx|quadro|radeon (rx|pro|r9|r7|hd [78])|\barc.{0,6}[ab]\d{3}/i.test(n),weak=!soft&&!disc&&/intel|\buhd\b|iris|radeon.{0,6}(graphics|vega|\d{3}m)|vega \d+/i.test(n);const m=/^ANGLE \([^,]*, ?(.+?)(?: \(0x|,| Direct3D| OpenGL|\)$)/.exec(n);return{raw:n,name:soft?'沒有使用（用處理器代替）':(m?m[1]:n).replace(/\((TM|R)\)/gi,'').replace(/\s+/g,' ').trim(),soft,weak,disc}}
 

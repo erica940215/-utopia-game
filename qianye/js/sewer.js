@@ -3,7 +3,7 @@
 import {A,T,U,Batch,surf,prop} from './assets.js';
 import {X,softEdge,CUT,cutMat,cutIn,cutProp,camera,fx,puff,isPhone,calm} from './gfx.js';
 import {G,rn,pick,clamp,people,nearP,minD,late,gain} from './actors.js';
-import {TN,Gd,W,H,UZ,GH,CW,CH,P as BP,GX,GZ,roadV,roadH} from './town.js';
+import {TN,Gd,W,H,UZ,GH,CW,CH,P as BP,GX,GZ,OX,OW,roadV,roadH} from './town.js';
 import {ST,stream,innTick} from './stream.js';
 import * as O from './ops.js';
 import * as g from './game.js';
@@ -22,34 +22,38 @@ let sd=1;const rnd=()=>{sd=(sd*16807)%2147483647;return(sd-1)/2147483646},rr=(a,
 export let MH=[],SG=[],RM=[],LP=[];let BRG=[],DC=[],CT=[],PP=[],WL=[],genned=false;
 const byC=new Map(),ty=v=>v>4?v:1;
 // 一段：{i,ax(1 南北向),c 中線,a 起點} 長度都是 64
-export function gen(){if(genned)return;genned=true;sd=90917;
+export function gen(){if(genned)return;genned=true;dig(0)}
+// 東區的下水道：接在舊的後面挖，舊的走道、房間、櫃子編號都不動
+export function gen2(){dig(1)}
+function dig(E){sd=E?31771:90917;const K0=E?OX:1,K1=E?GX:OX,I0=E?OX-1:0,n0=SG.length,r0=RM.length,b0=BRG.length,p0=PP.length,old=E?C.slice():null,X1=E?W:OW;
  const put=(x0,z0,x1,z1,v,f)=>{for(let z=Math.max(0,z0);z<Math.min(H,z1);z++)for(let x=Math.max(0,x0);x<Math.min(W,x1);x++){const i=z*W+x;if(!f||f(C[i]))C[i]=v}};
- for(let k=1;k<GX;k++)for(let j=0;j<GZ;j++)if(roadV(k,j))SG.push({i:SG.length,ax:1,c:k*BP,a:j*BP});
- for(let k=1;k<GZ;k++)for(let i=0;i<GX;i++)if(roadH(i,k))SG.push({i:SG.length,ax:0,c:k*BP,a:i*BP});
- for(const s of SG)s.ax?put(s.c-3,s.a-3,s.c+3,s.a+BP+3,1):put(s.a-3,s.c-3,s.a+BP+3,s.c+3,1);
+ for(let k=K0;k<K1;k++)for(let j=0;j<GZ;j++)if(roadV(k,j))SG.push({i:SG.length,ax:1,c:k*BP,a:j*BP});
+ for(let k=1;k<GZ;k++)for(let i=I0;i<K1;i++)if(roadH(i,k))SG.push({i:SG.length,ax:0,c:k*BP,a:i*BP});const NS=SG.slice(n0);
+ for(const s of NS)s.ax?put(s.c-3,s.a-3,s.c+3,s.a+BP+3,1):put(s.a-3,s.c-3,s.a+BP+3,s.c+3,1);
  // 三叉以上的路口挖大一點
- const deg=(k,m)=>(roadV(k,m)?1:0)+(roadV(k,m-1)?1:0)+(roadH(k,m)?1:0)+(roadH(k-1,m)?1:0);const JN=[];for(let k=1;k<GX;k++)for(let m=1;m<GZ;m++){const d=deg(k,m);if(d>2){put(k*BP-6,m*BP-6,k*BP+6,m*BP+6,1);JN.push([k*BP,m*BP,d])}}
- for(const s of SG)s.ax?put(s.c-1,s.a-1,s.c+1,s.a+BP+1,2):put(s.a-1,s.c-1,s.a+BP+1,s.c+1,2);
+ const deg=(k,m)=>(roadV(k,m)?1:0)+(roadV(k,m-1)?1:0)+(roadH(k,m)?1:0)+(roadH(k-1,m)?1:0);const JN=[];for(let k=K0;k<K1;k++)for(let m=1;m<GZ;m++){const d=deg(k,m);if(d>2){put(k*BP-6,m*BP-6,k*BP+6,m*BP+6,1);JN.push([k*BP,m*BP,d])}}
+ for(const s of NS)s.ax?put(s.c-1,s.a-1,s.c+1,s.a+BP+1,2):put(s.a-1,s.c-1,s.a+BP+1,s.c+1,2);
  // 人孔：馬路上原本就畫著的那些蓋子，一段路一個
- const ML=TN.decals.filter(d=>d.t===8);for(const d of ML){const s=SG.find(s=>s.ax?Math.abs(d.x-s.c-2.1)<.3&&d.z>s.a&&d.z<s.a+BP:Math.abs(d.z-s.c+2.1)<.3&&d.x>s.a&&d.x<s.a+BP);if(!s||s.mh!=null)continue;s.mh=MH.length;MH.push({i:MH.length,x:d.x,z:d.z,s,ry:s.ax?-HP:0})}
+ const ML=TN.decals.filter(d=>d.t===8);for(const d of ML){const s=NS.find(s=>s.ax?Math.abs(d.x-s.c-2.1)<.3&&d.z>s.a&&d.z<s.a+BP:Math.abs(d.z-s.c+2.1)<.3&&d.x>s.a&&d.x<s.a+BP);if(!s||s.mh!=null)continue;s.mh=MH.length;MH.push({i:MH.length,x:d.x,z:d.z,s,ry:s.ax?-HP:0})}
  const brg=(s,t)=>{t=Math.round(t);const x=s.ax?s.c:t,z=s.ax?t:s.c;if(BRG.some(b=>Math.hypot(b.x-x,b.z-z)<5))return;s.ax?put(x-1,z-1,x+1,z+1,4,v=>v===2):put(x-1,z-1,x+1,z+1,4,v=>v===2);BRG.push({x,z,ax:s.ax})};
- for(const s of SG){if(s.mh!=null){const m=MH[s.mh];brg(s,s.ax?m.z:m.x)}brg(s,s.a+rr(12,24));brg(s,s.a+rr(40,54))}
+ for(const s of NS){if(s.mh!=null){const m=MH[s.mh];brg(s,s.ax?m.z:m.x)}brg(s,s.a+rr(12,24));brg(s,s.a+rr(40,54))}
  for(const[x,z,d]of JN){if(rnd()<.5)put(x-1,z-1,x+1,z+1,4,v=>v===2),BRG.push({x,z,ax:rnd()<.5?1:0});for(const[a,b]of[[-4.6,-4.6],[4.6,-4.6],[-4.6,4.6],[4.6,4.6]])PP.push({k:'col',x:x+a,z:z+b})}
  // 旁邊的小房間
- const KD=[['work',9],['work',9],['den',6],['nest',5],['pump',3],['cache',2]],N={work:16,den:8,nest:7,pump:4,cache:3},ord=SG.slice();for(let i=ord.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[ord[i],ord[j]]=[ord[j],ord[i]]}
+ if(E)for(const s of NS)s.e=1;const KD=[['work',9],['work',9],['den',6],['nest',5],['pump',3],['cache',2]],N={work:16,den:8,nest:7,pump:4,cache:3},ord=NS.slice();for(let i=ord.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[ord[i],ord[j]]=[ord[j],ord[i]]}
  const bag=[];for(const k in N)for(let i=0;i<N[k];i++)bag.push(k);for(let i=bag.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[bag[i],bag[j]]=[bag[j],bag[i]]}
  for(const s of ord){if(!bag.length)break;const k=bag[bag.length-1],big=k=='pump';const w=big?9:ri(5,7),d=big?8:ri(5,6),t=Math.round(s.a+rr(16,48)),m=s.mh!=null?MH[s.mh]:null;let sg=rnd()<.5?1:-1;if(m&&Math.abs((s.ax?m.z:m.x)-t)<w/2+1.5)sg=s.ax?-1:1;/* 梯子那一側不開門 */
-  const u0=t-(w>>1),u1=u0+w,v0=sg>0?s.c+4:s.c-4-d,v1=v0+d,dv=sg>0?s.c+3:s.c-4;const x0=s.ax?v0:u0,x1=s.ax?v1:u1,z0=s.ax?u0:v0,z1=s.ax?u1:v1;if(x0<3||z0<3||x1>W-3||z1>H-3)continue;let ok=1;for(let z=z0-1;z<=z1&&ok;z++)for(let x=x0-1;x<=x1;x++)if((s.ax?(sg>0?x>=v0:x<v1):(sg>0?z>=v0:z<v1))&&cell(x,z)){ok=0;break}if(!ok)continue;bag.pop();
+  const u0=t-(w>>1),u1=u0+w,v0=sg>0?s.c+4:s.c-4-d,v1=v0+d,dv=sg>0?s.c+3:s.c-4;const x0=s.ax?v0:u0,x1=s.ax?v1:u1,z0=s.ax?u0:v0,z1=s.ax?u1:v1;if(x0<3||z0<3||x1>X1-3||z1>H-3)continue;let ok=1;for(let z=z0-1;z<=z1&&ok;z++)for(let x=x0-1;x<=x1;x++)if((s.ax?(sg>0?x>=v0:x<v1):(sg>0?z>=v0:z<v1))&&cell(x,z)){ok=0;break}if(!ok)continue;bag.pop();
   put(x0,z0,x1,z1,3);const dt=t;s.ax?put(dv,dt-1,dv+1,dt+1,3):put(dt-1,dv,dt+1,dv+1,3);
   RM.push({i:RM.length,k,x0,z0,x1,z1,cx:(x0+x1)/2,cz:(z0+z1)/2,s,sg,dx:s.ax?dv+.5:dt,dz:s.ax?dt:dv+.5})}
- Bm.plan(cell,put);
+ if(!E)Bm.plan(cell,put);
  // 格子：下水道以外全部擋住
- for(let z=H*2;z<CH;z++){const o=z*CW,zz=(z>>1)-UZ;if(zz<0){Gd.base.fill(255,o,o+CW);Gd.see.fill(1,o,o+CW);continue}for(let x=0;x<CW;x++)if(!C[zz*W+(x>>1)]){Gd.base[o+x]=255;Gd.see[o+x]=1}}
+ if(E){for(let z=0;z<H;z++)for(let x=OW-70;x<W;x++){const i=z*W+x;if(C[i]&&!old[i])for(let b=0;b<2;b++)for(let a=0;a<2;a++){const o=((z+UZ)*2+b)*CW+x*2+a;Gd.base[o]=0;Gd.see[o]=0;Gd.cb[o]=0;Gd.cs[o]=0}}for(const w of WL){Gd.rmCol(w.c)}WL=[]}
+ else for(let z=H*2;z<CH;z++){const o=z*CW,zz=(z>>1)-UZ;if(zz<0){Gd.base.fill(255,o,o+CW);Gd.see.fill(1,o,o+CW);continue}for(let x=0;x<CW;x++)if(!C[zz*W+(x>>1)]){Gd.base[o+x]=255;Gd.see[o+x]=1}}
  // 牆：開放格和土的交界，連成一段一段
  for(let z=0;z<=H;z++){let q=null;const end=x=>{if(q){WL.push({ax:1,p:z,q0:q.x,q1:x,s:q.s,t:q.t});q=null}};for(let x=0;x<=W;x++){const a=x<W?cell(x,z-1):0,b=x<W?cell(x,z):0,s=x<W?(a&&!b?1:!a&&b?-1:0):0,t=s?ty(a||b):0;if(q&&(s!==q.s||t!==q.t))end(x);if(!q&&s)q={x,s,t}}}
  for(let x=0;x<=W;x++){let q=null;const end=z=>{if(q){WL.push({ax:0,p:x,q0:q.z,q1:z,s:q.s,t:q.t});q=null}};for(let z=0;z<=H;z++){const a=z<H?cell(x-1,z):0,b=z<H?cell(x,z):0,s=z<H?(a&&!b?1:!a&&b?-1:0):0,t=s?ty(a||b):0;if(q&&(s!==q.s||t!==q.t))end(z);if(!q&&s)q={z,s,t}}}
  for(const w of WL){const L=(w.q1-w.q0)/2+.25,m=(w.q0+w.q1)/2,o=w.p+w.s*.3;w.c=Gd.addCol(w.ax?{x:m,z:o+UZ,hw:L,hd:.3}:{x:o,z:m+UZ,hw:.3,hd:L})}
- deco();Bm.furnish(WL);for(const e of[...PP,...DC,...CT,...LP,...BRG,...MH]){const k=Math.floor(e.x/CS)+','+Math.floor(e.z/CS);(byC.get(k)||byC.set(k,[]).get(k)).push(e)}}
+ deco(n0,r0,p0);if(!E)Bm.furnish(WL);byC.clear();for(const e of[...PP,...DC,...CT,...LP,...BRG,...MH]){const k=Math.floor(e.x/CS)+','+Math.floor(e.z/CS);(byC.get(k)||byC.set(k,[]).get(k)).push(e)}}
 // 地下室往外挖：改格子。v 0 土、5 地下室
 export const cellAt=(x,z)=>x<0||z<0||x>=W||z>=H?0:C[z*W+x];export const setCell=(x,z,v)=>{C[z*W+x]=v};
 const sol=(x,z,hw,hd,see)=>Gd.solid(x,z+UZ,hw,hd,see?{see:1}:{});
@@ -62,9 +66,9 @@ function furnish(r){const used=[],D=2.1;const place=(m,o={})=>{const s=A.size[m]
  else if(r.k=='nest'){DC.push({k:'p',m:'sw_nest',x:r.cx,z:r.cz,r:rnd()*6,s:1.25});CT.push({k:'c',id:'sw'+CT.length,x:r.cx,z:r.cz,hw:.7,hd:.7,y:.6,n:'老鼠窩裡的東西',tb:[['drawer',1.2],['corpse',1.5],['ammo',.35]],cap:60,x_:[{watch:3},{a9:24},{antib:1},{smokes:4,lighter:1}],r});for(let i=0;i<3;i++)place(rp(['trash1','trash2','sw_brk']),{soft:1,front:0});for(let i=0;i<4;i++)DC.push({k:'p',m:rp(['fbone','sw_moss']),x:rr(r.x0+.6,r.x1-.6),z:rr(r.z0+.6,r.z1-.6),r:rnd()*6,s:rr(.8,1.3)})}
  else if(r.k=='pump'){const m1=['x_machp','x_mach','x_machb'].filter(m=>A.size[m]);place(rp(m1),{s:.9,front:0});place(rp(m1),{s:.9,front:0});place('x_tank',{s:.55,front:0});place('locker',{c_:['泵站的櫃子',[['tools',1],['elecs',.8]],50]});place('shelf',{s:.85,c_:['備用零件架',[['ware',1]],70]});place('drum',{});lamp(1);lamp(rnd()<.6)}
  else{place('chestc',{c_:['走私客的箱子',[['armory',1.1],['army',.7]],80,[{'w:smg':1,a9:60},{gren:2,a556:60},{kevlar:1,a12:16}]]});place('crate',{c_:['彈藥箱',[['ammo',1]],60]});place('woodc',{c_:['酒箱',[['kitchen',.6]],60,{wine:3,smokes:3}]});place('table',{});DC.push({k:'p',m:'sw_lant',x:r.cx,z:r.cz,r:0,s:1});LP.push({k:'l',x:r.cx,z:r.cz,y:.2,m:0,on:1,lx:r.cx,lz:r.cz,c:0xffd08a,i:13})}}
-function deco(){for(const p of PP)sol(p.x,p.z,.45,.45,1);for(const r of RM)furnish(r);
+function deco(n0,r0,p0){for(const p of PP.slice(p0))sol(p.x,p.z,.45,.45,1);for(const r of RM.slice(r0))furnish(r);
  const free=(x,z,q=.5)=>[[0,0],[q,0],[-q,0],[0,q],[0,-q]].every(([a,b])=>{const c=cell(x+a,z+b);return c===1});
- for(const s of SG){const P_=(t,o)=>s.ax?[s.c+o,s.a+t]:[s.a+t,s.c+o];const door=RM.filter(r=>r.s===s).map(r=>[s.ax?r.dz-s.a:r.dx-s.a,r.sg]);const m=s.mh!=null?MH[s.mh]:null,mt=m?(s.ax?m.z:m.x)-s.a:-99,ms=s.ax?1:-1;const clr=(t,sd_,q)=>!door.some(d=>d[1]===sd_&&Math.abs(d[0]-t)<q+1.3)&&!(sd_===ms&&Math.abs(mt-t)<q+.7);
+ for(const s of SG.slice(n0)){const P_=(t,o)=>s.ax?[s.c+o,s.a+t]:[s.a+t,s.c+o];const door=RM.filter(r=>r.s===s).map(r=>[s.ax?r.dz-s.a:r.dx-s.a,r.sg]);const m=s.mh!=null?MH[s.mh]:null,mt=m?(s.ax?m.z:m.x)-s.a:-99,ms=s.ax?1:-1;const clr=(t,sd_,q)=>!door.some(d=>d[1]===sd_&&Math.abs(d[0]-t)<q+1.3)&&!(sd_===ms&&Math.abs(mt-t)<q+.7);
   // 牆上：管子、排水口、燈
   for(const sd_ of[-1,1]){if(rnd()<.62){const k=rnd()<.6?'sw_pipe':'sw_pipe2',y=k=='sw_pipe'?1.72:2.05;for(let t=10;t<54;t+=4)if(clr(t+2,sd_,2.1)){const[x,z]=P_(t+2,sd_*(k=='sw_pipe'?2.8:2.9));DC.push({k:'w',m:k,x,z,y,r:s.ax?(sd_>0?-HP:HP):(sd_>0?Math.PI:0)})}}
    for(let i=0;i<2;i++)if(rnd()<.42){const t=rr(9,55);if(clr(t,sd_,.7)){const[x,z]=P_(t,sd_*2.98);DC.push({k:'w',m:'sw_out',x,z,y:.62,r:s.ax?(sd_>0?-HP:HP):(sd_>0?Math.PI:0),dr:1})}}}

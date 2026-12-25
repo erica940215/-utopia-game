@@ -102,7 +102,9 @@ export function till(b,done){if(!digger())return say('要有鋤頭或鐵鏟才�
 
 // ---- 野外的玉米田、別人後院的菜
 const PK=new Map(),key=(x,z)=>Math.floor(x/4)+Math.floor(z/4)*1000,hs=i=>{const h=Math.sin(i*91.7+13.1)*43758.5453;return h-Math.floor(h)};
-export function gen(){PK.clear();PG=null;TN.props.forEach((p,i)=>{if(p.hid)return;if(p.wild){p.pi=i;const k=key(p.x,p.z);(PK.get(k)||PK.set(k,[]).get(k)).push(p);return}const v=/^(tomato|carrot|corn|lettuce|pumpkin)([234])$/.exec(p.m);if(!v)return;p.pi=i;if(p.crop){p.m=hs(i)<.24?'corn4':'corn3';if(p.m!='corn4')return;p.it='corn'}else{p.veg=1;if(v[2]!='4')return;p.it=v[1]}const k=key(p.x,p.z);(PK.get(k)||PK.set(k,[]).get(k)).push(p)})}
+let N0=0;export const gen2=()=>{for(const p of TN.props)if(p.hid&&p.x>640-9)for(const[,L]of PK){const i=L.indexOf(p);if(i>=0)L.splice(i,1)}scan(N0)};
+export function gen(){PK.clear();PG=null;scan(0)}
+function scan(n0){N0=TN.props.length;TN.props.forEach((p,i)=>{if(p.hid||i<n0)return;if(p.wild){p.pi=i;const k=key(p.x,p.z);(PK.get(k)||PK.set(k,[]).get(k)).push(p);return}const v=/^(tomato|carrot|corn|lettuce|pumpkin)([234])$/.exec(p.m);if(!v)return;p.pi=i;if(p.crop){p.m=hs(i)<.24?'corn4':'corn3';if(p.m!='corn4')return;p.it='corn'}else{p.veg=1;if(v[2]!='4')return;p.it=v[1]}const k=key(p.x,p.z);(PK.get(k)||PK.set(k,[]).get(k)).push(p)})}
 // 野外的藥草、蘑菇、野草莓，四天後會再長出來
 export const gone=p=>{const v=G.S?.px?.['c'+p.pi];return!!v&&!(p.wild&&G.S.day-v>=4)};
 export function wild(add){const S=G.S,P=G.P;if(!PK.size)return;let b=null,bd=1.35;for(let a=-1;a<2;a++)for(let c=-1;c<2;c++)for(const p of PK.get(Math.floor(P.x/4)+a+(Math.floor(P.z/4)+c)*1000)||[]){if(gone(p)||p.crop&&hs(p.pi+7)<(S.day-3)*.11)continue;const d=Math.hypot(p.x-P.x,p.z-P.z);if(d<bd&&!bldAt(p.x,p.z)){bd=d;b=p}}if(!b)return;const it=b.it;

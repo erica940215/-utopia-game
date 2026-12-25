@@ -24,7 +24,7 @@ export const behind=()=>{const P=G.P;if(P){X.az=P.ry+PI;X.pi=.2;S.snap=1}};
 // ---- 鏡頭和人之間有沒有東西擋著。回傳能退多遠
 const BL=[];
 const tan36=Math.tan(.36);
-const roofY=(b,x,z)=>{if(b.flat)return b.h+.62;const r=b.r0||[b.x0,b.z0,b.x1,b.z1];if(b.r0&&(x<r[0]-.5||x>r[2]+.5||z<r[1]-.5||z>r[3]+.5))return b.at(x,z)>=0?2.72:0;const al=r[2]-r[0]>=r[3]-r[1],s=(al?r[3]-r[1]:r[2]-r[0])/2+.55;return b.h+tan36*(s-Math.abs(al?z-b.cz:x-b.cx))+.1};
+const roofY=(b,x,z)=>{if(b.flat)return b.h+(b.up||0)*3.05+.62;const r=b.r0||[b.x0,b.z0,b.x1,b.z1];if(b.r0&&(x<r[0]-.5||x>r[2]+.5||z<r[1]-.5||z>r[3]+.5))return b.at(x,z)>=0?2.72:0;const al=r[2]-r[0]>=r[3]-r[1],s=(al?r[3]-r[1]:r[2]-r[0])/2+.55;return b.h+tan36*(s-Math.abs(al?z-b.cz:x-b.cx))+.1};
 export function sweep(px,py,pz,dx,dy,dz,max,skip){let t=max;const un=pz>UZ-2,ax=Math.abs(dx),az=Math.abs(dz);const pad=(u,a)=>Math.max(0,u-.2/Math.max(.24,a));
  BL.length=0;if(!un)for(const b of TN.blds)if(!b.hid&&px>b.x0-8&&px<b.x1+8&&pz>b.z0-8&&pz<b.z1+8)BL.push(b);
  // 門窗：窗戶一律擋，門框上面那段牆也要擋
