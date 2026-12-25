@@ -12,7 +12,7 @@ const mine=f=>f.b&&!f.b.own&&TN.fur.get(f.id)===f;
 let C=new Map(),cT=-1;
 // 一棟房子翻了幾個、總共幾個。沙發、床這種不算
 export function stat(b){const e=C.get(b);if(e&&e.t>G.tick-24&&e.t<=G.tick&&e.s===G.S)return e;let n=0,m=0;for(const f of b.fur)if(main(f)){m++;if(opened(f))n++}const r={b,n,m,t:G.tick,s:G.S,ok:m>0&&n>=m,at:G.S.sr?.[b.id]};C.set(b,r);return r}
-let bm=null,bs=null;const byId=id=>{if(bs!==TN.blds){bs=TN.blds;bm=new Map(TN.blds.map(b=>[String(b.id),b]))}return bm.get(String(id))};
+let bm=null,bs=null;const byId=id=>{if(bs!==TN.blds){bs=TN.blds;bm=new Map([...TN.blds,...TN.bms||[]].map(b=>[String(b.id),b]))}return bm.get(String(id))};
 export function list(){const o=[];if(G.S.phase=='prep')return o;for(const id in G.S.sr||{}){const b=byId(id);if(!b)continue;const e=stat(b);if(e.n)o.push(e)}return o}
 // 大約還要幾天
 export const left=e=>Math.max(1,Math.ceil((e.at+days()*1440-G.S.min)/1440));

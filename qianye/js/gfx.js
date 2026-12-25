@@ -40,18 +40,35 @@ export const cutIn=s=>{s.uniforms.cP=CUT.pl;s.uniforms.cD=CUT.dir;s.uniforms.cO=
 // 頂點色道具（窗簾）也能跟著牆一起被切開
 export const cutProp=()=>{if(A.mats.cutp)return A.mats.cutp;const m=vmat();const f=m.onBeforeCompile;m.side=T.DoubleSide;m.onBeforeCompile=s=>{f(s);cutIn(s)};m.customProgramCacheKey=()=>'cutp';return A.mats.cutp=m};
 // 會自動「切開」擋住主角的牆。rc 是目前要切開的房子範圍，其他房子保持完整
-export function cutMat(name,o={}){const key='cut'+name+JSON.stringify(o);if(A.mats[key])return A.mats[key];const b=typeof name=='string'&&A.tex[name]?surf(name,o).clone():new T.MeshStandardMaterial({color:name,roughness:.8,...o});
+export function cutMat(name,o={},k){const key='cut'+name+(k||JSON.stringify(o));if(A.mats[key])return A.mats[key];const b=typeof name=='string'&&A.tex[name]?surf(name,o).clone():new T.MeshStandardMaterial({color:name,roughness:.8,...o});
  b.side=T.DoubleSide;b.onBeforeCompile=cutIn;b.customProgramCacheKey=()=>'cut3';return A.mats[key]=b}
 
-export function init(canvas,q){X.q=q;const r=X.r=new T.WebGLRenderer({canvas,antialias:q<1,powerPreference:'high-performance'});r.shadowMap.enabled=true;r.shadowMap.type=q>1?T.PCFSoftShadowMap:T.PCFShadowMap;r.toneMapping=T.ACESFilmicToneMapping;r.info.autoReset=false;
- X.cam=new T.PerspectiveCamera(34,1,1,150);X.env=new T.PMREMGenerator(r).fromScene(new T.RoomEnvironment(),.04).texture;resize()}
+// ---- 影子。不會動的（房子、樹、圍籬、家具）先畫成一張底圖留著，走遠了或有東西變了才重畫；
+// 每一格只把底圖抄過來，再補上會動的人、殭屍、車。圖層：0 會動的、1 不會動的、2 只給影子用的替身
+const SH={s:null,run:0,dirty:true,t:0,u:1e9,v:1e9,n:0,d:new T.Vector3(),x:new T.Vector3(1,0,0),y:new T.Vector3(0,1,0),half:27,step:6,cull:null,draws:0};X.SH=SH;
+// 場景裡不會動的東西變了，叫一聲就會重畫底圖。now＝馬上，不等
+X.shd=now=>{SH.dirty=true;if(now)SH.t=0};
+export const calm=g=>{g.traverse(o=>{if(o.isMesh)o.layers.mask=2});return g};
+function shadowKit(r){const gl=r.getContext(),clr=r.clear.bind(r),srt=r.setRenderTarget.bind(r);
+ r.clear=(a,b,c)=>{const sh=X.sun?.shadow,t=SH.run?r.getRenderTarget():null;if(SH.run===3&&t===SH.s){clr();X.cam.layers.mask=6;return}
+  if(SH.run===1&&t&&t===sh.map){const m=sh.map;SH.run=2;if(!SH.s||SH.s.width!==m.width||SH.s.height!==m.height){SH.s?.dispose();SH.s=new T.WebGLRenderTarget(m.width,m.height,{minFilter:T.NearestFilter,magFilter:T.NearestFilter});SH.need=true}
+   if(SH.need){sh.updateMatrices(X.sun);SH.cull?.(sh.getFrustum());sh.map=SH.s;SH.run=3;r.shadowMap.needsUpdate=true;r.shadowMap.render([X.sun],X.scene,X.cam);sh.map=m;SH.run=2;SH.need=false;SH.n++}
+   const P=r.properties,fs=P.get(SH.s).__webglFramebuffer,fm=P.get(m).__webglFramebuffer;gl.bindFramebuffer(gl.READ_FRAMEBUFFER,fs);gl.blitFramebuffer(0,0,m.width,m.height,0,0,m.width,m.height,gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT,gl.NEAREST);gl.bindFramebuffer(gl.READ_FRAMEBUFFER,fm);X.cam.layers.mask=1;return}
+  clr(a,b,c)};
+ r.setRenderTarget=(t,a,b)=>{if(SH.run===2&&t!==X.sun.shadow.map&&t!==SH.s){SH.run=0;X.cam.layers.mask=3}return srt(t,a,b)}}
+// 太陽的位置對齊影子圖的格點，走動時影子邊緣才不會一直閃；離開目前這張底圖的範圍才換位置
+const S1=new T.Vector3(),S2=new T.Vector3(),UPY=new T.Vector3(0,1,0);
+function sunAt(){const s=X.sun,sd=X.sunDir;if(!s||!sd)return;const tx=SH.half*2/s.shadow.mapSize.x,q=tx*Math.round(SH.step/tx);const turn=SH.d.distanceToSquared(sd)>3e-5;if(turn){SH.d.copy(sd);SH.x.crossVectors(UPY,sd).normalize();SH.y.crossVectors(sd,SH.x)}
+ let u=foc.dot(SH.x),v=foc.dot(SH.y);if(turn||Math.abs(u-SH.u)>q*.62||Math.abs(v-SH.v)>q*.62){SH.u=Math.round(u/q)*q;SH.v=Math.round(v/q)*q;SH.w=foc.dot(SH.d);SH.move=true;s.target.position.copy(S1.copy(SH.x).multiplyScalar(SH.u)).add(S2.copy(SH.y).multiplyScalar(SH.v)).addScaledVector(SH.d,SH.w);s.position.copy(SH.d).multiplyScalar(38).add(s.target.position)}}
+export function init(canvas,q){X.q=q;const r=X.r=new T.WebGLRenderer({canvas,antialias:q<1,powerPreference:'high-performance'});r.shadowMap.enabled=true;r.shadowMap.type=q>1?T.PCFSoftShadowMap:T.PCFShadowMap;r.toneMapping=T.ACESFilmicToneMapping;r.info.autoReset=false;shadowKit(r);
+ X.cam=new T.PerspectiveCamera(34,1,1,150);X.cam.layers.mask=3;X.env=new T.PMREMGenerator(r).fromScene(new T.RoomEnvironment(),.04).texture;resize()}
 // 總像素有上限，4K 螢幕才不會一次要畫八百萬點
 const CAP=[1.3e6,2.3e6,4.2e6];
 const ratio=()=>{const p=Math.max(.5,Math.min(devicePixelRatio||1,[1,1.5,2][X.q])),k=Math.sqrt(CAP[X.q]/(X.W*X.H*p*p));return Math.max(.35,p*Math.min(1,k)*(X.rs||1))};
 // 動態解析度：只改渲染大小，不重建後製
 export function scale(v){X.rs=v;const p=ratio();X.r.setPixelRatio(p);X.r.setSize(X.W,X.H,false);if(X.comp)X.comp.setPixelRatio(p)}
 export function resize(){const W=innerWidth,H=innerHeight;X.W=W;X.H=H;const p=ratio();X.r.setPixelRatio(p);X.r.setSize(W,H,false);X.cam.aspect=W/H;X.cam.updateProjectionMatrix();if(!X.scene)return;if(X.comp&&X.cq===X.q){X.comp.setPixelRatio(p);X.comp.setSize(W,H)}else buildPost()}
-export function quality(q,rs=1){X.q=q;X.rs=rs;X.fn=0;if(X.sun){X.sun.shadow.map?.dispose();X.sun.shadow.map=null;X.sun.shadow.mapSize.setScalar([1024,1536,2048][q])}resize()}
+export function quality(q,rs=1){X.q=q;X.rs=rs;X.fn=0;if(X.sun){X.sun.shadow.map?.dispose();X.sun.shadow.map=null;SH.u=1e9;X.shd(1);X.sun.shadow.mapSize.setScalar([1024,1536,2048][q])}resize()}
 // 顯示卡的名字，還有瀏覽器是不是根本沒用到它
 export function gpu(gl){let n='';try{const e=gl.getExtension('WEBGL_debug_renderer_info');n=String(gl.getParameter(e?e.UNMASKED_RENDERER_WEBGL:gl.RENDERER)||'')}catch{}const soft=/swiftshader|llvmpipe|softpipe|basic render|software/i.test(n),disc=/nvidia|geforce|\brtx|\bgtx|quadro|radeon (rx|pro|r9|r7|hd [78])|\barc.{0,6}[ab]\d{3}/i.test(n),weak=!soft&&!disc&&/intel|\buhd\b|iris|radeon.{0,6}(graphics|vega|\d{3}m)|vega \d+/i.test(n);const m=/^ANGLE \([^,]*, ?(.+?)(?: \(0x|,| Direct3D| OpenGL|\)$)/.exec(n);return{raw:n,name:soft?'沒有使用（用處理器代替）':(m?m[1]:n).replace(/\((TM|R)\)/gi,'').replace(/\s+/g,' ').trim(),soft,weak,disc}}
 
@@ -68,7 +85,7 @@ const Grade={uniforms:{tDiffuse:{value:null},uT:{value:0},uHurt:{value:0},uNight
 const Nrm={uniforms:{tDepth:{value:null},pi:{value:new T.Matrix4()}},vertexShader:Grade.vertexShader,fragmentShader:`varying vec2 vUv;uniform highp sampler2D tDepth;uniform mat4 pi;float d(ivec2 p){return texelFetch(tDepth,p,0).x;}vec3 w(vec2 u,float z){vec4 c=pi*vec4(vec3(u,z)*2.-1.,1.);return c.xyz/c.w;}
  void main(){vec2 s=vec2(textureSize(tDepth,0));ivec2 p=ivec2(vUv*s);float c=d(p);if(c>=1.){gl_FragColor=vec4(.5,.5,1.,1.);return;}float l2=d(p-ivec2(2,0)),l1=d(p-ivec2(1,0)),r1=d(p+ivec2(1,0)),r2=d(p+ivec2(2,0)),b2=d(p-ivec2(0,2)),b1=d(p-ivec2(0,1)),t1=d(p+ivec2(0,1)),t2=d(p+ivec2(0,2));vec2 u=(vec2(p)+.5)/s,e=1./s;vec3 o=w(u,c);
  vec3 x=abs(2.*l1-l2-c)<abs(2.*r1-r2-c)?o-w(u-vec2(e.x,0.),l1):w(u+vec2(e.x,0.),r1)-o;vec3 y=abs(2.*b1-b2-c)<abs(2.*t1-t2-c)?o-w(u-vec2(0.,e.y),b1):w(u+vec2(0.,e.y),t1)-o;gl_FragColor=vec4(normalize(cross(x,y))*.5+.5,1.);}`};
-function buildPost(){const old=X.comp;if(old){for(const p of old.passes)p.dispose?.();X.nr?.dispose();X.nr=null;old.dispose()}const {r,scene,cam,W,H,q}=X;X.cq=q;X.comp=X.grade=null;if(q<1)return;const pr=r.getPixelRatio(),rt=new T.WebGLRenderTarget(W*pr,H*pr,{type:T.HalfFloatType,depthBuffer:false});const c=X.comp=new T.EffectComposer(r,rt);
+function buildPost(){const old=X.comp;/* 換場景時沿用同一套後製，不必重編 */if(old&&X.cq===X.q){for(const p of old.passes)if(p.scene&&p.camera)p.scene=X.scene;return}if(old){for(const p of old.passes)p.dispose?.();X.nr?.dispose();X.nr=null;old.dispose()}const {r,scene,cam,W,H,q}=X;X.cq=q;X.comp=X.grade=null;if(q<1)return;const pr=r.getPixelRatio(),rt=new T.WebGLRenderTarget(W*pr,H*pr,{type:T.HalfFloatType,depthBuffer:false});const c=X.comp=new T.EffectComposer(r,rt);
  // 只有畫場景的那張需要反鋸齒和深度，後面幾輪都用普通的
  const A_=c.renderTarget1,B_=c.renderTarget2;B_.depthBuffer=true;B_.samples=q>1?(pr>1.4?2:4):2;const cr=c.render.bind(c);c.render=dt=>{c.writeBuffer=A_;c.readBuffer=B_;cr(dt)};
  c.addPass(new T.RenderPass(scene,cam));
@@ -80,28 +97,32 @@ function buildPost(){const old=X.comp;if(old){for(const p of old.passes)p.dispos
 
 // ---- 場景共用的燈光組（數量固定，避免重編譯）
 export function newScene(){const s=X.scene=new T.Scene();s.environment=X.env;s.environmentIntensity=.45;s.fog=new T.FogExp2(0x9aa39a,.012);s.background=new T.Color(0x9aa39a);
- const sun=X.sun=new T.DirectionalLight(0xfff0d8,3);sun.castShadow=true;sun.shadow.mapSize.setScalar([1024,1536,2048][X.q]);Object.assign(sun.shadow.camera,{near:1,far:80,left:-24,right:24,top:24,bottom:-24});sun.shadow.bias=-.0006;sun.shadow.normalBias=.035;s.add(sun,sun.target);
- X.hemi=new T.HemisphereLight(0xcfe0ee,0x5b5442,1);s.add(X.hemi);X.pts=[];for(let i=0;i<(X.q?6:4);i++){const p=new T.PointLight(0xffc98a,0,9,1.6);s.add(p);X.pts.push(p)}
+ const sun=X.sun=new T.DirectionalLight(0xfff0d8,3);sun.castShadow=true;sun.shadow.mapSize.setScalar([1024,1536,2048][X.q]);Object.assign(sun.shadow.camera,{near:1,far:80,left:-SH.half,right:SH.half,top:SH.half,bottom:-SH.half});SH.u=1e9;X.shd(1);sun.shadow.bias=-.0006;sun.shadow.normalBias=.035;s.add(sun,sun.target);
+ X.hemi=new T.HemisphereLight(0xcfe0ee,0x5b5442,1);s.add(X.hemi);X.pts=[];for(let i=0;i<(X.nl||(X.nl=X.q?6:4));i++){const p=new T.PointLight(0xffc98a,0,9,1.6);s.add(p);X.pts.push(p)}
  const f=X.flash=new T.SpotLight(0xfff2d8,0,17,.52,.6,1.3);s.add(f,f.target);X.muz=new T.PointLight(0xffb35a,0,7,1.7);s.add(X.muz);
  fxInit(s);buildPost();return s}
-const C=(a,b,t)=>new T.Color(a).lerp(new T.Color(b),t);
+// 調色用的暫存顏色輪流用，不要每一格都生新的
+const CP=[...Array(24)].map(()=>new T.Color()),CQ=new T.Color(),K1=new T.Color(),K2=new T.Color();let ci=0;const C=(a,b,t)=>CP[ci=(ci+1)%24].set(a).lerp(CQ.set(b),t);
 const lerp=(a,b,t)=>a+(b-a)*t,sm=(a,b,x)=>{x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x)};
 // 依時間調整天光。min=當日分鐘
 export function sky(min,{indoor=0,red=0,rain=0,fog=0,storm=0}={}){const h=min/60;const day=sm(5.2,7.5,h)*(1-sm(18.2,20.2,h));const gold=Math.max(sm(5,6.3,h)*(1-sm(7,9.5,h)),sm(16,18.3,h)*(1-sm(19,20.3,h)));const nt=1-day;U.night.value=nt;
- const a=Math.min(1,Math.max(0,(h-5.5)/13.5));const an=lerp(-1.05,1.05,a);const s=X.sun;const el=nt>.5?1.1:lerp(.42,1.15,Math.sin(a*Math.PI));X.sunDir=new T.Vector3(Math.sin(an)*Math.cos(el),Math.sin(el),Math.cos(an)*.55+.12).normalize();if(nt>.6)X.sunDir.set(-.45,.85,.3).normalize();
+ const a=Math.min(1,Math.max(0,(h-5.5)/13.5));const an=lerp(-1.05,1.05,a);const s=X.sun;const el=nt>.5?1.1:lerp(.42,1.15,Math.sin(a*Math.PI));(X.sunDir||(X.sunDir=new T.Vector3())).set(Math.sin(an)*Math.cos(el),Math.sin(el),Math.cos(an)*.55+.12).normalize();if(nt>.6)X.sunDir.set(-.45,.85,.3).normalize();
  s.color.copy(C(C(0xfff3e0,0xffa25c,gold),0x8c9cbc,nt));s.intensity=(lerp(1.25,3.1,day)+gold*.5)*(1-rain*.55)*(1-red*.25);X.hemi.color.copy(C(C(0xcfe2f2,0xffc9a0,gold*.5),0x424c60,nt));X.hemi.groundColor.copy(C(0x6b6350,0x141a24,nt));X.hemi.intensity=lerp(1.02,.72,day)*(1-rain*.2);X.scene.environmentIntensity=lerp(.18,.3,day);
- if(red){s.color.lerp(new T.Color(0xff5a3a),red*.6);X.hemi.color.lerp(new T.Color(0x9a3a2a),red*.5)}
+ if(red){s.color.lerp(K1.set(0xff5a3a),red*.6);X.hemi.color.lerp(K1.set(0x9a3a2a),red*.5)}
  if(indoor){X.hemi.intensity=lerp(X.hemi.intensity,.8-red*.35,indoor*.5);s.intensity*=1-.34*indoor*day}
- const fg=C(C(C(0xa9b4ae,0xd9a878,gold*.75),0x0c1018,nt),0x7d8486,rain*.4*day);if(red)fg.lerp(new T.Color(0x5a2018),red*.5);X.scene.fog.color.copy(fg);X.scene.background.copy(fg);if(fog)fg.lerp(new T.Color(0xaeb4b0).lerp(new T.Color(0x1a2028),nt),fog*.8);if(storm)fg.multiplyScalar(.82);X.scene.fog.color.copy(fg);X.scene.background.copy(fg);if(fog)s.intensity*=1-.55*fog;if(storm)s.intensity*=.62;X.scene.fog.density=lerp(.011,.019,nt)+rain*.008+fog*.0145;X.r.toneMappingExposure=lerp(1.2,1.0,day);
+ const fg=C(C(C(0xa9b4ae,0xd9a878,gold*.75),0x0c1018,nt),0x7d8486,rain*.4*day);if(red)fg.lerp(K1.set(0x5a2018),red*.5);X.scene.fog.color.copy(fg);X.scene.background.copy(fg);if(fog)fg.lerp(K1.set(0xaeb4b0).lerp(K2.set(0x1a2028),nt),fog*.8);if(storm)fg.multiplyScalar(.82);X.scene.fog.color.copy(fg);X.scene.background.copy(fg);if(fog)s.intensity*=1-.55*fog;if(storm)s.intensity*=.62;X.scene.fog.density=lerp(.011,.019,nt)+rain*.008+fog*.0145;X.r.toneMappingExposure=lerp(1.2,1.0,day);
  if(X.grade){X.grade.uniforms.uNight.value=nt;X.grade.uniforms.uRed.value=red}return nt}
 
 // ---- 鏡頭
 const foc=new T.Vector3();
 export function camera(dt,p,look,snap,far=1){const k=snap?1:1-Math.exp(-dt*6);const port=X.H>X.W,po=port&&isPhone?1.7:0;V.set(p.x+look.x+Math.sin(X.az)*po,0,p.z+look.z+Math.cos(X.az)*po);foc.lerp(V,k);X.fz=snap?far:(X.fz||1)+(far-(X.fz||1))*(1-Math.exp(-dt*1.8));const d=(port?22:16.5)*X.zoom*X.fz,pt=(port?.98:.9)-(X.tilt||0);const az=X.az;const c=X.cam;V2.set(Math.sin(az)*Math.cos(pt),Math.sin(pt),Math.cos(az)*Math.cos(pt)).multiplyScalar(d);c.position.copy(foc).add(V2);c.position.y+=.8;
- if(X.shake>.001){c.position.x+=(Math.random()-.5)*X.shake;c.position.y+=(Math.random()-.5)*X.shake;X.shake*=Math.exp(-dt*7)}c.lookAt(foc.x,.8,foc.z);CUT.dir.value.set(Math.sin(az),Math.cos(az));CUT.pl.value.set(p.x,0,p.z);
- const s=X.sun;if(X.sunDir){const g=48/s.shadow.mapSize.x*4;const cx=Math.round(foc.x/g)*g,cz=Math.round(foc.z/g)*g;s.target.position.set(cx,0,cz);s.position.copy(X.sunDir).multiplyScalar(38).add(s.target.position)}}
+ if(X.shake>.001){c.position.x+=(Math.random()-.5)*X.shake;c.position.y+=(Math.random()-.5)*X.shake;X.shake*=Math.exp(-dt*7)}c.lookAt(foc.x,.8+foc.y,foc.z);CUT.dir.value.set(Math.sin(az),Math.cos(az));CUT.pl.value.set(p.x,0,p.z);
+ sunAt()}
+// 換到地上或地下時，鏡頭跟著平移過去，畫面才不會跳
+export function camShift(dz,dy){foc.z+=dz;foc.y+=dy;X.cam.position.z+=dz;X.cam.position.y+=dy}
 // 把最近的燈分配給固定數量的點光源
-export function lamps(list,p,nt,pow=1){const c=list.filter(l=>l.on!==false).map(l=>[l,(l.x-p.x)**2+(l.z-p.z)**2]).sort((a,b)=>a[1]-b[1]);X.pts.forEach((q,i)=>{const e=c[i];if(!e||e[1]>900){q.intensity=0;return}const l=e[0];q.position.set(l.x,l.y,l.z);q.color.set(l.c||0xffc98a);q.distance=l.r||9;const n=l.always?(l.core?1:l.i>20?.45+nt*.55:.16+nt*.76):nt;const f=l.flick?(.72+.28*Math.sin(U.time.value*13+l.x)*Math.sin(U.time.value*7.3)):1;q.intensity=(l.i||14)*n*f*(l.fire?1:pow)})}
+const LB=[],LD=new Float64Array(12);
+export function lamps(list,p,nt,pow=1){const N_=X.pts.length;let m=0;for(const l of list){if(l.on===false)continue;const a=l.x-p.x,b=l.z-p.z,d=a*a+b*b;if(d>900)continue;let i=m<N_?m++:d<LD[N_-1]?N_-1:-1;if(i<0)continue;while(i>0&&LD[i-1]>d){LD[i]=LD[i-1];LB[i]=LB[i-1];i--}LD[i]=d;LB[i]=l}for(let i=0;i<N_;i++){const q=X.pts[i];if(i>=m){q.intensity=0;continue}const l=LB[i];q.position.set(l.x,l.y,l.z);q.color.set(l.c||0xffc98a);q.distance=l.r||9;const n=l.always?(l.core?1:l.i>20?.45+nt*.55:.16+nt*.76):nt;const f=l.flick?(.72+.28*Math.sin(U.time.value*13+l.x)*Math.sin(U.time.value*7.3)):1;q.intensity=(l.i||14)*n*f*(l.fire?1:pow)}}
 
 // ---- 特效
 const N=700;let pi=0;const P={};
@@ -113,7 +134,7 @@ function fxInit(s){const g=new T.BufferGeometry();P.pos=new Float32Array(N*3);P.
  {const q=new T.PlaneGeometry(.2,.5);q.rotateX(-Math.PI/2);const m=P.skm=new T.InstancedMesh(q,new T.MeshBasicMaterial({color:0x0b0b0c,transparent:true,opacity:.42,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-3}),260);m.count=0;m.n=0;m.frustumCulled=false;s.add(m)}
  P.scorch=[];const rg=new T.BufferGeometry();P.rain=new Float32Array(1100*6);rg.setAttribute('position',new T.BufferAttribute(P.rain,3));P.rm=new T.LineSegments(rg,new T.LineBasicMaterial({color:0xaec4d4,transparent:true,opacity:.28}));P.rm.frustumCulled=false;P.rm.visible=false;s.add(P.rm);for(let i=0;i<1100;i++){P.rain[i*6]=Math.random()*40-20;P.rain[i*6+1]=Math.random()*16;P.rain[i*6+2]=Math.random()*40-20}}
 // add=true 用加亮混合（火、火花）
-export function puff(x,y,z,{vx=0,vy=0,vz=0,c=0x888888,a=.5,s0=.3,s1=1,life=1,g=0,add=false,drag=1.5}={}){const i=pi=(pi+1)%N;P.pos.set([x,y,z],i*3);P.vel.set([vx,vy,vz],i*3);const k=new T.Color(c);P.col.set([k.r,k.g,k.b,add?-a:a],i*4);P.a[i]=add?-a:a;P.life[i]=P.max[i]=life;P.gr[i]=g;P.sz[i*2]=s0;P.sz[i*2+1]=s1;P.drag[i]=drag}
+export function puff(x,y,z,{vx=0,vy=0,vz=0,c=0x888888,a=.5,s0=.3,s1=1,life=1,g=0,add=false,drag=1.5}={}){const i=pi=(pi+1)%N,j=i*3,q=i*4,k=K1.set(c);P.pos[j]=x;P.pos[j+1]=y;P.pos[j+2]=z;P.vel[j]=vx;P.vel[j+1]=vy;P.vel[j+2]=vz;P.col[q]=k.r;P.col[q+1]=k.g;P.col[q+2]=k.b;P.col[q+3]=add?-a:a;P.a[i]=add?-a:a;P.life[i]=P.max[i]=life;P.gr[i]=g;P.sz[i*2]=s0;P.sz[i*2+1]=s1;P.drag[i]=drag}
 const rn=(a,b)=>a+Math.random()*(b-a);
 const sM=new T.Matrix4(),sQ=new T.Quaternion(),sU=new T.Vector3(0,1,0),s1=new T.Vector3(1,1,1);
 export const fx={
@@ -134,7 +155,7 @@ export function fxTick(dt,p,rain){for(let i=0;i<N;i++){if(P.life[i]<=0){P.siz[i]
  P.g.attributes.position.needsUpdate=P.g.attributes.pc.needsUpdate=P.g.attributes.ps.needsUpdate=true;P.m.uniforms.h.value=(X.comp?X.r.getPixelRatio():X.r.getPixelRatio())*X.H/(2*Math.tan(X.cam.fov*Math.PI/360));
  for(const m of P.tr)if(m.visible){m.t-=dt;m.material.opacity=Math.max(0,m.t/.07);if(m.t<=0)m.visible=false}X.muz.intensity*=Math.exp(-dt*22);if(X.muz.intensity<.05)X.muz.intensity=0;
  P.rm.visible=rain>0;if(rain>0){P.rm.position.set(p.x,0,p.z);const a=P.rain,n=rain>1?1100:520;P.rm.geometry.setDrawRange(0,n*2);P.rm.material.opacity=rain>1?.36:.28;for(let i=0;i<(rain>1?5:2);i++)if(Math.random()<dt*40)puff(p.x+rn(-13,13),.05,p.z+rn(-11,11),{vy:.5,c:0xb8c8d4,a:.32,s0:.1,s1:.3,life:.22});for(let i=0;i<n;i++){let y=a[i*6+1]-dt*17;if(y<0){y+=16;a[i*6]=rn(-20,20);a[i*6+2]=rn(-20,20)}a[i*6+1]=y;a[i*6+3]=a[i*6]+.06;a[i*6+4]=y+.55;a[i*6+5]=a[i*6+2]}P.rm.geometry.attributes.position.needsUpdate=true}}
-export function render(){X.pre?.();if(self.__nr)return;X.r.info.reset();{const m=X.r.shadowMap,k=X.soft?6:isPhone||X.q<2?2:1;m.autoUpdate=k<2;if(k>1)m.needsUpdate=(X.fn=(X.fn||0)+1)%k==1||!X.sun?.shadow.map}const q=X.diag&&tq();if(X.comp){X.grade.uniforms.uT.value=U.time.value%10;X.comp.render()}else X.r.render(X.scene,X.cam);q&&q()}
+export function render(){X.pre?.();if(self.__nr)return;X.r.info.reset();{const m=X.r.shadowMap,k=X.soft?6:1,t=performance.now();m.autoUpdate=false;/* 新場景的第一格燈光還沒登記好，影子晚一格畫 */const u=X.scene.userData,f0=!u.f0;u.f0=1;const go=!f0&&((X.fn=(X.fn||0)+1)%k==0||!X.sun?.shadow.map||SH.move);m.needsUpdate=go;if(go){if(SH.move||SH.dirty&&t-SH.t>140||!SH.s){SH.need=true;SH.move=SH.dirty=false;SH.t=t}SH.run=1}}const q=X.diag&&tq();if(X.comp){X.grade.uniforms.uT.value=U.time.value%10;X.comp.render()}else X.r.render(X.scene,X.cam);SH.run=0;X.cam.layers.mask=3;q&&q()}
 // 量顯示卡真正花的時間（打開「顯示幀數」才量）
 const TQ={e:undefined,w:[],b:null};function tq(){const gl=X.r.getContext();if(TQ.e===undefined)TQ.e=gl.getExtension('EXT_disjoint_timer_query_webgl2')||null;const e=TQ.e;if(!e)return;while(TQ.w.length&&gl.getQueryParameter(TQ.w[0],gl.QUERY_RESULT_AVAILABLE)){const o=TQ.w.shift();if(!gl.getParameter(e.GPU_DISJOINT_EXT)){const v=gl.getQueryParameter(o,gl.QUERY_RESULT)/1e6;X.gms=X.gms==null?v:X.gms+(v-X.gms)*.1}gl.deleteQuery(o)}if(TQ.w.length>5)return;const o=gl.createQuery();gl.beginQuery(e.TIME_ELAPSED_EXT,o);return()=>{gl.endQuery(e.TIME_ELAPSED_EXT);TQ.w.push(o)}}
 export function project(x,y,z,o){V.set(x,y,z).project(X.cam);o.x=(V.x*.5+.5)*X.W;o.y=(-V.y*.5+.5)*X.H;return V.z<1}

@@ -1,7 +1,7 @@
 // 新道具：醫療、投擲物、保養、弩箭回收、夜視鏡、命中提示
 import {A,T,prop} from './assets.js';
 import {X,fx,puff} from './gfx.js';
-import {G,rn,clamp,blast,eqh,gain,angd,shoot,setSmoke,setStep} from './actors.js';
+import {G,lvl,bf,rn,clamp,blast,eqh,gain,angd,shoot,setSmoke,setStep} from './actors.js';
 import {ITEMS,WEAPONS,gs} from './data.js';
 import {Gd} from './town.js';
 import {bldAt} from './stream.js';
@@ -10,7 +10,7 @@ import {dressGun} from './rig.js';
 import * as O from './ops.js';
 import * as L from './life.js';
 import * as g from './game.js';
-export const THROW=['gren','pipeb','molo','flashb','smokeb','flare','bait'];
+export const THROW=['gren','pipeb','molo','tkn','flashb','smokeb','flare','bait'];
 export const pickThrow=()=>{const S=G.S;return S.thr&&S.inv[S.thr]>0?S.thr:THROW.find(k=>S.inv[k]>0)||null};
 const bad=w=>(w.k=='bite'?4:w.k=='cut'?3:w.k=='glass'?2:1)+(w.band?0:3)+(w.sep?2:0);
 // 回傳 true 表示這個道具由這裡處理
@@ -22,7 +22,7 @@ export function use(k,eat){const S=G.S,ui=G.ui,say=g.say,hp=n=>S.hp=Math.min(g.m
  if(k=='adren'){eat(.6,'注射腎上腺素',()=>{O.take(k);S.adr=90;S.st=100;S.en=Math.min(100,S.en+20);say('心跳得很快！九十秒內不會累');sfx('ok2',.7);ui.hud()});return true}
  if(k=='saline'){ui.close();g.busy(2.4,'打點滴',()=>{O.take(k);S.water=Math.min(100,S.water+40);S.sal=(S.sal||0)+45;gain('aid',6);say('體力慢慢回來了');ui.hud()},{anim:'Fixing_Kneeling'});return true}
  if(k=='medk'){ui.close();g.busy(3.4,'處理所有傷口',()=>{O.take(k);for(const w of S.wounds){w.band=1;w.cl=1;w.sep=0;w.t*=.6}hp(60);gain('aid',16);say('傷口都處理好了');sfx('ok2',.6);ui.hud()},{anim:'Fixing_Kneeling'});return true}
- if(k=='repk'){const w=S.weps[S.cur],x=w&&WEAPONS[w.id];if(!x||x.t!='melee'||!x.dur)return say('先把要保養的近戰武器拿在手上',1),true;if(w.dur>=x.dur*.95)return say(`${x.n}還很好，不用保養`),true;ui.close();g.busy(2.6,'保養'+x.n,()=>{O.take(k);w.dur=Math.min(x.dur,w.dur+x.dur*.6);gain('mech',6);say(`${x.n}保養好了`);sfx('metal2',.6);ui.hud()},{anim:'Fixing_Kneeling'});return true}
+ if(k=='repk'){const w=S.weps[S.cur],x=w&&WEAPONS[w.id];if(!x||x.t!='melee'||!x.dur)return say('先把要保養的近戰武器拿在手上',1),true;if(w.id=='torch')return say('火把燒完就沒了，沒辦法保養',1),true;if(w.dur>=x.dur*.95)return say(`${x.n}還很好，不用保養`),true;ui.close();g.busy(2.6,'保養'+x.n,()=>{O.take(k);w.dur=Math.min(x.dur,w.dur+x.dur*.6);gain('mech',6);say(`${x.n}保養好了`);sfx('metal2',.6);ui.hud()},{anim:'Fixing_Kneeling'});return true}
  if(THROW.includes(k)){S.thr=k;say(`投擲時會用${ITEMS[k].n}`);sfx('click',.5);ui.hud();ui.re();return true}
  return false}
 
@@ -31,7 +31,8 @@ G.smk=[];const FL=[],PB=[],BO=[];
 export function land(p){const x=p.tx,z=p.tz;
  if(p.id=='smokeb'){sfx('hiss',.9,1,x,z);G.smk.push({x,z,r:1.2,R:4.4,t:14});return true}
  if(p.id=='flashb'){sfx('fbang',1,1,x,z);X.muz.position.set(x,1.6,z);X.muz.intensity=260;for(let i=0;i<10;i++)puff(x+rn(-.3,.3),.8,z+rn(-.3,.3),{vx:rn(-3,3),vy:rn(0,3),vz:rn(-3,3),c:0xffffff,a:4,s0:.8,s1:.1,life:.22,add:true});if(Math.hypot(G.P.x-x,G.P.z-z)<4)G.flashT=1;if(!p.ro){stun(x,z,6.5,4);if(G.net)G.ev({e:'sn',x:+x.toFixed(1),z:+z.toFixed(1),r:6.5,t:4});G.nz(x,z,40,'boom')}return true}
- if(p.id=='flare'){const m=prop('flares');m.position.set(x,.06,z);m.rotation.y=rn(0,6);X.scene.add(m);const l={x,y:1.1,z,i:46,r:16,c:0xff5a3a,always:1,flick:1,core:1};G.lamps.push(l);FL.push({x,z,t:32,k:0,m,l,ro:p.ro});sfx('hiss',.7,1.2,x,z);return true}
+ if(p.id=='tkn'){if(p.ro)return true;const z=zAt(p.tx,p.tz,1.15);if(z){const q=z.mode<2?1.6:1,cr=Math.random()<.15;z.damage(66*q*(1+.05*lvl('melee')+.08*bf('str'))*(cr?2:1),(z.x-p.x0)/9,(z.z-p.z0)/9,1.2,cr);sfx('flesh'+(1+(Math.random()*3|0)),.7,1.1,x,z.z);if(!p.ro)G.hooks.hitm(z,cr);gain('melee',1.4)}else{sfx('metal1',.35,1.6,x,p.tz);fx.spark(x,.6,p.tz,2)}if(Math.random()<.82)G.hooks.bolt(x+rn(-.3,.3),p.tz+rn(-.3,.3),'tkn');return true}
+ if(p.id=='flare'){if(p.dm&&!p.ro){const e=zAt(p.tx,p.tz,1.3);if(e){e.damage(p.dm,(e.x-p.x0)/9,(e.z-p.z0)/9,1.6);e.afx?.({b:6});G.hooks.hitm(e,0)}}const m=prop('flares');m.position.set(x,.06,z);m.rotation.y=rn(0,6);X.scene.add(m);const l={x,y:1.1,z,i:46,r:16,c:0xff5a3a,always:1,flick:1,core:1};G.lamps.push(l);FL.push({x,z,t:32,k:0,m,l,ro:p.ro});sfx('hiss',.7,1.2,x,z);return true}
  if(p.id=='pipeb'){const m=prop('pipeb');m.position.set(x,.05,z);X.scene.add(m);PB.push({x,z,t:2.6,k:0,m,ro:p.ro});return true}
  if(p.id=='a40'&&p.ro)return true;
  return p.ro}
@@ -40,7 +41,9 @@ export function stun(x,z,r,t){for(const e of G.Z)if(!e.dead&&!e.net&&Math.hypot(
 export const smoked=(x0,z0,x1,z1)=>{for(const s of G.smk){const r=s.r*.8,dx=x1-x0,dz=z1-z0,l=dx*dx+dz*dz||1,t=clamp(((s.x-x0)*dx+(s.z-z0)*dz)/l,0,1);if(Math.hypot(x0+dx*t-s.x,z0+dz*t-s.z)<r)return true}return false};
 setSmoke(smoked);
 // ---- 弩箭：沒斷的可以撿回來
-G.hooks.bolt=(x,z)=>{if(BO.length>24){BO[0].m.removeFromParent();BO.shift()}const m=prop('boltp');m.scale.set(.9,.9,.9);m.position.set(x,.32,z);m.rotation.set(0,rn(0,6),-1.1);X.scene.add(m);BO.push({x,z,m,t:0})};
+const zAt=(x,z,r)=>{let b=null;for(const e of G.Z){if(e.dead)continue;const d=Math.hypot(e.x-x,e.z-z)-e.rad*.5;if(d<r){r=d;b=e}}return b};
+const BM_={bolt:['boltp',.32,-1.1,.9],arrow:['arrow1',.62,-1.1,1],harp:['harp1',.74,-1.05,1],tkn:['tknife',.2,2.7,1.1]};
+G.hooks.bolt=(x,z,k='bolt')=>{if(BO.length>30){BO[0].m.removeFromParent();BO.shift()}const[n,y,r,s]=BM_[k]||BM_.bolt,m=prop(n);m.scale.set(s,s,s);m.position.set(x,y+G.gy(x,z),z);m.rotation.set(0,rn(0,6),r+rn(-.12,.12));X.scene.add(m);BO.push({x,z,m,k,t:0})};
 // ---- 命中提示
 G.hooks.hitm=(z,hd)=>{const d=z.dead||z.hp<=0;G.hm={x:z.x,y:1.5*(z.s||1),z:z.z,t:d?.34:.2,k:d?2:hd?1:0};sfx(d?'killm':'hitm',d?.4:.28,hd?1.25:1)};
 let nv=null;
@@ -50,7 +53,7 @@ export function tick(dt){const S=G.S,P=G.P;if(G.hm&&(G.hm.t-=dt)<=0)G.hm=null;if
  for(let i=G.smk.length-1;i>=0;i--){const s=G.smk[i];s.t-=dt;s.r+=(s.R-s.r)*Math.min(1,dt*1.6);if(s.t<=0){G.smk.splice(i,1);continue}s.k=(s.k||0)-dt;while(s.k<0){s.k+=.05;const a=rn(0,6.3),q=Math.sqrt(Math.random())*s.r*.85;puff(s.x+Math.cos(a)*q,rn(.2,1.5),s.z+Math.sin(a)*q,{vy:rn(.05,.35),vx:rn(-.2,.2),vz:rn(-.2,.2),c:0xb9b9ae,a:.42*Math.min(1,s.t*.5),s0:1.1,s1:2.4,life:rn(1.6,2.6),drag:.4})}}
  for(let i=FL.length-1;i>=0;i--){const f=FL[i];f.t-=dt;f.l.i=46*Math.min(1,f.t*.3);if(Math.random()<dt*26)puff(f.x+rn(-.05,.05),.15,f.z+rn(-.05,.05),{vx:rn(-.6,.6),vy:rn(1,2.6),vz:rn(-.6,.6),c:0xff6a3a,a:3,s0:.12,s1:.03,life:.35,add:true,g:3});if(Math.random()<dt*5)fx.smoke(f.x,.4,f.z,0xa8685a,.3);f.k-=dt;if(f.k<0){f.k=2.2;if(!f.ro)L.noise(f.x,f.z,30,'horn')}if(f.t<=0){f.m.removeFromParent();const j=G.lamps.indexOf(f.l);if(j>=0)G.lamps.splice(j,1);FL.splice(i,1)}}
  for(let i=PB.length-1;i>=0;i--){const b=PB[i];b.t-=dt;b.k-=dt;if(b.k<0){b.k=Math.max(.09,b.t*.17);sfx('click',.8,1.8,b.x,b.z);fx.spark(b.x,.15,b.z,2,0xff5030);if(!b.ro)L.noise(b.x,b.z,20,'horn')}if(b.t<=0){b.m.removeFromParent();PB.splice(i,1);if(!b.ro)blast(b.x,b.z,3.7,165,true)}}
- for(let i=BO.length-1;i>=0;i--){const b=BO[i];b.t+=dt;if(!P.dead&&!P.car&&Math.hypot(P.x-b.x,P.z-b.z)<.95){O.give('bolt');sfx('pick',.35,1.4);b.m.removeFromParent();BO.splice(i,1);G.ui.hud()}else if(b.t>240){b.m.removeFromParent();BO.splice(i,1)}}
+ for(let i=BO.length-1;i>=0;i--){const b=BO[i];b.t+=dt;if(!P.dead&&!P.car&&Math.hypot(P.x-b.x,P.z-b.z)<.95){O.give(b.k);sfx('pick',.35,1.4);b.m.removeFromParent();BO.splice(i,1);G.ui.hud()}else if(b.t>300){b.m.removeFromParent();BO.splice(i,1)}}
  // 夜視鏡
  const on=!!eqh('nv')&&G.nt>.25&&!P.dead;if(on){if(!nv){nv={x:P.x,y:4.2,z:P.z,i:0,r:22,c:0x8dffb0,always:1,core:1};G.lamps.push(nv)}nv.x=P.x;nv.z=P.z;nv.i=30*Math.min(1,(G.nt-.2)*2)}else if(nv){const j=G.lamps.indexOf(nv);if(j>=0)G.lamps.splice(j,1);nv=null}X.nv=on?1:0}
 // ---- 改槍畫面上那把槍：用同一個繪圖器畫到小畫布

@@ -30,6 +30,9 @@ export const SETS=[
  {id:'hand',n:'口袋裡的脾氣',need:['w:pistol','w:revolver','w:magnum','w:apistol'],c:3,r:'開槍後座力小一成五',m:{rc:.85}},
  {id:'long',n:'一發就夠',need:['w:sniper','w:dmr','w:xbow'],r:'比較不容易被發現（一成）',m:{vis:.9}},
  {id:'heavy',n:'重火力',need:['w:lmg','w:gl','w:amr'],r:'爆炸傷害多一成五',m:{blast:1.15}},
+ {id:'quie',n:'安靜的獵人',need:['w:bow','w:cbow','w:slshot'],r:'射出去的箭更容易撿回來',m:{arp:1.3}},
+ {id:'movi',n:'老電影裡的槍',need:['w:lever','w:dbl','w:tommy'],r:'開槍後座力小一成二',m:{rc:.88}},
+ {id:'farw',n:'農夫的怒火',need:['w:scythe','w:sickle','w:pitch'],r:'近戰傷害多 6%',m:{mel:1.06}},
  {id:'blade',n:'刀、刀、吉他',need:['w:katana','w:machete','w:guitar'],r:'近戰傷害多 8%',m:{mel:1.08}},
  {id:'book',n:'讀書人的櫃子',need:['bk_carp','bk_mech','bk_cook','bk_farm','bk_aid','bk_gun','bk_rear','bk_fish'],c:5,r:'學東西快一成',m:{xp:1.1}},
  {id:'old',n:'以前的日子',need:['watch','novel','smokes','wine'],r:'每天早上心情 +6',m:{mood:6}},
@@ -65,7 +68,7 @@ let glass=null;
 export function show(b){const d=FT[b.ft].disp,L=items(b),k=L.join();if(b.dkk===k)return;b.dkk=k;for(const m of b.dkm||[])m.removeFromParent();b.dkm=[];
  if(d.glass&&!b.gls){glass=glass||new T.MeshStandardMaterial({color:0xd6ecec,transparent:true,opacity:.12,roughness:.06,metalness:0,envMapIntensity:1.6,depthWrite:false});b.gls=new T.Mesh(new T.BoxGeometry(.94,1.42,.43),glass);b.gls.position.set(0,1.08,.005);b.gls.renderOrder=3;b.g.add(b.gls)}
  L.forEach((k,i)=>{const[x,y,z,mx]=d.p[i],it=O.itm(k),w=it.wp&&WEAPONS[it.wp],m=w?w.m:it.i||k;if(!A.geo[m])return;const s=A.size[m],bb=A.geo[m].boundingBox||(A.geo[m].computeBoundingBox(),A.geo[m].boundingBox),o=prop(m),h=new T.Group();
-  if(d.k=='gun'||w){const q=(w.sc||1)*Math.min(1.12,mx/Math.max(...s)/(w.sc||1));o.scale.setScalar(q);if(w.t=='gun'){if(it.m)dressGun(o,it.wp,it.m);o.position.set(-(bb.min.x+bb.max.x)/2*q,-(bb.min.y+bb.max.y)/2*q+.03,0)}else if(s[1]>s[0]&&s[1]>s[2]){o.rotation.z=Math.PI/2;o.position.set((bb.min.y+bb.max.y)/2*q,0,0)}else if(s[2]>s[0]){o.rotation.y=Math.PI/2;o.position.set(-(bb.min.z+bb.max.z)/2*q,-(bb.min.y+bb.max.y)/2*q,0)}else o.position.set(-(bb.min.x+bb.max.x)/2*q,-(bb.min.y+bb.max.y)/2*q,0)}
+  if(d.k=='gun'||w){const q=(w.sc||1)*Math.min(1.12,mx/Math.max(...s)/(w.sc||1));o.scale.setScalar(q);if(w.t=='gun'&&!w.bow){if(it.m)dressGun(o,it.wp,it.m);o.position.set(-(bb.min.x+bb.max.x)/2*q,-(bb.min.y+bb.max.y)/2*q+.03,0)}else if(s[1]>s[0]&&s[1]>s[2]){o.rotation.z=Math.PI/2;o.position.set((bb.min.y+bb.max.y)/2*q,0,0)}else if(s[2]>s[0]){o.rotation.y=Math.PI/2;o.position.set(-(bb.min.z+bb.max.z)/2*q,-(bb.min.y+bb.max.y)/2*q,0)}else o.position.set(-(bb.min.x+bb.max.x)/2*q,-(bb.min.y+bb.max.y)/2*q,0)}
   else if(d.k=='fish'){/* 背朝上，側面朝外 */const lg=Math.max(s[0],s[2]),th=Math.min(s[0],s[2]),q=Math.min(2.4,.34/s[1],mx/lg*(.62+.38*Math.min(1,(ITEMS[k].w||1)/2))),t=s[2]>s[0],c=bb.getCenter(new T.Vector3());o.rotation.y=t?Math.PI/2:0;o.scale.setScalar(q);o.position.copy(c.multiplyScalar(-q).applyEuler(o.rotation));h.position.z=th*q/2+.012}
   else{const q=Math.min(1.7,mx/Math.max(...s));o.scale.setScalar(q);o.position.set(-(bb.min.x+bb.max.x)/2*q,-bb.min.y*q,-(bb.min.z+bb.max.z)/2*q);h.rotation.y=.18*((i%2)*2-1)}
   o.castShadow=false;const r=new T.Group();r.position.set(x,y,z);r.add(h);h.add(o);b.g.add(r);b.dkm.push(r)})}

@@ -18,6 +18,7 @@ let R=null;function res(){if(R)return R;const flat=(w,d,y=0)=>{const g=new T.Pla
  const spill=new T.BufferGeometry();spill.setAttribute('position',new T.Float32BufferAttribute([-.5,0,0,.5,0,0,1.15,0,2.6,-1.15,0,2.6],3));spill.setAttribute('uv',new T.Float32BufferAttribute([0,1,1,1,1,0,0,0],2));spill.setIndex([0,3,1,1,3,2]);spill.computeVertexNormals();
  const wg=add(win,0xffb766,.0);wg.side=T.DoubleSide;wg.onBeforeCompile=cutIn;wg.customProgramCacheKey=()=>'cutb';
  return R={flat,g:{aoR:flat(1,1),aoB:flat(1,1),aoW:flat(1,1),cone,pool:flat(1,1),halo:new T.PlaneGeometry(1,1),win:new T.PlaneGeometry(1,1),spill},m:{aoR:dark(round,.5),aoB:dark(box,.5),aoW:dark(strip,.42),cone:add(beam,0xffc27a,0,{side:T.DoubleSide}),pool:add(glow,0xffb060,0),win:wg,spill:add(beam,0xffb060,0,{side:T.DoubleSide}),head:add(beam,0xfff0cc,0,{side:T.DoubleSide})},t:{round,box,glow,beam,fogT}}}
+export const aoKit=()=>res();
 // 給 stream 用：每次開局重建實例池
 export function pools(Pool,Pl){const r=res();const mk=(k,g,m,cap)=>{Pl[k]=new Pool(r.g[g],r.m[m],cap,{cast:false,grow:1,show:200});Pl[k].ro=k.startsWith('ao')?1:4};mk('aoR','aoR','aoR',512);mk('aoB','aoB','aoB',1024);mk('aoW','aoW','aoW',2048);mk('lcone','cone','cone',128);mk('lpool','pool','pool',128);mk('wglow','win','win',512);mk('wspill','spill','spill',512)}
 const LV=()=>X.q;// 0 流暢 1 均衡 2 高畫質

@@ -1,10 +1,11 @@
 // 倖存者的身體：走路、開門、坐下、睡覺、做事、守窗戶開槍、跟著你出門。房主這邊算，隊友那邊照著演
 import {A,T,U,character,prop} from './assets.js';
 import {X,fx,seen} from './gfx.js';
-import {G,Player,rn,pick,clamp,angd,minD,people,shoot,shotSnd,carDist} from './actors.js';
+import {G,Player,rn,pick,clamp,angd,minD,people,shoot,shotSnd,carDist,lobAt} from './actors.js';
 import {attach,wear,body,dressGun,eject} from './rig.js';
 import {TN,Gd,W,CH as CH_,UZ} from './town.js';
 import {bldAt} from './stream.js';
+import * as Ar from './arms.js';
 import {FT,WEAPONS,SEAT,LAY,ITEMS} from './data.js';
 import * as O from './ops.js';
 import * as C from './cars.js';
@@ -17,6 +18,7 @@ import * as Wh from './wh.js';
 import * as Ev from './events.js';
 import {Track} from './net.js';
 import * as Sw from './sewer.js';
+import * as Bm from './base.js';
 import {sfx,loop} from './sfx.js';
 const PI=Math.PI,HP=PI/2,F2=v=>Math.round(v*100)/100,MB=[0,0,0,0];
 export const V=new Map();let lT=0,sT=0,cT=9,was=null,fT=0,FU=[];
@@ -125,24 +127,25 @@ export class Folk extends Player{constructor(p){super();this.mt=1;this.fk=1;this
   if(this.car)this.off();
   // 到家了：第一次來的就住下
   if(p.d==null&&F.inH(this.x,this.z,1)&&F.inH(P.x,P.z,4)){F.arrive(p);this.trail.length=0;this.set(next(this));return}
-  if(Sw.isU(this.z)!==Sw.isU(P.z)){/* 你爬梯子，他跟著爬 */if((this.ldt=(this.ldt||0)+dt)>1.3){this.ldt=0;this.trail.length=0;const q=L.spot(P.x,P.z,.8,2.6)||[P.x,P.z];this.x=q[0];this.z=q[1];sfx('metal1',.35,.8,this.x,this.z)}this.mvw=0;return}this.ldt=0;const L_=this.trail,l=L_.at(-1);if(!l||Math.hypot(l[0]-P.x,l[1]-P.z)>.35)L_.push([P.x,P.z]);while(L_.length>240)L_.shift();const D=Math.hypot(P.x-this.x,P.z-this.z),i=[...V.values()].filter(q=>q.p.st=='fol'&&q.p.fo===p.fo).indexOf(this),gp=1.55+i*1.15;
+  if(Sw.isU(this.z)!==Sw.isU(P.z)){/* 你爬梯子，他跟著爬 */if((this.ldt=(this.ldt||0)+dt)>1.3){this.ldt=0;this.trail.length=0;const q=L.spot(P.x,P.z,.8,2.6)||beside(P)||[P.x,P.z];this.x=q[0];this.z=q[1];sfx('metal1',.35,.8,this.x,this.z)}this.mvw=0;return}this.ldt=0;const L_=this.trail,l=L_.at(-1);if(!l||Math.hypot(l[0]-P.x,l[1]-P.z)>.35)L_.push([P.x,P.z]);while(L_.length>240)L_.shift();const D=Math.hypot(P.x-this.x,P.z-this.z),i=[...V.values()].filter(q=>q.p.st=='fol'&&q.p.fo===p.fo).indexOf(this),gp=1.55+i*1.15;
   if(D<12&&this.foe(dt))return;
   if(D>42&&!P.car){const q=L.spot(P.x,P.z,7,12)||Sw.isU(P.z)&&L.spot(P.x,P.z,1,4);if(q){this.x=q[0];this.z=q[1];L_.length=0}return}
   if(D>gp+(this.mvw?0:.7)){while(L_.length>1&&Math.hypot(L_[0][0]-this.x,L_[0][1]-this.z)<.5)L_.shift();let n=0;for(let k=Math.min(L_.length-1,26);k>0;k--)if(line(this.x,this.z,L_[k][0],L_[k][1])){n=k;break}if(n)L_.splice(0,n);const t=L_[0]||[P.x,P.z],dx=t[0]-this.x,dz=t[1]-this.z,d=Math.hypot(dx,dz)||1,v=clamp((D-gp)*2.4,.8,p.ij?4:5.5),s=Math.min(d,v*dt);this.x+=dx/d*s;this.z+=dz/d*s;this.mvw=v;this.ry+=angd(this.ry,Math.atan2(dx,dz))*Math.min(1,dt*10)}else this.mvw=0}
  // 打殭屍。守窗戶的從窗口往外打，跟著你的看到就打
  foe(dt){const p=this.p,a=this.act,ps=a?.post&&this.on_?a.post:null,w=this.wep()?this.weapon():null,gun=w?.t=='gun';this.cd-=dt;this.dr=false;
-  if(p.ij>1||!ps&&p.st=='home'&&!this.tgz&&(G.tick+(this.sq||(this.sq=Math.random()*9|0)))%9)return false;const x=ps?ps.ox:this.x,z=ps?ps.oz:this.z,R=gun?Math.min(w.range,ps?20:12):1.75;let b=null,bd=R;for(const q of G.Z){if(q.dead||this.hu&&q.t.hu)continue;const d=Math.hypot(q.x-x,q.z-z);if(d>=bd||q.mode<2&&(!ps||d>9)&&d>4)continue;if(d>.6&&Gd.los(x,z,(q.x-x)/d,(q.z-z)/d,d,1)<d-.45)continue;bd=d;b=q}
+  if(p.ij>1||!ps&&p.st=='home'&&!this.tgz&&(G.tick+(this.sq||(this.sq=Math.random()*9|0)))%9)return false;const x=ps?ps.ox:this.x,z=ps?ps.oz:this.z,R=gun?Math.min(w.range,ps?20:12):w?Math.max(1.75,Math.min(2.6,w.range+.15)):1.75;let b=null,bd=R;for(const q of G.Z){if(q.dead||this.hu&&q.t.hu)continue;const d=Math.hypot(q.x-x,q.z-z);if(d>=bd||q.mode<2&&(!ps||d>9)&&d>4)continue;if(d>.6&&Gd.los(x,z,(q.x-x)/d,(q.z-z)/d,d,1)<d-.45)continue;bd=d;b=q}
   this.tgz=b;if(!b)return false;const dx=b.x-this.x,dz=b.z-this.z,d=Math.hypot(dx,dz)||.01;this.dr=true;this.aP={x:b.x,z:b.z,y:b.down>0?.3:1.25};this.ry+=angd(this.ry,Math.atan2(dx,dz))*Math.min(1,dt*12);this.mvw=0;if(this.sit)this.stand();
   if(gun&&!this.dry&&!(this.rel>0)){if(this.mag<=0){const n=this.load(w);if(!n){this.dry=1;setTimeout(()=>{this.dry=0},20000);if(p.st=='home'){if(G.S.flags.f_am!==G.S.day){G.S.flags.f_am=G.S.day;F.tell(`${p.n}沒有子彈了。家裡要放 ${ITEMS[w.ammo].n}`,1,1)}}else this.say_('我沒子彈了！');return false}this.mag=n;this.startRel(w.rl,w.rel*1.5);return true}
-   if(this.cd<=0&&Math.abs(angd(this.ry,Math.atan2(dx,dz)))<.2){this.mag--;this.cd=w.rate*(w.auto?4.2:2.8)+rn(.05,.35);const ac=F.acc(p),e=Math.atan2(b.x-x,b.z-z)+rn(-1,1)*(1-ac)*.2,u=Math.sin(e),v=Math.cos(e),mx=this.x+Math.sin(this.ry)*(.35+w.muz),mz=this.z+Math.cos(this.ry)*(.35+w.muz);this.recoil=.8;this.kk?.hit(0,rn(-1,1),1.8);shotSnd(w,rn(.94,1.04),.75,this.x,this.z);eject(this,w);fx.muzzle(mx,1.36,mz,Math.sin(this.ry),Math.cos(this.ry),w.sil?.35:.9);if(!w.nade)for(let i=0;i<(w.pel||1);i++){const q=e+rn(-1,1)*(w.pel?.05:.008);shoot(x,z,mx,1.36,mz,Math.sin(q),Math.cos(q),w.range,w.dmg*(p.j=='guard'?1:.85),w.pierce||1,false,w)}if(!this.hu)L.noise(x,z,(w.noise||30)*(ps?.4:.7),'gun');if(G.net)G.ev({e:'fr',n:1,w:p.w.split(':')[1]+(this.we.m?'|'+this.we.m:''),x:F2(x),z:F2(z),r:F2(e),c:0});this.sh_=(this.sh_||0)+1}return true}
-  if(!gun||this.dry){if(d<1.75&&this.cd<=0){const m=w&&!gun?w:WEAPONS.fist;this.cd=m.rate*1.45;this.once(m===WEAPONS.fist?pick(['Punch_Cross','Punch_Jab']):pick(['Sword_Attack','Sword_Regular_A']),m.rate*1.1);sfx('swing1',.35,1,this.x,this.z);const q=b;setTimeout(()=>{if(!q.dead&&!this.dead&&Math.hypot(q.x-this.x,q.z-this.z)<2.1){q.damage(m.dmg*(p.t=='hot'?1.2:.9)*(p.ij?.7:1),dx/d,dz/d,1.8);sfx('flesh'+(1+(Math.random()*3|0)),.5,1,q.x,q.z)}},m.rate*420)}return d<1.9}return true}
+   if(w.fl){if(this.cd<=0&&Math.abs(angd(this.ry,Math.atan2(dx,dz)))<.3){this.mag--;this.cd=w.rate*1.3;this.recoil=.2;Ar.spray(this,w,true);if(G.net&&this.mag%4==0)G.ev({e:'fr',n:1,fk:p.id,w:'flamet',x:F2(this.x),z:F2(this.z),r:F2(this.ry),c:0})}return true}
+   if(this.cd<=0&&Math.abs(angd(this.ry,Math.atan2(dx,dz)))<.2){this.mag--;this.cd=w.rate*(w.auto?4.2:2.8)+rn(.05,.35);const ac=F.acc(p),e=Math.atan2(b.x-x,b.z-z)+rn(-1,1)*(1-ac)*.2,u=Math.sin(e),v=Math.cos(e),mx=this.x+Math.sin(this.ry)*(.35+w.muz),mz=this.z+Math.cos(this.ry)*(.35+w.muz);this.recoil=.8;this.kk?.hit(0,rn(-1,1),1.8);shotSnd(w,rn(.94,1.04),.75,this.x,this.z);eject(this,w);if(!w.qt)fx.muzzle(mx,1.36,mz,Math.sin(this.ry),Math.cos(this.ry),w.sil?.35:.9);if(w.nade)lobAt(w,mx,mz,b.x+rn(-.6,.6),b.z+rn(-.6,.6),.85);else for(let i=0;i<(w.pel||1);i++){const q=e+rn(-1,1)*(w.pel?.05:.008);shoot(x,z,mx,1.36,mz,Math.sin(q),Math.cos(q),w.range,w.dmg*(p.j=='guard'?1:.85),w.pierce||1,false,w)}if(!this.hu)L.noise(x,z,(w.noise||30)*(ps?.4:.7),'gun');if(G.net)G.ev({e:'fr',n:1,w:p.w.split(':')[1]+(this.we.m?'|'+this.we.m:''),x:F2(x),z:F2(z),r:F2(e),c:0});this.sh_=(this.sh_||0)+1}return true}
+  if(!gun||this.dry){const rg=w&&!gun?Math.max(1.75,Math.min(2.6,w.range+.15)):1.75;if(d<rg&&this.cd<=0){const m=w&&!gun?w:WEAPONS.fist;this.cd=m.rate*1.45;this.once(m===WEAPONS.fist||m===WEAPONS.knuck||m.arc<.7?pick(['Punch_Cross','Punch_Jab']):m.grd?'Shield_Dash':pick(['Sword_Attack','Sword_Regular_A']),m.rate*1.1);sfx('swing1',.35,1,this.x,this.z);const q=b;setTimeout(()=>{if(!q.dead&&!this.dead&&Math.hypot(q.x-this.x,q.z-this.z)<rg+.35){q.damage(m.dmg*(p.t=='hot'?1.2:.9)*(p.ij?.7:1),dx/d,dz/d,m.kn||1.8);Ar.after(q,m);sfx('flesh'+(1+(Math.random()*3|0)),.5,1,q.x,q.z)}},m.rate*420)}return d<rg+.15}return true}
  load(w){const L_=this.lead?.(),n=w.mag;if(this.p.st=='home')return Wh.pull(w.ammo,n);if(L_===G.P){const S=G.S,m=Math.min(n,S.inv[w.ammo]||0);if(m){S.inv[w.ammo]-=m;if(S.inv[w.ammo]<=0)delete S.inv[w.ammo];G.ui.hud()}return m}return Math.min(n,8)}
  // 每一格
  update(dt){const p=this.p;this.mvw=0;if(G.auth){this.ox=this.x;this.oz=this.z;if(p.st=='fol')this.fol(dt);else if(p.st=='down'){this.dead=true}else if(p.st=='out')this.leave(dt);else this.home(dt);if(!this.car&&!this.sit&&!this.dead)this.push(dt)}else this.puppet(dt);this.draw(dt)}
  leave(dt){if(!this.lv){this.lv=1;if(this.sit)this.stand();const o=TN.home.ops.find(o=>o.front);this.act=null;if(!this.go(o.x,o.z+7))this.lv=2}this.sp=1.9;if(this.lv==1&&this.walk_(dt))this.lv=2;this.doors();if(this.lv==2&&!this.shut)this.gone=1}
  push(dt){for(const q of[...people(),...V.values()]){if(q===this||q.car||q.dead||q.sit)continue;const dx=this.x-q.x,dz=this.z-q.z,d=Math.hypot(dx,dz);if(d>=.52||d<.01)continue;const m=(.52-d)*Math.min(1,dt*6),x=this.x+dx/d*m,z=this.z+dz/d*m,c=Gd.i(x,z);if(c>=0&&pass(c)==1){this.x=x;this.z=z}}}
  puppet(dt){const q=this.tr?.at(G.net.view,MB);if(q){this.x=q[0];this.z=q[1];this.ry=q[2];this.y=q[3]}}
- pose_(){const a=this.act,on=this.on_&&!this.path&&a,mv=Math.hypot(this.vx,this.vz);const lay=this.sit?.lay;let lo=mv>4?'Sprint_Loop':mv>1.9?'Jog_Fwd_Loop':mv>.22?'Walk_Loop':'Idle_Loop',up=lo,ts=lo=='Sprint_Loop'?mv/5.6:lo=='Jog_Fwd_Loop'?mv/3.3:lo=='Walk_Loop'?mv/1.35:1;const gun=this.wep()&&this.weapon().t=='gun';if(this.dr&&gun){up='Pistol_Idle_Loop';if(mv<.25)lo=up}else if(this.sit){lo=up=lay?'LayToIdle':'Sitting_Idle_Loop';if(!lay&&a?.up)up=a.up;if(lay)ts=.0001}else if(on&&mv<.25){lo=a.lo||lo;up=a.up||lo}this.lo=lo;this.up=up;this.ts=ts;
+ pose_(){const a=this.act,on=this.on_&&!this.path&&a,mv=Math.hypot(this.vx,this.vz);const lay=this.sit?.lay;let lo=mv>4?'Sprint_Loop':mv>1.9?'Jog_Fwd_Loop':mv>.22?'Walk_Loop':'Idle_Loop',up=lo,ts=lo=='Sprint_Loop'?mv/5.6:lo=='Jog_Fwd_Loop'?mv/3.3:lo=='Walk_Loop'?mv/1.35:1;const gun=this.wep()&&this.weapon().t=='gun';if(this.dr&&gun){up='Pistol_Idle_Loop';if(mv<.25)lo=up}else if(this.dr&&this.wid=='shieldw')up='Idle_Shield_Loop';else if(this.sit){lo=up=lay?'LayToIdle':'Sitting_Idle_Loop';if(!lay&&a?.up)up=a.up;if(lay)ts=.0001}else if(on&&mv<.25){lo=a.lo||lo;up=a.up||lo}this.lo=lo;this.up=up;this.ts=ts;
   // 沒在守夜、沒跟著你時，武器收起來
   this.hid=!(this.p.w&&(this.p.st=='fol'||a?.arm||this.dr))||!!this.sit;this.tool(on&&a.tool||'')}
  draw(dt){const p=this.p,m=this.wm;if(A.lite!==this.lt){this.lt=A.lite;this.lk.off();this.lk=look(this.k,p)}for(const b of this.lk.bd)b.visible=p.ij>0;if(this.car){this.root.visible=false;this.setW();if(this.wm)this.wm.visible=false;return}
@@ -156,7 +159,9 @@ export class Folk extends Player{constructor(p){super();this.mt=1;this.fk=1;this
 }}
 
 // ---- 誰該出現在畫面上
-function want(p){if(p.st=='home')return Math.min(...people().map(q=>Math.hypot(q.x-TN.home.cx,q.z-TN.home.cz)))<52;if(p.st=='fol')return true;if(p.st=='down')return minD(p.x,p.z)<64;return false}
+// 地底下：在旁邊找一塊站得下的地方
+function beside(P){for(let i=0;i<16;i++){const a=rn(0,6.28),r=rn(.8,2.2),x=P.x+Math.sin(a)*r,z=P.z+Math.cos(a)*r;if(!Gd.blocked(x,z)&&(bldAt(x,z)||null)===(bldAt(P.x,P.z)||null))return[x,z]}return null}
+function want(p){if(p.st=='home')return Math.min(...people().map(q=>Math.hypot(q.x-TN.home.cx,(Bm.mine(q.x,q.z)?Sw.fz(q.z):q.z)-TN.home.cz)))<52;if(p.st=='fol')return true;if(p.st=='down')return minD(p.x,p.z)<64;return false}
 function scan(){FU=F.furn();if((rT-=.6)<0){rT=2.4;flood()}for(const p of F.all()){let f=V.get(p.id);const w=want(p)||p.st=='out'&&f&&!f.gone;if(w&&!f){f=new Folk(p);V.set(p.id,f);if(p.st=='home')f.set(next(f),1);else{f.x=p.x??TN.home.cx;f.z=p.z??TN.home.cz}if(p.st=='down'){f.dead=true;f.once('Death01',.05,true)}f.px=f.x;f.pz=f.z}else if(!w&&f){f.kill();V.delete(p.id)}else if(f){if(f.p!==p)f.p=p;if(f.dead&&p.st=='fol')f.up_();if(p.st!='out'&&f.lv){f.lv=0;f.gone=0;f.sp=1.35}}}for(const[id,f]of V)if(!F.get(id)){f.kill();V.delete(id)}}
 export function clear(){loop('gtr',0);for(const f of V.values())f.kill();V.clear();G.fkA=null;lT=0;rT=0;was=null}
 G.hooks.famgone=id=>{const f=V.get(id);if(f){f.kill();V.delete(id)}};G.hooks.famsync=()=>{lT=0};

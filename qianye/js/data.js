@@ -220,6 +220,53 @@ A('army',['kevlar',1,1,1],['mhelm',1.4,1,1],['boots',1.4,1,1],['tglov',1.2,1,1],
 LOOT.mini={n:[6,8],t:[['core',9,1,1],['m_sil',3,1,1],['m_red',2,1,1],['m_scope',2,1,1],['m_laser',2,1,1],['m_drum',2,1,1],['m_comp',2,1,1],['m_ext',2,1,1],['kevlar',2,1,1],['mhelm',2,1,1],['tglov',2,1,1],['gasm',2.4,1,1],['bag3',1,1,1],['medk',2.4,1,1],['morph',2,1,2],['adren',2,1,2],['a556',3,40,80],['a12',3,16,30],['a308',2,12,20],['a40',1.4,2,4],['w:m4',1.2,1,1],['w:bullpup',1.2,1,1],['w:smg2',1.2,1,1],['w:combat',1.2,1,1],['w:dmr',1,1,1],['w:katana',1,1,1],['tag',2,2,4]]};
 LOOT.vault={n:[9,12],t:[['core',9,2,3],['w:gl',5,1,1],['w:amr',4,1,1],['w:lmg',5,1,1],['a40',6,6,12],['a308',4,20,40],['a556',4,90,180],['riot',4,1,1],['rhelm',4,1,1],['nvg',4,1,1],['m_drum',2,1,1],['m_sil',3,1,1],['m_scope',2,1,1],['serum',3,1,1],['medk',3,1,2],['parts',3,6,12],['engine',2,1,3],['fuel',3,2,4]]};
 LOOT.plant={n:[2,4],t:[['fuel',5,1,3],['jerry',2,1,1],['metal',5,2,6],['parts',4,1,4],['wire',3,1,4],['powder',3,2,5],['gasm',1,1,1],['hazmat',.7,1,1],['gloves',2,1,1],['tbox',.6,1,1],['w:pickax',.8,1,1],['w:pipew',1.4,1,1],['a12',1.4,8,16],['a556',1.4,20,40],['engine',1.6,1,2],['energy',2,1,3]]};}
+// ================= 2.8 新增：更多武器 =================
+// 近戰：stun 暈幾秒 kd 打倒的機率 bld 流血幾秒 ign 著火幾秒 cr 多的要害機率 mx 一次打到幾隻 kn 打退的力道 grd 擋下後剩多少傷害 end 壞掉時的說法 d 特色
+// 遠程：qt 沒有槍口火光也不拋殼 arw 射出去可以撿回來的東西 arp 撿得回來的機率 fl 噴火 tip 給玩家看的特色
+Object.assign(WEAPONS,{
+ taser:{n:'電擊棒',t:'melee',dmg:16,rate:.62,range:1.6,arc:.9,w:.7,p:170,m:'taserw',dur:70,sta:3,stun:2.6,end:'沒電了',d:'打中的殭屍會抽搐兩秒多，動不了'},
+ chainw:{n:'鐵鍊',t:'melee',dmg:30,rate:.8,range:2.6,arc:1.9,w:1.8,p:22,m:'chainww',dur:200,sta:7,mx:4,kd:.14,kn:1.6,bl:1,d:'甩得很遠很寬，一次掃到四隻'},
+ flail:{n:'流星錘',t:'melee',dmg:92,rate:1.35,range:2.4,arc:1.5,w:4.6,p:90,m:'flailww',dur:110,sta:12,mx:3,kd:.5,kn:3,bl:1,d:'慢，但打中多半會倒地'},
+ sickle:{n:'鐮刀',t:'melee',dmg:36,rate:.5,range:1.5,arc:1.1,w:.6,p:24,m:'sicklew',dur:70,sta:3.5,bld:8,d:'割傷的殭屍會一直流血'},
+ scythe:{n:'大鐮刀',t:'melee',dmg:62,rate:1.15,range:2.5,arc:2.2,w:2.8,p:95,m:'scythew',dur:70,sta:10,mx:6,bld:5,d:'大範圍橫掃，一次六隻，還會流血'},
+ golf:{n:'高爾夫球桿',t:'melee',dmg:40,rate:.78,range:2,arc:1.1,w:.5,p:42,m:'golfw',dur:50,sta:5.5,cr:.25,kn:3,bl:1,d:'四分之一的機會敲中腦袋'},
+ knuck:{n:'指虎',t:'melee',dmg:21,rate:.34,range:1.3,arc:.9,w:.2,p:38,m:'knuckw',dur:300,sta:2.2,cr:.1,bl:1,d:'出拳很快，不太費力，很耐用'},
+ torch:{n:'火把',t:'melee',dmg:15,rate:.7,range:1.6,arc:1,w:.8,p:8,m:'torchw',dur:240,sta:4.5,ign:5,end:'燒完了',d:'拿著就有光，打中會著火。會慢慢燒完，下雨燒得更快'},
+ shieldw:{n:'防暴盾',t:'melee',dmg:20,rate:.85,range:1.5,arc:1.3,w:4.5,p:260,m:'shieldww',dur:260,sta:7,mx:4,kd:.4,kn:4.5,slow:.86,grd:.3,end:'被打破了',bl:1,d:'舉著就能擋住前面七成的傷害。攻擊是用盾撞開'},
+ pitch:{n:'乾草叉',t:'melee',dmg:47,rate:.82,range:2.6,arc:.55,w:1.9,p:40,m:'pitchw',dur:85,sta:6,mx:2,d:'刺得遠，殭屍還沒摸到你就先中招'},
+ bow:{n:'獵弓',t:'gun',cl:'bow',qt:1,arw:'arrow',arp:.7,dmg:62,rate:.4,range:21,mag:1,ammo:'arrow',spr:.028,rel:1.15,s:'g_bow',rc:.1,rl:'bow',sil:1,w:1,p:130,m:'boww',fly:'arrow1',bow:'bow',g:[0,-.01],f:[-.12,.05],muz:.25,noise:3,tip:'沒有聲音，箭多半撿得回來。趁牠沒發現時射傷害更高'},
+ cbow:{n:'複合弓',t:'gun',cl:'bow',qt:1,arw:'arrow',arp:.78,dmg:104,rate:.4,range:28,mag:1,ammo:'arrow',spr:.012,rel:1,s:'g_bow',rc:.12,rl:'bow',pierce:2,sil:1,w:1.8,p:640,m:'cboww',fly:'arrow2',bow:'cbow',g:[0,-.01],f:[-.14,.05],muz:.25,noise:3,tip:'比獵弓準也更有力，能穿過兩隻'},
+ slshot:{n:'彈弓',t:'gun',cl:'bow',qt:1,dmg:22,rate:.3,range:14,mag:1,ammo:'ball',spr:.04,rel:.55,s:'g_sling',rc:.05,rl:'sling',sil:1,w:.3,p:18,m:'slingw',fly:'ball1',bow:'slshot',g:[0,-.05],f:[-.09,.13],muz:.1,noise:2,tip:'很便宜，沒有聲音，打不痛'},
+ nailg:{n:'釘槍',t:'gun',cl:'nail',qt:1,dmg:15,rate:.12,range:9,mag:40,ammo:'nails',spr:.085,rel:1.7,s:'g_nail',auto:1,rc:.05,rl:'mag',w:2.4,p:150,m:'nailgw',fly:'nail1',g:[-.05,.055],muz:.19,noise:13,tip:'吃蓋東西用的釘子，聲音不大，打不遠'},
+ flamet:{n:'噴火器',t:'gun',cl:'fl',qt:1,fl:1,dmg:7,rate:.07,range:6.4,mag:60,ammo:'fgas',spr:.1,rel:3,s:'flame',auto:1,rc:.02,rl:'mag',w:9,slow:.9,p:1400,m:'flamew',g:[-.17,.08],f:[.126,.14],muz:.5,noise:20,tip:'前面一整片都燒到，離開火焰還會繼續燒'},
+ pipeg:{n:'土製獵槍',t:'gun',cl:'sg',dmg:17,pel:8,rate:.5,range:9,mag:1,ammo:'a12',spr:.17,rel:1.6,s:'g_shotgun',kick:1.2,rc:1,rl:'break',w:2,p:70,m:'pipegw',g:[-.185,.055],f:[.1,.12],muz:.46,noise:50,tip:'自己做得出來的槍，一次只能裝一發'},
+ flareg:{n:'信號槍',t:'gun',cl:'fg',dmg:55,rate:.6,range:20,mag:1,ammo:'flare',spr:.02,rel:1.5,s:'g_gl',rc:.35,rl:'break',nade:'flare',w:.9,p:140,m:'flaregw',g:[-.085,.035],muz:.15,noise:26,tip:'打中會燒起來，落點亮半分鐘，會把殭屍引過去'},
+ harpg:{n:'魚叉槍',t:'gun',cl:'xb',qt:1,arw:'harp',arp:.95,dmg:150,rate:.6,range:19,mag:1,ammo:'harp',spr:.014,rel:2.2,s:'g_xbow',rc:.25,rl:'xbow',pierce:4,sil:1,w:2.4,p:280,m:'harpgw',fly:'harp1',g:[-.21,.05],f:[.1,.125],muz:.6,noise:5,tip:'一次貫穿四隻，魚叉幾乎都撿得回來'},
+ lever:{n:'槓桿步槍',t:'gun',cl:'sr',dmg:96,rate:.58,range:28,mag:8,ammo:'a308',spr:.016,rel:3.6,s:'g_heavy',act:'lever',pierce:2,rc:.42,rl:'shell',w:3.4,p:760,m:'leverw',g:[-.225,.07],f:[.15,.125],muz:.57,noise:60,mt:{muz:[.555,.14],und:[.14,.1],bar:1},tip:'一發一發裝，隨時能停下來開火'},
+ dbl:{n:'雙管獵槍',t:'gun',cl:'sg',dmg:21,pel:9,rate:.3,range:13,mag:2,ammo:'a12',spr:.14,rel:1.9,s:'g_shotgun',kick:1.1,rc:.85,rl:'break',w:3.2,p:360,m:'dblw',g:[-.235,.065],f:[.12,.12],muz:.56,noise:56,mt:{und:[.12,.09],bar:1},tip:'兩發很快打完，近距離很兇'},
+ tommy:{n:'老式衝鋒槍',t:'gun',cl:'smg',dmg:21,rate:.082,range:16,mag:50,ammo:'a9',spr:.08,rel:2.2,s:'g_smg',auto:1,rc:.085,rl:'mag',w:4.6,p:820,m:'tommyw',g:[-.155,.055],f:[.21,.125],muz:.45,noise:45,mt:{muz:[.44,.165],sight:[-.06,.19],bar:1},tip:'大彈鼓，一次五十發'},
+});
+Object.assign(ITEMS,{
+ arrow:{n:'箭',w:.05,cat:'彈藥',p:3,i:'arrowp',q:6,d:'獵弓和複合弓用的，射出去多半撿得回來'}, ball:{n:'鋼珠',w:.01,cat:'彈藥',p:.3,i:'ballp',q:30,d:'彈弓用的'}, harp:{n:'魚叉',w:.4,cat:'彈藥',p:14,i:'harpp',q:1,d:'魚叉槍用的'}, fgas:{n:'噴火燃料',w:.05,cat:'彈藥',p:1.2,i:'fgasp',q:60,d:'噴火器用的。工作台可以用汽油調'},
+ tkn:{n:'飛刀',w:.15,cat:'投擲',p:15,i:'tknife',d:'沒有聲音，大多撿得回來'},
+});
+// 槍和槍彈比較少見、比較貴。弓、彈弓、釘槍和自己做的不算
+for(const[k,d]of Object.entries({knife:'輕，出手快',hammerw:'很重，一下就把牠們打退',crow:'很耐用，撬門撬箱子都用得到',wrenchw:'小把、結實，敲起來很順手',machete:'出手快，砍得痛',bat:'揮得寬，一次三隻',axe:'一下很重，也能拿來撬門',spear:'刺得遠，但很快就斷',shovel:'能打也能挖地',pan:'很耐打，敲下去很響',baton:'輕、快、耐用',pipew:'便宜又耐用',cleaver:'近身砍得很深',katana:'最利的一把，又快又寬',sawbat:'揮得寬，也很痛',guitar:'一次掃一片，很快就壞',pickax:'一下最重，但很慢',chainsaw:'按住會一直鋸，要加油，很吵'}))WEAPONS[k].d=d;
+W_('xbow',{qt:1,fly:'bolt1',arw:'bolt',arp:.62,tip:'聲音很小，弩箭多半撿得回來。趁牠沒發現時射傷害更高'});
+export const FIRE=k=>{const w=WEAPONS[k];return!!(w&&w.t=='gun'&&!w.qt&&k!='pipeg'&&k!='flareg')};
+export const AMR=new Set(['a9','a12','a556','a308','a40']);
+for(const k in WEAPONS)if(FIRE(k)&&WEAPONS[k].p&&!['lever','dbl','tommy'].includes(k))WEAPONS[k].p=Math.round(WEAPONS[k].p*1.2/10)*10;
+for(const[k,p]of[['a9',.9],['a12',2.3],['a556',1.9],['a308',4.4],['a40',32],['powder',18]])ITEMS[k].p=p;
+for(const[k,q]of[['a9',18],['a12',8],['a556',18],['a308',6]]){const r=RECIPES.find(r=>r.id==k&&r.k=='彈藥');r.n=r.n.replace(/×\d+/,'×'+q);r.q=q}
+RECIPES.push(
+ {w:'slshot',n:'彈弓',c:{wood:1,cloth:1,tape:1},k:'武器',anywhere:1},{w:'torch',n:'火把',c:{wood:1,cloth:2},k:'武器',anywhere:1},{w:'bow',n:'獵弓',c:{wood:3,rope:1,tape:1},k:'武器'},{w:'chainw',n:'鐵鍊',c:{metal:4},k:'武器'},{w:'knuck',n:'指虎',c:{metal:2},k:'武器',lv:['mech',1]},{w:'sickle',n:'鐮刀',c:{metal:2,wood:1},k:'武器',lv:['mech',1]},{w:'pipeg',n:'土製獵槍',c:{metal:4,wood:1,wire:1,tape:1},k:'武器',lv:['mech',1]},
+ {w:'scythe',n:'大鐮刀',c:{metal:4,wood:3},k:'武器',lv:['mech',2]},{w:'flail',n:'流星錘',c:{metal:8,wood:1},k:'武器',lv:['mech',2]},{w:'taser',n:'電擊棒',c:{parts:4,metal:1,tape:1},k:'武器',lv:['mech',2]},{w:'shieldw',n:'防暴盾',c:{metal:9,wire:1,cloth:1},k:'武器',lv:['mech',2]},{w:'harpg',n:'魚叉槍',c:{metal:6,wire:2,wood:1},k:'武器',lv:['mech',2]},{w:'nailg',n:'釘槍',c:{parts:5,metal:4},k:'武器',lv:['mech',3]},{w:'flamet',n:'噴火器',c:{metal:7,parts:4,wire:2,jerry:1},k:'武器',lv:['mech',4]},
+ {id:'tkn',q:2,n:'飛刀 ×2',c:{metal:1,cloth:1},k:'武器',lv:['mech',1]},{id:'arrow',q:6,n:'箭 ×6',c:{wood:1,nails:4},k:'彈藥',anywhere:1},{id:'ball',q:30,n:'鋼珠 ×30',c:{metal:1},k:'彈藥'},{id:'harp',q:2,n:'魚叉 ×2',c:{metal:2,wire:1},k:'彈藥'},{id:'fgas',q:60,n:'噴火燃料 ×60',c:{fuel:1,tape:1},k:'彈藥',ret:{jerry:1}});
+{const A=(t,...L)=>LOOT[t]?.t.push(...L);
+A('closet',['w:golf',.13,1,1],['w:knuck',.08,1,1],['w:bow',.03,1,1],['w:cbow',.01,1,1],['w:tommy',.01,1,1],['w:lever',.012,1,1],['w:dbl',.015,1,1]);A('drawer',['w:slshot',.09,1,1],['ball',.14,10,25],['w:knuck',.04,1,1]);A('tools',['w:nailg',.16,1,1],['w:chainw',.36,1,1],['w:sickle',.22,1,1],['w:slshot',.13,1,1]);A('box',['w:golf',.13,1,1],['w:slshot',.13,1,1],['w:harpg',.02,1,1],['w:bow',.03,1,1],['ball',.25,10,30]);A('trunk',['w:golf',.2,1,1],['w:chainw',.28,1,1],['w:flareg',.2,1,1]);
+A('hard',['w:nailg',.8,1,1],['w:chainw',1,1,1],['w:sickle',1,1,1],['w:pitch',.8,1,1],['ball',1.2,20,50]);A('guns',['w:bow',2.4,1,1],['w:cbow',1,1,1],['w:lever',1.2,1,1],['w:dbl',1.8,1,1],['w:tommy',.35,1,1],['w:flareg',1,1,1],['w:harpg',.8,1,1]);LOOT.guns.n=[2,3];A('ammo',['arrow',4,8,20],['ball',2,20,50],['harp',1,1,3],['flare',1,1,3],['tkn',1.4,2,4]);LOOT.ammo.n=[5,8];
+A('armory',['w:shieldw',1.4,1,1],['w:taser',1.6,1,1],['w:flareg',.8,1,1],['w:tommy',.25,1,1]);A('army',['w:flamet',.16,1,1],['fgas',.3,20,40],['w:flareg',1,1,1],['tkn',.6,1,3]);A('farm',['w:sickle',1.8,1,1],['w:scythe',1.2,1,1],['w:pitch',2,1,1],['w:dbl',.8,1,1],['w:lever',.45,1,1],['w:bow',.6,1,1],['arrow',.8,4,10]);
+A('ware',['w:nailg',.24,1,1],['w:chainw',.45,1,1],['w:pitch',.18,1,1]);A('school',['w:slshot',.5,1,1],['w:golf',.3,1,1],['w:bow',.35,1,1],['arrow',.5,4,8]);A('corpse',['w:knuck',.12,1,1],['w:taser',.08,1,1]);A('mini',['w:cbow',1.2,1,1],['w:tommy',1,1,1],['w:lever',1,1,1],['w:flamet',.7,1,1],['arrow',1.4,12,24]);A('vault',['w:flamet',3,1,1],['fgas',3,80,160]);A('plant',['w:flamet',.25,1,1],['fgas',1,20,60],['w:chainw',1,1,1],['w:flareg',.6,1,1]);}
 // ---- 自己做家具。FMK：材料和需要的木工等級；k 分類
 Object.assign(FT,{
  wardn:{n:'木衣櫃',m:'u_ward',cap:60,dis:{wood:4},wt:26}, shelfo:{n:'開放式層架',m:'u_shelf',cap:55,dis:{wood:3},wt:16}, shelfl:{n:'矮層架',m:'u_shelfl',cap:32,dis:{wood:2},wt:10}, drawn:{n:'邊桌抽屜',m:'u_drawer',cap:16,dis:{wood:1},wt:7}, chestw:{n:'大木箱',m:'u_chest',cap:130,dis:{wood:5,metal:1},wt:24}, wrack:{n:'武器架',m:'u_rack',cap:90,rack:1,dis:{wood:4},wt:15},
@@ -357,3 +404,9 @@ FMK.ftank={c:{metal:3,parts:1,tape:2,sand:1},lv:2,k:'擺設'};
 Object.assign(ITEMS,{cureS:{n:'解藥',w:.05,cat:'醫療',i:'cureS',one:1,use:1,d:'打在倒地、被套住或還沒發現你的殭屍身上，他會變回原來的人。自己被咬了也能用'}});
 FT.labt={n:'實驗桌',m:'labt',lab:1,dis:{metal:3,parts:1,wood:2},wt:26};FMK.labt={c:{metal:5,parts:3,wire:2,wood:4,empty:2},lv:0,k:'工作',fm:1};
 LOOT.labs?.t.push(['vsam',1.6,1,2]);LOOT.corpse?.t.push(['vsam',.5,1,1]);
+
+// ================= 2.8 新增：地下室 =================
+Object.assign(FT,{winer:{n:'酒架',m:'bm_wine',c:'cellw',cap:30,dis:{wood:3},wt:22},barl:{n:'酒桶',m:'bm_barl',c:'cellw',cap:25,dis:{wood:3,metal:1},wt:28},cansh:{n:'罐頭架',m:'bm_cans',c:'stash',cap:60,dis:{metal:3},wt:24},tirer:{n:'輪胎架',m:'bm_tires',c:'garage',cap:40,dis:{metal:3},wt:26}});
+LOOT.cellw={n:[2,4],t:[['wine',7,1,3],['beer',4,1,3],['cheese',2.4,1,2],['pickle',2.4,1,2],['ham',1.4,1,1],['juice',1.6,1,3],['empty',2,2,4],['jam',1.4,1,2]]};
+LOOT.stash={n:[3,6],t:[['can',7,3,7],['canred',6,2,5],['water',7,3,8],['mre',3,1,3],['rice',3,1,3],['tuna',3,2,4],['spam',3,2,4],['bandage',3,2,4],['aid',1.2,1,1],['antib',.9,1,1],['pills',1.6,1,2],['fuel',1.2,1,1],['lighter',1.4,1,1],['a9',.8,8,20],['a12',.6,4,8]]};
+LOOT.garage={n:[1,3],t:[['engine',1.6,1,1],['wrench',2,1,1],['metal',4,1,4],['parts',3,1,3],['fuel',2,1,1],['jerry',1.6,1,1],['tape',2.4,1,2],['wire',2,1,2],['w:crow',.8,1,1]]};

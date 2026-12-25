@@ -73,8 +73,8 @@ export const buy=k=>val(k)*(WANT.has(k)?.85:.62);
 export const okK=k=>{const i=O.itm(k);return!!i?.n&&!i.live&&i.cat!='任務'&&k!='empty'&&k!='rawater'&&!/^(tr_|trophy|core|sp_|ntok)/.test(k)&&!(i.wp&&(i.wp=='fist'||!WEAPONS[i.wp]))};
 // 便宜又小的一次算一把
 export const pack=k=>ITEMS[k]?.cat=='彈藥'&&k!='a40'?k=='a9'||k=='a556'?10:5:k=='nails'?20:1;
-const SP=[['a9',50,40,.85],['a12',15,15,.6],['a556',30,30,.5],['a308',10,10,.25],['bolt',8,7,.25],['bandage',3,3,.9],['aid',1,1,.45],['antib',1,1,.35],['pills',2,3,.5],['suture',1,1,.3],['alcohol',1,2,.4],['can',4,5,.9],['water',5,5,.8],['mre',2,2,.4],['fuel',2,2,.65],['engine',1,1,.4],['parts',3,4,.6],['metal',5,5,.5],['wire',3,4,.4],['powder',2,3,.4],['rope',2,2,.3],['tape',2,3,.4],['nails',60,60,.5],['gren',1,2,.25],['flashb',1,1,.2],['dogfd',3,2,.4],['smokes',2,2,.5],['lockpick',1,1,.3],['wine',1,1,.3],['kneep',1,0,.2],['tglov',1,0,.15],['boots',1,0,.2],['kevlar',1,0,.1],['gasm',1,0,.12],['dgv1',1,0,.3]];
-const GN=['smg','apistol','shotgun','sawed','ak','katana','xbow','combat','pdw','magnum','machete:70','axe:80','m4','dmr'],CP=()=>Object.keys(ITEMS).filter(k=>ITEMS[k].cat=='車件'&&ITEMS[k].p>0),MP=()=>Object.keys(ITEMS).filter(k=>ITEMS[k].cat=='配件'&&ITEMS[k].p>0);
+const SP=[['a9',40,30,.8],['a12',12,12,.55],['a556',24,24,.45],['a308',8,8,.2],['bolt',8,7,.25],['arrow',10,10,.4],['tkn',2,3,.2],['harp',1,2,.12],['bandage',3,3,.9],['aid',1,1,.45],['antib',1,1,.35],['pills',2,3,.5],['suture',1,1,.3],['alcohol',1,2,.4],['can',4,5,.9],['water',5,5,.8],['mre',2,2,.4],['fuel',2,2,.65],['engine',1,1,.4],['parts',3,4,.6],['metal',5,5,.5],['wire',3,4,.4],['powder',2,3,.4],['rope',2,2,.3],['tape',2,3,.4],['nails',60,60,.5],['gren',1,2,.25],['flashb',1,1,.2],['dogfd',3,2,.4],['smokes',2,2,.5],['lockpick',1,1,.3],['wine',1,1,.3],['kneep',1,0,.2],['tglov',1,0,.15],['boots',1,0,.2],['kevlar',1,0,.1],['gasm',1,0,.12],['dgv1',1,0,.3]];
+const GN=['smg','apistol','shotgun','sawed','ak','katana','xbow','combat','pdw','magnum','machete:70','axe:80','m4','dmr','bow','cbow','lever','dbl','tommy','flareg','harpg','nailg','taser:60','scythe:60','shieldw:200','golf:45'],CP=()=>Object.keys(ITEMS).filter(k=>ITEMS[k].cat=='車件'&&ITEMS[k].p>0),MP=()=>Object.keys(ITEMS).filter(k=>ITEMS[k].cat=='配件'&&ITEMS[k].p>0);
 function restock(all){const r=st(),o=r.st;/* 每天早上換掉一部分 */for(const k in o)if(all||Math.random()<.4)delete o[k];for(const[k,a,b,p]of SP)if(!o[k]&&ITEMS[k]&&Math.random()<p*(all?1:.55))o[k]=a+Math.round(Math.random()*b);const sp=c=>Object.keys(o).some(c);if(!sp(k=>k[1]==':')&&Math.random()<.55)o['w:'+pick(GN)]=1;if(!sp(k=>ITEMS[k]?.cat=='車件')&&Math.random()<.5)o[pick(CP())]=1;if(!sp(k=>ITEMS[k]?.cat=='配件')&&Math.random()<.5)o[pick(MP())]=1;
  const L_=Object.keys(o);while(L_.length>22)delete o[L_.splice(Math.floor(Math.random()*L_.length),1)[0]]}
 
@@ -163,12 +163,13 @@ class Shell{constructor(r){this.r=r;this.id='rv'+r.i;this.t=ZH;this.type='hu';th
  update(dt){if(this.r.gone)return false;if(this.r.dead){this.dt+=dt;return this.dt<75&&this.pd<75}return this.r.inz}
  damage(d,dx=0,dz=0,kn=.5,crit){if(this.r.dead)return;if(this.net){G.ev({e:'zh',i:this.id,d:+d.toFixed(1),x:+dx.toFixed(2),z:+dz.toFixed(2),k:+kn.toFixed(2),c:crit?1:0});fx.blood(this.x,1.2,this.z,dx,dz,4);return}const M=this.by&&G.mates.find(m=>m.id===this.by);this.r.hurtBy(d,dx,dz,kn,crit,M||null)}
  fall(){if(this.net){G.ev({e:'fa',i:this.id});return}this.r.stn=Math.max(this.r.stn,1.3);this.r.once('Hit_Chest',.7,true)}
+ afx(o){if(this.r.dead)return;if(this.net){G.ev({e:'zf',i:this.id,...o});return}if(o.s)this.st=Math.max(this.st,o.s);if(o.b)this.bu=Math.max(this.bu,o.b);if(o.l)this.r.hurtBy(o.l*2,0,0,0,0,null);if(o.k)this.fall()}
  flinch(){}wake(){}alert(){}anim(){}go(){}look(){}sense(){}dress(){}undress(){}
  remove(){this.r.inz=false;if(this.r.dead)this.r.gone=1}}
 
 // ---- 一個人
 export const R=new Map();let aimN=0,Ra=null,FO=null,O_={x:0,z:0,out:0};
-const SHT={sg:[1,20,.85,9.5],ar:[3,6,.34,17],smg:[4,5,.34,13],pis:[2,8,.3,14]};
+const SHT={sg:[1,20,.85,9.5],ar:[3,6,.34,17],smg:[4,5,.34,13],pis:[2,8,.3,14],xb:[1,19,.3,17],bow:[1,18,.3,17],sr:[1,24,.3,19],nail:[4,4,.32,9]};
 let K_=null;const Man=()=>K_||(K_=class extends Folk{
  constructor(i,md='camp'){super(man(i));this.i=i;this.hu=1;this.md=md;this.max=this.hp=RO[i].hp*DM[G.S.diff]*(1+.012*Math.min(20,G.S.day));this.zp=new Shell(this);this.inz=false;this.saw=0;this.stn=0;this.cT=rn(.6,1.8);this.sd=Math.random()<.5?1:-1;this.t=rn(0,2);this.kx=this.kz=0;this.tw=0;this.gone=0;this.bag={}}
  load(w){return w.mag}

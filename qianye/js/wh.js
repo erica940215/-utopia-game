@@ -5,20 +5,23 @@ import {bldAt,dirty} from './stream.js';
 import {ITEMS,WEAPONS,BUILD,FT,wkey,gs} from './data.js';
 import * as O from './ops.js';
 import * as g from './game.js';
+import * as Bm from './base.js';
 import {sfx} from './sfx.js';
 // 類別和順序。整理時照這個順序放，會壞的先搶冰箱
 export const GR={fresh:'生鮮',med:'藥品',gun:'武器彈藥',tool:'工具',food:'乾糧',drink:'飲水',book:'書',wear:'裝備',misc:'雜物',mat:'材料'};
 export function group(k){const i=O.itm(k);if(i.wp||i.cat=='彈藥'||i.cat=='投擲'||i.cat=='配件')return'gun';if(i.cat=='車件')return'tool';if(i.cat=='食物')return i.rot?'fresh':(i.water||0)>(i.food||0)?'drink':'food';return{醫療:'med',工具:'tool',材料:k=='empty'?'drink':'mat',裝備:'wear',書:'book'}[i.cat]||'misc'}
 // 每種家具負責哪一類
-const ROLE={fridge:'fresh',cooler:'fresh',kd:'food',kc2:'food',kup:'food',ktable:'food',cbox:'food',vegb:'food',vegb2:'food',vegb3:'food',ksink:'drink',shelfn:'drink',bsink:'med',medcab:'med',night:'med',locker:'gun',lockera:'gun',lockers:'gun',gsafe:'gun',acrate:'gun',grack:'gun',wbench:'tool',fshelf:'tool',shelf:'mat',tcrate:'mat',scrate:'mat',wardrobe:'wear',dresser:'wear',books:'book',desk:'misc',desk2:'misc',tvst:'misc',tvst2:'misc',radio:'misc',altar:'misc'};
+const ROLE={fridge:'fresh',cooler:'fresh',kd:'food',kc2:'food',kup:'food',ktable:'food',cbox:'food',vegb:'food',vegb2:'food',vegb3:'food',ksink:'drink',shelfn:'drink',bsink:'med',medcab:'med',night:'med',locker:'gun',lockera:'gun',lockers:'gun',gsafe:'gun',acrate:'gun',grack:'gun',wbench:'tool',fshelf:'tool',shelf:'mat',tcrate:'mat',scrate:'mat',tirer:'tool',winer:'drink',barl:'drink',cansh:'food',wardrobe:'wear',dresser:'wear',books:'book',desk:'misc',desk2:'misc',tvst:'misc',tvst2:'misc',radio:'misc',altar:'misc'};
 // 沒地方放才會用到：床底、沙發、烤箱、洗衣機、垃圾桶
 const LOW=new Set(['bed','bedk','bunk','sofa','sofa3','stovek','washer','bin','binl','dump','mail','sdesk','vend']);
 const NEXT={fresh:['food','drink','misc'],med:['misc','wear','food'],gun:['tool','misc','mat','wear'],tool:['mat','misc','wear'],food:['misc','drink','mat','wear'],drink:['food','misc','mat','wear'],book:['misc','wear'],wear:['misc','mat','book'],misc:['book','wear','mat'],mat:['tool','misc','wear','gun','food']};
 export const label=t=>GR[ROLE[t]]||'';
-const inH=(x,z,r)=>{const b=TN.home;return x>b.x0-r&&x<b.x1+r&&z>b.z0-r&&z<b.z1+r};
+const inH=(x,z,r)=>{if(Bm.mine(x,z))return true;const b=TN.home;return x>b.x0-r&&x<b.x1+r&&z>b.z0-r&&z<b.z1+r};
+// 屋裡和地下室的家具
+export const homeFur=()=>{const u=Bm.hb()?.u;return u?[...TN.home.fur,...u.fur]:TN.home.fur};
 export const atHome=()=>!!(G.S&&TN.home&&inH(G.P.x,G.P.z,G.drv?14:7));
 // 家裡所有能放東西的地方，包含搬動過的家具和自己做的儲物箱
-export function spots(){const S=G.S,L=[];for(const f of TN.home.fur){const d=FT[f.t];if(f.gone||!d?.cap)continue;L.push({id:f.id,t:f.t,n:d.n,r:ROLE[f.t],low:LOW.has(f.t),cap:O.capOf(f),x:f.x,z:f.z,cold:d.cold,f,c:O.cont(f)})}
+export function spots(){const S=G.S,L=[];for(const f of homeFur()){const d=FT[f.t];if(f.gone||!d?.cap)continue;L.push({id:f.id,t:f.t,n:d.n,r:ROLE[f.t],low:LOW.has(f.t),cap:O.capOf(f),x:f.x,z:f.z,cold:d.cold,f,c:O.cont(f)})}
  for(const b of G.B){if(b.hp<=0||!inH(b.x,b.z,12))continue;if(b.t=='crate'){const id='B'+b.id;L.push({id,t:'crate',n:BUILD.crate.n,r:'mat',cap:BUILD.crate.box,x:b.x,z:b.z,c:S.cont[id]||(S.cont[id]={})})}else if(b.t=='fur'&&FT[b.ft]?.cap&&b.fid){const d=FT[b.ft];L.push({id:b.fid,t:b.ft,n:d.n,r:ROLE[b.ft],low:LOW.has(b.ft),cap:d.cap,x:b.x,z:b.z,cold:d.cold,c:S.cont[b.fid]||(S.cont[b.fid]={})})}}return L}
 // 停在家旁邊、後車廂有東西的車
 export const trunks=()=>G.cars.filter(c=>!c.ai&&!c.rem&&Math.abs(c.v||0)<.5&&inH(c.x,c.z,14)&&(c.own||c.key||G.S.cont['c'+c.id])&&Object.keys(goods(G.S.cont['c'+c.id])).length);
@@ -29,7 +32,7 @@ const free=L=>{for(const s of L)s.free=s.cap-O.wt(s.c);return L};
 function place(L,k,n,put){const gr=group(k),w=O.itm(k).w||.001;const sc=s=>{let v=s.low?40:s.r==gr?0:1+NEXT[gr].indexOf(s.r);if(!s.low&&v==0&&s.r!=gr)v=20;if(s.r=='fresh'&&gr!='fresh')v=gr=='drink'||gr=='food'?18:60;return v-(s.c[k]?.5:0)-s.cap*.0005};
  for(const s of L.map(s=>[sc(s),s]).sort((a,b)=>a[0]-b[0])){const q=s[1],m=Math.min(n,Math.floor(q.free/w+1e-6));if(m<=0)continue;q.free-=m*w;if(put)q.c[k]=(q.c[k]||0)+m;n-=m;if(n<=0)break}return n}
 const ord=Object.keys(GR),byG=o=>Object.keys(o).filter(k=>o[k]>0).sort((a,b)=>ord.indexOf(group(a))-ord.indexOf(group(b))||(O.itm(b).w||0)-(O.itm(a).w||0));
-const clean=L=>{for(const s of L){for(const k in s.c)if(!(s.c[k]>0))delete s.c[k];if(s.f)s.f._g=null}G.src=null;dirty(TN.home);G.ui.hud()};
+const clean=L=>{for(const s of L){for(const k in s.c)if(!(s.c[k]>0))delete s.c[k];if(s.f)s.f._g=null}G.src=null;dirty(TN.home);if(Bm.hb())dirty(Bm.hb().u);G.ui.hud()};
 
 // ---- 哪些東西留在身上。設定跟著這台裝置走，每一輪都有效
 const DEF={bandage:3,alcohol:3,flash:99,lighter:99,lockpick:99,molo:99,gren:99,bait:99};
@@ -74,7 +77,7 @@ export function sum(){const o={};for(const s of spots())for(const k in s.c)if(s.
 
 // ---- 給畫面看的數字
 export function stock(){const L=spots(),o={};let used=0,cap=0;for(const s of L){cap+=s.cap;used+=O.wt(s.c);for(const k in s.c){if(!(s.c[k]>0))continue;const e=o[k]||(o[k]={n:0,at:[]});e.n+=s.c[k];const a=e.at.find(a=>a[0]==s.n);if(a)a[1]+=s.c[k];else e.at.push([s.n,s.c[k]])}}return{o,used,cap,L}}
-export function total(k){let n=0;for(const f of TN.home?.fur||[])if(!f.gone)n+=G.S.cont[f.id]?.[k]||0;for(const b of G.B)if(b.t=='crate'||b.fid)n+=G.S.cont[b.fid||'B'+b.id]?.[k]||0;return n}
+export function total(k){let n=0;for(const f of TN.home?homeFur():[])if(!f.gone)n+=G.S.cont[f.id]?.[k]||0;for(const b of G.B)if(b.t=='crate'||b.fid)n+=G.S.cont[b.fid||'B'+b.id]?.[k]||0;return n}
 export let mouths=()=>0;export const setMouths=f=>mouths=f;
 export function days(st){let f=0,w=0;for(const k in st.o){const i=ITEMS[k];if(!i||i.cat!='食物')continue;f+=(i.food||0)*st.o[k].n;w+=(i.water||0)*st.o[k].n}const k=[.8,1,1.15,.65][G.S.diff]*1440*.85*(1+G.mates.length+mouths());return[f/(.042*k),w/(.056*k)]}
 // 沒有放在通電的冰箱裡、會壞的東西

@@ -9,13 +9,14 @@ import {bldAt} from './stream.js';
 import * as Ev from './events.js';
 import * as F from './fam.js';
 import * as Sw from './sewer.js';
+import * as Bm from './base.js';
 import * as g from './game.js';
 import {sfx} from './sfx.js';
 export const on=()=>(G.M?.news??1)!==0;
 const nd=()=>{const S=G.S;return S.nd||(S.nd={c:{},e:[],km:S.km||0,sr:Object.keys(S.sr||{}).length,t:S.min})};
 const c=(k,n=1)=>{const N=nd();N.c[k]=(N.c[k]||0)+n;return N.c[k]};
 const ev=(k,d,mx=3)=>{const N=nd();if(N.e.filter(e=>e[0]==k).length<mx)N.e.push([k,d])};
-const at=()=>{const P=G.P,b=bldAt(P.x,P.z);return Sw.isU(P.z)?'下水道':b?b.own?'家裡':b.name:Ev.zone(P.x,P.z)+'附近'};
+const at=()=>{const P=G.P,b=bldAt(P.x,P.z);return Sw.isU(P.z)?Bm.mine(P.x,P.z)?'家裡的地下室':Bm.at(P.x,P.z)?'地下室':'下水道':b?b.own?'家裡':b.name:Ev.zone(P.x,P.z)+'附近'};
 
 // ---- 遊戲各處發生事情時叫一聲
 let run=0,runT=0,mel=0,melT=0;
@@ -35,13 +36,16 @@ const PK='qyfx-npic';let PC=null,rt=null,cam=null,sT=-1e9,best=0,job=null;
 const pics=()=>PC||(PC=(()=>{try{return JSON.parse(localStorage.getItem(PK)||'{}')}catch{return{}}})());
 const key=d=>(G.S?.seed||0)+'_'+d;
 let bd=null;export function snap(k,s,force){const q=key(G.S.day);if(bd!==q){bd=q;best=0}if(!force&&(s<=best||performance.now()-sT<9000))return;job={k,s,t:performance.now()+(k=='car'||k=='mel'?60:420)}}
-function shoot(){const j=job;job=null;const P=G.P;if(!P||G.paused&&!G.net||!X.r)return;best=j.s;sT=performance.now();const W=640,HH=400,r=X.r;if(!rt){rt=new T.WebGLRenderTarget(W,HH,{samples:4});cam=new T.PerspectiveCamera(38,W/HH,.1,160)}
+async function shoot(){const j=job;job=null;const P=G.P;if(!P||G.paused&&!G.net||!X.r)return;best=j.s;sT=performance.now();const W=640,HH=400,r=X.r;if(!rt){rt=new T.WebGLRenderTarget(W,HH,{samples:4});cam=new T.PerspectiveCamera(38,W/HH,.1,160)}
  // 找一個沒被牆擋住的角度，從側前方低一點拍
  const cr=P.car,D=cr?7.4:4.3,bx=P.x,bz=P.z,r0=cr?cr.r:P.ry;let b=null,bs=-1;for(let i=0;i<10;i++){const a=r0+(i%2?-1:1)*(.55+(i>>1)*.42),u=Math.sin(a),v=Math.cos(a),q=Math.min(D,Gd.los(bx,bz,u,v,D,1)-.35),sc=q-(i>>1)*.35;if(q>1.7&&sc>bs){bs=sc;b=[a,q]}}if(!b)b=[r0+.6,2.2];const[a,q]=b,gy=Sw.isU(bz)?0:0;cam.position.set(bx+Math.sin(a)*q,(cr?1.9:1.45)+gy,bz+Math.cos(a)*q);cam.lookAt(bx+Math.sin(r0)*(cr?0:.35),cr?.9:1.12,bz+Math.cos(r0)*(cr?0:.35));cam.updateMatrixWorld();
- const tg=r.getRenderTarget(),v0=P.root.visible;try{r.setRenderTarget(rt);r.clear();r.render(X.scene,cam);const px=new Uint8Array(W*HH*4);r.readRenderTargetPixels(rt,0,0,W,HH,px);r.setRenderTarget(tg);const cv=document.createElement('canvas');cv.width=W;cv.height=HH;const x=cv.getContext('2d'),im=x.createImageData(W,HH);
+ // 拍照分好幾步做：畫一次、等顯示卡把資料送回來、一段一段轉成黑白，遊戲不會停住
+ const tg=r.getRenderTarget(),gl=r.getContext(),px=new Uint8Array(W*HH*4),dk=key(G.S.day),wh=at(),nap=()=>new Promise(f=>setTimeout(f,12));cam.layers.mask=3;try{r.setRenderTarget(rt);r.clear();r.render(X.scene,cam);r.setRenderTarget(tg);{const p=r.readRenderTargetPixelsAsync(rt,0,0,W,HH,px);gl.bindBuffer(gl.PIXEL_PACK_BUFFER,null);await p;gl.bindBuffer(gl.PIXEL_PACK_BUFFER,null)}
+  const cv=document.createElement('canvas');cv.width=W;cv.height=HH;const x=cv.getContext('2d'),im=x.createImageData(W,HH);
   // 變成黑白，拉開明暗，加一點報紙的顆粒
-  const h=new Uint32Array(256),Y=new Uint8Array(W*HH);for(let y=0;y<HH;y++)for(let i=0;i<W;i++){const s=((HH-1-y)*W+i)*4;let l=(px[s]*.3+px[s+1]*.59+px[s+2]*.11)/255;l=l<.0031308?l*12.92:1.055*Math.pow(l,1/2.4)-.055;const q=clamp(l*255,0,255)|0;Y[y*W+i]=q;h[q]++}let lo=0,hi=255,n=0;const T_=W*HH;while(n<T_*.02)n+=h[lo++];n=0;while(n<T_*.015)n+=h[hi--];const k=235/Math.max(40,hi-lo);
-  for(let i=0;i<T_;i++){let q=14+(Y[i]-lo)*k;const u=i%W/W-.5,w=(i/W|0)/HH-.5;q*=1-.55*(u*u+w*w);q+=(Math.random()-.5)*20;q=clamp(q,0,255);im.data[i*4]=q;im.data[i*4+1]=q;im.data[i*4+2]=q;im.data[i*4+3]=255}x.putImageData(im,0,0);const o=pics();o[key(G.S.day)]={k:j.k,w:at(),u:cv.toDataURL('image/jpeg',.62)};const ks=Object.keys(o);while(ks.length>5)delete o[ks.shift()];try{localStorage.setItem(PK,JSON.stringify(o))}catch{for(const q of Object.keys(o).slice(0,-1))delete o[q];try{localStorage.setItem(PK,JSON.stringify(o))}catch{}}}catch(e){r.setRenderTarget(tg);console.error(e)}}
+  const h=new Uint32Array(256),Y=new Uint8Array(W*HH),LT=new Uint8Array(256);for(let i=0;i<256;i++){const l=i/255;LT[i]=clamp((l<.0031308?l*12.92:1.055*Math.pow(l,1/2.4)-.055)*255,0,255)}for(let y=0;y<HH;y++){for(let i=0;i<W;i++){const s=((HH-1-y)*W+i)*4,q=LT[px[s]*.3+px[s+1]*.59+px[s+2]*.11|0];Y[y*W+i]=q;h[q]++}if(y%50==49)await nap()}let lo=0,hi=255,n=0;const T_=W*HH;while(n<T_*.02)n+=h[lo++];n=0;while(n<T_*.015)n+=h[hi--];const k=235/Math.max(40,hi-lo),d=im.data;
+  for(let y=0;y<HH;y++){const w=y/HH-.5;for(let u=0;u<W;u++){const i=y*W+u,e=u/W-.5;d[i*4]=d[i*4+1]=d[i*4+2]=(14+(Y[i]-lo)*k)*(1-.55*(e*e+w*w))+(Math.random()-.5)*20;d[i*4+3]=255}if(y%40==39)await nap()}x.putImageData(im,0,0);await nap();
+  const u=await new Promise((f,no)=>cv.toBlob(b=>{if(!b)return no();const q=new FileReader();q.onload=()=>f(q.result);q.onerror=no;q.readAsDataURL(b)},'image/jpeg',.62));const o=pics();o[dk]={k:j.k,w:wh,u};const ks=Object.keys(o);while(ks.length>5)delete o[ks.shift()];await nap();try{localStorage.setItem(PK,JSON.stringify(o))}catch{for(const q of Object.keys(o).slice(0,-1))delete o[q];try{localStorage.setItem(PK,JSON.stringify(o))}catch{}}}catch(e){r.setRenderTarget(tg);console.error(e)}}
 export const photo=d=>pics()[key(d)]||null;
 const CAP={tread:['新型發電機。牠看起來很有動力。'],cine:['觀眾看得很專心。左邊第三位的手掉了。'],nm:['夜市的燈，好幾年沒看到這麼亮了。','昨晚的廢車場。'],cure:['剛醒來的樣子。他先問的是：「今天星期幾？」'],ride:['騎著馬經過路口的人。紅燈他有停。'],car:['目擊者拍下的畫面。開車的人事後表示「牠們自己跑出來的」。','車頭現在的顏色，和出廠時不太一樣。'],mel:['記者躲在垃圾桶後面拍到的。','近身搏鬥的一刻。記者當時離得很遠，也打算繼續離得很遠。'],boss:['倒下前的最後一刻。','這張照片拍完，記者就跑了。'],horde:['昨晚的防線。','燈還亮著，人還站著。'],fish:['漁獲和漁夫。','魚表示不願意受訪。'],furn:['木屑還沒掃。'],fam:['新鄰居。','門口的燈多亮了一盞。'],dog:['好狗。','本報一致通過：好狗。'],trap:['警報響起的瞬間。'],sewer:['下水道的一角。記者不想再去第二次。'],set:['展覽一景。'],rv:['雙方會面的情形。']};
 

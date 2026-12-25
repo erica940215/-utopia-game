@@ -4,6 +4,7 @@ import {A,T,prop} from './assets.js';
 import {X,fx,puff} from './gfx.js';
 import {G,Zombie,rn,pick,clamp,angd,minD,people,lvl,shotSnd} from './actors.js';
 import {TN,Gd,W,H as HH} from './town.js';
+import * as Ar from './arms.js';
 import {ITEMS,WEAPONS,ZT,SKILLS,STORY,wkey,modsOf} from './data.js';
 import * as Sr from './search.js';
 import {bldAt} from './stream.js';
@@ -13,6 +14,7 @@ import * as Bs from './boss.js';
 import * as C from './cars.js';
 import * as Hs from './stash.js';
 import * as Sw from './sewer.js';
+import * as Bm from './base.js';
 import * as O from './ops.js';
 import * as g from './game.js';
 import * as L from './life.js';
@@ -20,7 +22,7 @@ import * as Fm from './fam.js';
 const PI=Math.PI,F2=v=>+v.toFixed(2);
 const al=new Map(),hps={},pos=new Map(),obj=new Map(),look=new Map();let kT=0;
 const nid=()=>Date.now().toString(36)+(Math.random()*1296|0).toString(36);
-export const placeN=(x,z)=>{if(Sw.isU(z))return Hs.where({x,z:Sw.fz(z)})+'底下的下水道';const b=bldAt(x,z);return b?b.own?'你家':b.name+'裡':Hs.where({x,z})};
+export const placeN=(x,z)=>{if(Sw.isU(z))return Bm.mine(x,z)?'你家的地下室':Hs.where({x,z:Sw.fz(z)})+(Bm.at(x,z)?'的地下室':'底下的下水道');const b=bldAt(x,z);return b?b.own?'你家':b.name+'裡':Hs.where({x,z})};
 // 這個世界裡有哪些：一般模式看上幾輪，永久和多人看這一輪留下的影子
 export const list=()=>[...(G.net?[]:G.M.past||[]),...(G.S?.sh||[])];
 export const active=()=>g.live()?list().filter(p=>!p.dn):[];
@@ -49,7 +51,7 @@ export function reset(){al.clear();pos.clear();look.clear();for(const o of obj.v
 
 // ---- 穿上當時的東西
 const cls=w=>WEAPONS[w?.split('|')[0]];
-function dress(z,q,w,nm){strip(z);const E=z.ep={k:z.k,mt:1,eqM:[],eqK:null};const eq=Object.fromEntries(q.filter(k=>ITEMS[k]?.slot).map(k=>[ITEMS[k].slot,k]));wear(E,eq);z.k.mesh.geometry=bodyGeo(eq.body);z.nm=nm;const[id,mods]=(w||'').split('|'),d=WEAPONS[id];z.gw=null;if(d&&A.geo[d.m]){if(d.t=='gun'){const m=attach(z.k,'HandR',d.m,-.75+d.g[0],1.315-d.g[1],.03,0,PI,0,1);if(mods)dressGun(m,id,mods);if(m.userData.las)m.userData.las.visible=m.userData.dot.visible=false;E.wm=m}else E.wm=attach(z.k,'HandR',d.m,-.73,1.3,.05,1.57,0,0,1);E.wm.userData.m0=E.wm.matrix.clone();z.gw=d}}
+function dress(z,q,w,nm){strip(z);const E=z.ep={k:z.k,mt:1,eqM:[],eqK:null};const eq=Object.fromEntries(q.filter(k=>ITEMS[k]?.slot).map(k=>[ITEMS[k].slot,k]));wear(E,eq);z.k.mesh.geometry=bodyGeo(eq.body);z.nm=nm;const[id,mods]=(w||'').split('|'),d=WEAPONS[id];z.gw=null;if(d&&A.geo[d.m]){if(d.t=='gun'){const m=attach(z.k,'HandR',d.m,-.75+d.g[0],1.315-d.g[1],.03,0,PI,0,1);if(mods)dressGun(m,id,mods);if(m.userData.las)m.userData.las.visible=m.userData.dot.visible=false;E.wm=m}else{const q=Ar.grip(id),s_=d.sc||1;E.wm=id=='shieldw'?attach(z.k,'HandR',d.m,-.6,1.3,.16,0,0,0,1):q[0]?attach(z.k,'HandR',d.m,-.73-q[1]*s_,1.3-q[2]*s_,.05-q[3]*s_,0,0,0,s_):attach(z.k,'HandR',d.m,-.73-q[1]*s_,1.3+q[3]*s_,.05-q[2]*s_,1.57,0,0,s_)}E.wm.userData.m0=E.wm.matrix.clone();z.gw=d}}
 // 瞄準時槍口對準前方
 const M1=new T.Matrix4(),M2=new T.Matrix4(),V1=new T.Vector3(),V2=new T.Vector3(1,1,1),Q1=new T.Quaternion(),E1=new T.Euler();
 function level(z){const m=z.ep?.wm;if(!m||z.gw?.t!='gun')return;const on=z.bT>0&&z.bA?.getClip().name=='Pistol_Idle_Loop'&&!z.dead;if(!on){if(m.userData.lv){m.userData.lv=0;m.matrix.copy(m.userData.m0)}return}m.userData.lv=1;const h=z.k.B.HandR;z.k.root.updateMatrixWorld(true);V1.setFromMatrixPosition(h.matrixWorld);const g_=z.gw.g,s=Math.sin(z.ry),c=Math.cos(z.ry);V1.x-=s*g_[0];V1.z-=c*g_[0];V1.y-=g_[1]-.02;M1.compose(V1,Q1.setFromEuler(E1.set(0,z.ry-PI/2,0)),V2);m.matrix.copy(M2.copy(h.matrixWorld).invert().multiply(M1))}
@@ -60,7 +62,7 @@ export const nameOf=p=>p.nm&&p.ow!==G.net?.me?p.nm+'的影子':p.sh||p.nm?'你�
 export function seen(m){look.set(m.i,m)}
 
 // ---- 動作：會用你的槍瞄準、會揮你的武器、會丟你的手榴彈
-const SHOT={sg:[1,22,.85,9],ar:[4,7,.36,18],lmg:[6,6,.4,18],smg:[4,6,.36,14],pis:[2,9,.32,15],sr:[1,26,.3,20],xb:[1,20,.3,18]};
+const SHOT={sg:[1,22,.85,9],ar:[4,7,.36,18],lmg:[6,6,.4,18],smg:[4,6,.36,14],pis:[2,9,.32,15],sr:[1,26,.3,20],xb:[1,20,.3,18],bow:[1,20,.3,18],nail:[5,4,.34,9],fl:[6,5,.6,7],fg:[1,20,.5,16]};
 G.hooks.ecai=(z,dt,pd,dx,dz,P)=>{const p=z.ec||{},w=z.gw;z.cT=(z.cT??2)-dt;const df=[1.15,1,.85,1.5][G.S.diff];const see=Gd.los(z.x,z.z,dx/pd,dz/pd,pd,1)>=pd-.6;
  if(!z.woke){if(z.mode<2)return false;z.woke=1;z.cT=1.5;Bs.sp(z,'look',1.2);Bs.send('an',{i:z.id,an:['Zombie_Idle_Loop',1.2]});return true}
  if(z.S){z.sT_-=dt;if(z.S=='aim'){if(z.sT_>.3)z.ry+=angd(z.ry,z.ca)*(1-Math.exp(-dt*12))}else if(z.S!='shot')z.ry+=angd(z.ry,Math.atan2(dx,dz))*(1-Math.exp(-dt*5));
@@ -72,7 +74,7 @@ G.hooks.ecai=(z,dt,pd,dx,dz,P)=>{const p=z.ec||{},w=z.gw;z.cT=(z.cT??2)-dt;const
  if(pd<4.4){z.cT=rn(2.2,3.4)*df;Bs.sp(z,'cast',.95);Bs.send('slam',{i:z.id,x:F2(z.x+dx/pd*Math.min(1.5,pd)),z:F2(z.z+dz/pd*Math.min(1.5,pd)),r:1.75,t:.65,d:w&&w.t!='gun'?20:14,an:[w&&w.t!='gun'?'Sword_Attack':'Punch_Cross',.95]});return true}
  return false};
 // 開槍：每個人只算自己有沒有站在紅線上
-export function shot(m){const w=cls(m.w)||WEAPONS.pistol,s=Math.sin(m.a),c=Math.cos(m.a);for(let i=0;i<m.n;i++)Bs.later(i*.11,()=>{fx.muzzle(m.x+s*.9,1.4+(m.y||0),m.z+c*.9,s,c,1);shotSnd(w,rn(.92,1.02),.9,m.x,m.z);const u=rn(-.05,.05);fx.tracer(m.x+s,1.4+(m.y||0),m.z+c,m.x+Math.sin(m.a+u)*m.len,1.2,m.z+Math.cos(m.a+u)*m.len);const P=G.P;if(P.dead)return;const dx=P.x-m.x,dz=P.z-m.z,f=dx*s+dz*c,l=Math.abs(dx*c-dz*s);if(f<0||f>m.len+.5||l>m.r+(P.car?1:.3))return;if(P.car){P.car.hp=Math.max(1,P.car.hp-m.d*.3);sfx('metal3',.6,1,P.x,P.z);return}let a=0;for(const k in G.S.eq)if(G.S.eq[k])a+=ITEMS[G.S.eq[k]].arm||0;P.inv=0;P.hurt(m.d*[.8,1,1.2,.5][G.S.diff]*(1-Math.min(.6,a*.65)),m.x,m.z,m.s||'echo');if(i==0&&Math.random()<(m.s?.13:.22))g.wound('cut')})}
+export function shot(m){const w=cls(m.w)||WEAPONS.pistol,s=Math.sin(m.a),c=Math.cos(m.a);for(let i=0;i<m.n;i++)Bs.later(i*.11,()=>{if(w.fl)return Ar.spray({x:m.x,z:m.z,ry:m.a},w,false,5);if(!w.qt)fx.muzzle(m.x+s*.9,1.4+(m.y||0),m.z+c*.9,s,c,1);shotSnd(w,rn(.92,1.02),.9,m.x,m.z);const u=rn(-.05,.05);fx.tracer(m.x+s,1.4+(m.y||0),m.z+c,m.x+Math.sin(m.a+u)*m.len,1.2,m.z+Math.cos(m.a+u)*m.len);const P=G.P;if(P.dead)return;const dx=P.x-m.x,dz=P.z-m.z,f=dx*s+dz*c,l=Math.abs(dx*c-dz*s);if(f<0||f>m.len+.5||l>m.r+(P.car?1:.3))return;if(P.car){P.car.hp=Math.max(1,P.car.hp-m.d*.3);sfx('metal3',.6,1,P.x,P.z);return}let a=0;for(const k in G.S.eq)if(G.S.eq[k])a+=ITEMS[G.S.eq[k]].arm||0;P.inv=0;P.hurt(m.d*[.8,1,1.2,.5][G.S.diff]*(1-Math.min(.6,a*.65)),m.x,m.z,m.s||'echo');if(i==0&&Math.random()<(m.s?.13:.22))g.wound('cut')})}
 
 // ---- 倒下
 G.hooks.eckill=z=>{const S=G.S,p=z.ec;if(!p)return;al.delete(p.id);delete hps[p.id];const it=p.sh?{}:{...p.it};if(p.wk)it[p.wk]=1;if(p.am)it[p.am[0]]=(it[p.am[0]]||0)+p.am[1];if(p.sh&&!p.wk)Object.assign(it,O.roll('corpse','ec'+p.id,2));if(p.sh)it.tag=1;const q=Bs.free(z.x,z.z);if(Object.keys(it).length)g.dropAt(q[0],q[1],it);p.dn=1;p.dr=S.seed;const pt=p.sh?1:4;G.M.pts+=pt;g.saveMeta();sfx('win',.7);const ws=p.w&&(p.wk||!p.sh)?WEAPONS[p.w.split('|')[0]].n:'';g.ui_.banner(p.sh?nameOf(p)+'倒下了':'你放下了上一輪的自己',ws?`${ws}掉在地上。記憶 +${pt}`:`記憶 +${pt}`,false);S.mood=Math.min(100,S.mood+(p.sh?8:18));S.log.push([S.day,p.sh?`打倒了${nameOf(p)}。`:'遇見了上一輪的自己，讓他好好休息了。']);if(G.net)G.ev({e:'bx',k:'ecd',nm:p.nm,ow:p.ow,w:ws});clean();g.save()};
