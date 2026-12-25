@@ -19,8 +19,9 @@ export const rr=(a,b)=>a+rnd()*(b-a),pick=a=>a[Math.floor(rnd()*a.length)],chanc
 const shuf=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 
 // ---- 全域格子（半公尺一格）：base 擋路、see 擋視線、bf 可破壞
-export const CW=W*2,CH=H*2;
-export const Gd={cb:new Uint8Array(CW*CH),cs:new Uint8Array(CW*CH),base:new Uint8Array(CW*CH),see:new Uint8Array(CW*CH),bf:new Uint8Array(CW*CH),cm:new Uint8Array(CW*CH),brk:new Map(),col:new Map(),wn:new Set(),vx:new Uint8Array((W+1)*CH),hz:new Uint8Array((H+1)*CW),
+// 下水道放在小鎮南邊再過去的地方：同一個 x，z 加上 UZ。小鎮原本的格子編號都不變
+export const UZ=H+64,GH=UZ+H,CW=W*2,CH=GH*2;
+export const Gd={cb:new Uint8Array(CW*CH),cs:new Uint8Array(CW*CH),base:new Uint8Array(CW*CH),see:new Uint8Array(CW*CH),bf:new Uint8Array(CW*CH),cm:new Uint8Array(CW*CH),brk:new Map(),col:new Map(),wn:new Set(),vx:new Uint8Array((W+1)*CH),hz:new Uint8Array((GH+1)*CW),
  i(x,z){const a=Math.floor(x*2),b=Math.floor(z*2);return a<0||b<0||a>=CW||b>=CH?-1:b*CW+a},
  rect(x,z,hw,hd,f){const x0=Math.max(0,Math.floor((x-hw)*2+.02)),x1=Math.min(CW-1,Math.ceil((x+hw)*2-.02)-1),z0=Math.max(0,Math.floor((z-hd)*2+.02)),z1=Math.min(CH-1,Math.ceil((z+hd)*2-.02)-1);for(let b=z0;b<=z1;b++)for(let a=x0;a<=x1;a++)f(b*CW+a)},
  // 碰撞盒用 4 公尺的桶分類
@@ -34,7 +35,7 @@ export const Gd={cb:new Uint8Array(CW*CH),cs:new Uint8Array(CW*CH),base:new Uint
  // 牆都在整數線上，所以視線只要檢查跨過的每一條線
  wline(ax,p,q0,q1,v){for(let q=Math.round(q0*2);q<Math.round(q1*2);q++){if(ax)this.hz[p*CW+q]=v;else this.vx[q*(W+1)+p]=v}},
  los(x,z,dx,dz,max,gun){/* gun：自己人往外看、開槍。釘兩層以上的窗留有射擊孔（4），外面看不進來 */let t=max;this.hv=0;/* hv：被什麼擋住。1 牆、2 門、3 窗簾、9 家具 */if(Math.abs(dx)>1e-5){const s=dx>0?1:-1;for(let k=dx>0?Math.floor(x)+1:Math.ceil(x)-1;;k+=s){const u=(k-x)/dx;if(u>=t)break;if(k<0||k>W){t=u;break}const q=Math.floor((z+dz*u)*2);if(q<0||q>=CH){t=u;break}const v=this.vx[q*(W+1)+k];if(v&&!(gun&&v===4)){t=u;this.hv=v;break}}}
-  if(Math.abs(dz)>1e-5){const s=dz>0?1:-1;for(let k=dz>0?Math.floor(z)+1:Math.ceil(z)-1;;k+=s){const u=(k-z)/dz;if(u>=t)break;if(k<0||k>H){t=u;break}const q=Math.floor((x+dx*u)*2);if(q<0||q>=CW){t=u;break}const v=this.hz[k*CW+q];if(v&&!(gun&&v===4)){t=u;this.hv=v;break}}}
+  if(Math.abs(dz)>1e-5){const s=dz>0?1:-1;for(let k=dz>0?Math.floor(z)+1:Math.ceil(z)-1;;k+=s){const u=(k-z)/dz;if(u>=t)break;if(k<0||k>GH){t=u;break}const q=Math.floor((x+dx*u)*2);if(q<0||q>=CW){t=u;break}const v=this.hz[k*CW+q];if(v&&!(gun&&v===4)){t=u;this.hv=v;break}}}
   for(let u=.8;u<t;u+=.4){const c=this.i(x+dx*u,z+dz*u);if(c<0||this.see[c]){this.hv=9;return u}}return t}};
 export function reset(){Gd.cb.fill(0);Gd.cm.fill(0);Gd.cs.fill(0);Gd.base.fill(0);Gd.see.fill(0);Gd.bf.fill(0);Gd.brk.clear();Gd.wn.clear();Gd.vx.fill(0);Gd.hz.fill(0);Gd.col.clear();Object.assign(TN,{blds:[],pads:[],props:[],trees:[],fences:[],lamps:[],cars:[],fur:new Map(),out:[],grass:[],byId:new Map(),zones:[],ruin:[],burn:[],decals:[],wires:[],sts:new Map()})}
 // 鋪面的高度：馬路在 .02，其他鋪面都壓在馬路下面，互相重疊的一層一層墊高，不能同高

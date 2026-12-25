@@ -8,6 +8,7 @@ import {build4} from './models4.js';
 import {build5,build5b} from './models5.js';
 import {build6} from './models6.js';
 import {build7} from './models7.js';
+import {build8} from './models8.js';
 import * as Fm from './fam.js';
 import * as Fk from './folk.js';
 import * as Cm from './carmod.js';
@@ -32,6 +33,10 @@ import * as Wh from './wh.js';
 import * as acts from './acts.js';
 import * as co from './coop.js';
 import * as Cl from './cloud.js';
+import * as Sw from './sewer.js';
+import * as Dg from './dog.js';
+import * as Ct from './cast.js';
+import * as Rt from './rats.js';
 import {Pace} from './pace.js';
 import {ST,stream,bldAt} from './stream.js';
 import * as Mood from './mood.js';
@@ -44,7 +49,7 @@ g.setUI(ui);g.loadLocal();
 let k0=null;try{k0=JSON.parse(localStorage.getItem('qyfx-gpu')||'null')}catch{}if(k0?.n!==X.gpu.name)k0=null;
 const q0=G.M.q??(X.soft?0:k0?.q??(isPhone||X.gpu.weak?1:2));G.maxZ=isPhone?22:36;A.lite=q0<2;ST.dens=isPhone&&q0<2?.45:1;
 try{await Promise.all([load(v=>{$('#boot i').style.width=(v*100).toFixed(0)+'%'}),loadAudio(),document.fonts?.ready])}catch(e){$('#boot small').textContent='素材讀取失敗，請重新整理。'+e.message;throw e}
-build();build2();build3();build4();build5();build5b();build6();build7();Fi.init();init($('#gl'),q0);volume(G.M.vs??.9,G.M.vm??.55);
+build();build2();build3();build4();build5();build5b();build6();build7();build8();Fi.init();init($('#gl'),q0);volume(G.M.vs??.9,G.M.vm??.55);
 // ---- 迴圈：高更新率螢幕不多畫（省電、不燙）；跑不動先降解析度，還是不行才降畫質
 let last=performance.now(),az=0;const QN=['流暢','均衡','高畫質'];
 const F=new Pace({now:()=>performance.now(),cap:()=>G.M.fps||60,lock:()=>G.M.q??null,canQ:()=>!G.title&&!G.P?.busy,
@@ -77,7 +82,7 @@ let fpm=null;
 function ghost(){const b=G.build;if(!b){if(gh){gh.removeFromParent();fpm?.removeFromParent();gh=null;ghT=null}return}const key=b.t+(b.ft||''),d=b.t=='fur'?O.furSpec(b.ft):BUILD[b.t];if(ghT!==key||gh?.parent!==X.scene){gh?.removeFromParent();gh=new T.Mesh(A.geo[d.m],gm[0]);if(d.sc)gh.scale.set(...d.sc);ghT=key;X.scene.add(gh);if(!fpm){const g=new T.PlaneGeometry(1,1);g.rotateX(-Math.PI/2);fpm=new T.Mesh(g,gm[0]);const a=new T.Mesh(new T.CircleGeometry(.13,3,-Math.PI/2-.0),gm[0]);a.rotation.x=-Math.PI/2;a.position.set(0,.002,.5);fpm.add(a);fpm.arrow=a}X.scene.add(fpm);b.sk=null}
  let x,z;const P=G.P;if(b.fx!=null){x=b.fx;z=b.fz}else if(I.mouse&&!ui.touch){const q=ground(I.sx,I.sy,.05);if(q){x=q.x;z=q.z}else{x=P.x;z=P.z}}else{const k=b.t=='fur'?1.55:big(b)||1.9;x=P.x+Math.sin(P.ry)*k;z=P.z+Math.cos(P.ry)*k}
  const st=b.t=='fur'?20:2;x=Math.round(x*st)/st;z=Math.round(z*st)/st;const sk=x+','+z+','+b.r+','+(G.tick>>3);if(sk!==b.sk){b.sk=sk;if(b.t=='fur')[x,z,b.r]=hug(b,x,z);b.x=x;b.z=z;const far=Math.hypot(b.x-P.x,b.z-P.z)>O.REACH;b.ok=!far&&O.okPlace(b.t,b.x,b.z,b.r,b.ft);b.far=far}
- if(b.lx!=null&&Math.hypot(b.x-b.lx,b.z-b.lz)>.45)b.lx=null;gh.visible=fpm.visible=b.lx==null;gh.position.set(b.x,.05+(bldAt(b.x,b.z)?.045:0),b.z);gh.rotation.y=b.r*Math.PI/2;gh.material=gm[b.ok?0:b.far?2:1];const[hw,hd]=O.size(d,b.r);fpm.material=fpm.arrow.material=gh.material;fpm.position.set(b.x,.085,b.z);fpm.rotation.y=b.r*Math.PI/2;fpm.scale.set((b.r%2?hd:hw)*2,1,(b.r%2?hw:hd)*2);fpm.arrow.scale.set(1/fpm.scale.x,1/fpm.scale.z,1);fpm.arrow.position.z=.5+.17/fpm.scale.z}
+ if(b.lx!=null&&Math.hypot(b.x-b.lx,b.z-b.lz)>.45)b.lx=null;gh.visible=fpm.visible=b.lx==null;gh.position.set(b.x,.05+(bldAt(b.x,b.z)?.045:0),b.z);{const w=b.r*Math.PI/2;let d=(w-(b.sr??w))%6.28318;if(d>3.1416)d-=6.28318;if(d<-3.1416)d+=6.28318;b.sr=Math.abs(d)<.02?w:w-d*.68;gh.rotation.y=b.sr}gh.material=gm[b.ok?0:b.far?2:1];const[hw,hd]=O.size(d,b.r);fpm.material=fpm.arrow.material=gh.material;fpm.position.set(b.x,.085,b.z);fpm.rotation.y=b.r*Math.PI/2;fpm.scale.set((b.r%2?hd:hw)*2,1,(b.r%2?hw:hd)*2);fpm.arrow.scale.set(1/fpm.scale.x,1/fpm.scale.z,1);fpm.arrow.position.z=.5+.17/fpm.scale.z}
 // 點一下就放那。太遠會自己走過去再放
 function putAt(){const b=G.build;if(!b)return;ghost();if(b.far){const d=Math.hypot(b.x-G.P.x,b.z-G.P.z);if(d>24)return ui.toast('太遠了，走近一點',1);b.go={x:b.x,z:b.z,r:b.r,t:Math.min(9,d*.42+1)};b.fx=b.x;b.fz=b.z;return}ui.tryPlace();if(G.build)G.build.fx=null}
 function walkTo(dt){const b=G.build,q=b?.go;if(!q)return;if(Math.hypot(I.mx,I.mz)>.2){b.go=null;b.fx=null;return}q.t-=dt;const P=G.P,dx=q.x-P.x,dz=q.z-P.z,d=Math.hypot(dx,dz);if(d<O.REACH-1.4){b.go=null;b.sk=null;b.fx=q.x;b.fz=q.z;ghost();ui.tryPlace();if(G.build)G.build.fx=null;return}if(q.t<0||P.busy){b.go=null;b.fx=null;return ui.toast('走不過去，換個位置',1)}const c=Math.cos(X.az),s=Math.sin(X.az),u=dx/d,v=dz/d;I.mx=(u*c-v*s)*.9;I.mz=(u*s+v*c)*.9}
@@ -89,14 +94,14 @@ const K={};const off=()=>G.title||G.paused;
 const typing=e=>/INPUT|TEXTAREA/.test(e.target.tagName||'')&&e.target.type!='range';
 addEventListener('keydown',e=>{if(typing(e)){if(e.code=='Escape')ui.close();return}if(e.repeat)return;K[e.code]=1;unlock();const P=G.P;if(e.code=='Escape'){if(Fi.on())return Fi.stop();if(ui.moreOpen())ui.hideMore();else if(G.build&&!G.carry)ui.endBuild();else if(!$('#panel').hidden)ui.close();else if(!G.title)ui.open('gear');return}if(e.code=='Tab'||e.code=='Space')e.preventDefault();if(off()){if(['Tab','KeyM','KeyB','KeyK','KeyE','KeyI'].includes(e.code)&&!G.title)ui.close();return}
  if(Fi.on()){if(e.code=='Space'||e.code=='KeyE')return Fi.press(true);if(e.code=='KeyQ')return Fi.swapBait();if(e.code=='KeyF'||e.code=='KeyX')return Fi.stop()}
- if(e.code=='KeyY')return ui.talk();if(/Digit[1-9]/.test(e.code)&&ui.talkKey(+e.code[5]-1))return;
+ if(e.code=='KeyY')return ui.talk();if(e.code=='KeyN'&&Ct.now())return ui.hearCast();if(/Digit[1-9]/.test(e.code)&&ui.talkKey(+e.code[5]-1))return;
  if(G.drv){({KeyE:()=>C.exit(),KeyF:()=>C.exit(),KeyV:()=>C.horn(),KeyL:()=>ui.lightsT(),KeyX:()=>acts.hotwire(),KeyT:()=>acts.trunk(),KeyM:()=>ui.open('map'),Tab:()=>ui.open('bag'),KeyK:()=>ui.open('health'),KeyJ:()=>ui.open('log')}[e.code]||(()=>{}))();return}
  if(ui.moreOpen()&&/Digit[1-9]/.test(e.code))return ui.moreKey(+e.code[5]-1);
- ({KeyR:()=>G.build?ui.turnB():P.reload(),Space:()=>P.shove(),KeyC:()=>ui.crouch(),KeyE:()=>G.build?ui.tryPlace():g.act(),KeyF:()=>ui.more(),KeyG:()=>ui.doThrow(),KeyH:()=>g.quickHeal(),KeyB:()=>ui.mb.build.click(),KeyM:()=>ui.mb.map.click(),Tab:()=>ui.mb.bag.click(),KeyK:()=>ui.mb.body.click(),KeyJ:()=>ui.mb.log.click(),KeyI:()=>ui.mb.ware.click(),KeyT:()=>ui.cycle(),KeyL:()=>ui.lightsT(),KeyQ:()=>P.swap(1)}[e.code]||(()=>{if(/Digit[1-9]/.test(e.code)){const i=+e.code[5]-1;if(G.S.weps[i])P.swap(i-G.S.cur)}}))()});
+ ({KeyR:()=>G.build?ui.turnB():P.reload(),Space:()=>P.shove(),KeyC:()=>ui.crouch(),KeyE:()=>G.build?ui.tryPlace():g.act(),KeyF:()=>ui.more(),KeyG:()=>ui.doThrow(),KeyH:()=>g.quickHeal(),KeyB:()=>ui.mb.build.click(),KeyM:()=>ui.mb.map.click(),Tab:()=>ui.mb.bag.click(),KeyK:()=>ui.mb.body.click(),KeyJ:()=>ui.mb.log.click(),KeyI:()=>ui.mb.ware.click(),KeyT:()=>ui.cycle(),KeyL:()=>ui.lightsT(),KeyZ:()=>Dg.quick(),KeyN:()=>ui.hearCast(),KeyQ:()=>G.build?ui.turnB(-1):P.swap(1)}[e.code]||(()=>{if(/Digit[1-9]/.test(e.code)){const i=+e.code[5]-1;if(G.S.weps[i])P.swap(i-G.S.cur)}}))()});
 addEventListener('keyup',e=>{K[e.code]=0;if(e.code=='Space'||e.code=='KeyE')Fi.press(false)});addEventListener('blur',()=>{for(const k in K)K[k]=0;I.fire=false;I.mx=I.mz=0});
-const cv=$('#gl');cv.addEventListener('contextmenu',e=>e.preventDefault());let rot=null;
-addEventListener('pointermove',e=>{if(e.pointerType!='mouse')return;I.mouse=true;I.sx=e.clientX;I.sy=e.clientY;if(rot!=null){X.az-=(e.clientX-rot)*.006;rot=e.clientX}});
-cv.addEventListener('pointerdown',e=>{unlock();if(e.pointerType!='mouse')return;if(e.button==2)rot=e.clientX;else if(e.button==0&&!off()){if(ui.moreOpen())ui.hideMore();if(Fi.on())Fi.press(true);else if(G.build)putAt();else I.fire=true}});addEventListener('pointerup',e=>{if(e.pointerType=='mouse'){rot=null;I.fire=false}});
+const cv=$('#gl');cv.addEventListener('contextmenu',e=>e.preventDefault());let rot=null,rd=0;
+addEventListener('pointermove',e=>{if(e.pointerType!='mouse')return;I.mouse=true;I.sx=e.clientX;I.sy=e.clientY;if(rot!=null){rd+=Math.abs(e.clientX-rot);X.az-=(e.clientX-rot)*.006;rot=e.clientX}});
+cv.addEventListener('pointerdown',e=>{unlock();if(e.pointerType!='mouse')return;if(e.button==2){rot=e.clientX;rd=0}else if(e.button==0&&!off()){if(ui.moreOpen())ui.hideMore();if(Fi.on())Fi.press(true);else if(G.build)putAt();else I.fire=true}});addEventListener('pointerup',e=>{if(e.pointerType=='mouse'){/* 擺家具時點一下右鍵也能轉 */if(rot!=null&&rd<5&&e.button==2&&G.build&&!off())ui.turnB();rot=null;I.fire=false}});
 addEventListener('wheel',e=>{if(off())return;X.zoom=Math.min(zMax(),Math.max(.6,X.zoom*(1+Math.sign(e.deltaY)*.08)))},{passive:true});
 // ---- 觸控：左半邊搖桿、右半邊轉鏡頭、雙指縮放
 const st=$('#stick'),kn=st.firstElementChild;let js=null;const tp=new Map();let pin=0;
@@ -119,7 +124,7 @@ requestAnimationFrame(frame);
 // 多人時切到別的分頁，瀏覽器會停掉畫面更新，房主一停大家都不能動。用背景計時器繼續算，只是不畫
 let bg=null;const bgStop=()=>{bg?.terminate();bg=null};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden||!G.net||G.title)return bgStop();if(bg)return;try{const u=URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),50)'],{type:'text/javascript'}));bg=new Worker(u);URL.revokeObjectURL(u)}catch(e){return}last=performance.now();for(const k in K)K[k]=0;I.mx=I.mz=I.kx=I.kz=0;bg.onmessage=()=>{if(!document.hidden||!G.net||G.title)return bgStop();const t=performance.now(),ms=Math.min(400,t-last);last=t;self.__nr=1;try{for(let d=ms;d>0;d-=50)step(Math.min(50,d)/1000)}finally{self.__nr=0}}});
-self.__g={Fm,Fk,Lv,Ck,Ev,Wh,Wt,Farm,Fi,Hs,Sr,Gu,Df,Pm,F,G,g,ui,X,step,I,O,C,L,ST,TN,Gd,T,A,acts,co,Cl};
+self.__g={Sw,Dg,Ct,Rt,Fm,Fk,Lv,Ck,Ev,Wh,Wt,Farm,Fi,Hs,Sr,Gu,Df,Pm,F,G,g,ui,X,step,I,O,C,L,ST,TN,Gd,T,A,acts,co,Cl};
 // 給手機 App 的返回鍵用：能關的先關，遊戲中開設定，標題畫面才真的離開
 self.__back=()=>{if(Fi.on()){Fi.stop();return true}if(ui.moreOpen()){ui.hideMore();return true}if(G.build&&!G.carry){ui.endBuild();return true}if(!$('#panel').hidden){const a=$('#panel [data-a="close"]');if(a){ui.close();return true}return true}if(G.title)return false;if(!G.over&&!G.sleep&&!G.carry)ui.open('gear');return true};
 self.__save=()=>{if(G.title||G.over||!G.S||G.carry||g.nearDanger(14)&&G.S.phase!='prep')return false;g.save();Cl.flush();return true};

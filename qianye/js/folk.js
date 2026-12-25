@@ -3,7 +3,7 @@ import {A,T,U,character,prop} from './assets.js';
 import {X,fx,seen} from './gfx.js';
 import {G,Player,rn,pick,clamp,angd,minD,people,shoot,shotSnd,carDist} from './actors.js';
 import {attach,wear,body,dressGun,eject} from './rig.js';
-import {TN,Gd,W,H as HH} from './town.js';
+import {TN,Gd,W,CH as CH_,UZ} from './town.js';
 import {bldAt} from './stream.js';
 import {FT,WEAPONS,SEAT,LAY,ITEMS} from './data.js';
 import * as O from './ops.js';
@@ -16,6 +16,7 @@ import * as Lv from './live.js';
 import * as Wh from './wh.js';
 import * as Ev from './events.js';
 import {Track} from './net.js';
+import * as Sw from './sewer.js';
 import {sfx,loop} from './sfx.js';
 const PI=Math.PI,HP=PI/2,F2=v=>Math.round(v*100)/100,MB=[0,0,0,0];
 export const V=new Map();let lT=0,sT=0,cT=9,was=null,fT=0,FU=[];
@@ -29,7 +30,7 @@ export function look(k,p){const geo=A.chars.geo[p.v];k.mesh.geometry=L.dress(p.v
 const N=132,Gs=new Uint16Array(N*N),Pr=new Int16Array(N*N),St=new Uint16Array(N*N),HI=new Int32Array(N*N*2),HF=new Uint16Array(N*N*2);let sn=0;
 const DX=[1,-1,0,0,1,1,-1,-1],DZ=[0,0,1,-1,1,-1,1,-1];
 const pass=c=>{if(Gd.base[c])return 0;const t=G.trap.get(c);if(t&&t.hp>0&&t.d?.trap!='camp'&&t.d?.trap!='cans')return 0;if(!Gd.bf[c])return 1;const o=Gd.brk.get(c);return o&&o.k=='door'&&!o.gone&&(o.b?.own||!o.lock)?2:0};
-export function route(x0,z0,x1,z1){const CW=W*2,CH=HH*2,a0=Math.floor(x0*2),b0=Math.floor(z0*2);let a1=Math.floor(x1*2),b1=Math.floor(z1*2);const ox=Math.min(a0,a1)-22,oz=Math.min(b0,b1)-22;if(Math.max(a0,a1)-ox>=N-2||Math.max(b0,b1)-oz>=N-2||ox<0||oz<0||Math.max(a0,a1)+22>=CW||Math.max(b0,b1)+22>=CH)return null;
+export function route(x0,z0,x1,z1){const CW=W*2,CH=CH_,a0=Math.floor(x0*2),b0=Math.floor(z0*2);let a1=Math.floor(x1*2),b1=Math.floor(z1*2);const ox=Math.min(a0,a1)-22,oz=Math.min(b0,b1)-22;if(Math.max(a0,a1)-ox>=N-2||Math.max(b0,b1)-oz>=N-2||ox<0||oz<0||Math.max(a0,a1)+22>=CW||Math.max(b0,b1)+22>=CH)return null;
  if(!pass(b1*CW+a1)){let q=null,m=9;for(let i=-3;i<4;i++)for(let j=-3;j<4;j++){const d=Math.hypot(i,j);if(d<m&&pass((b1+j)*CW+a1+i)==1){m=d;q=[a1+i,b1+j]}}if(!q)return null;[a1,b1]=q}
  sn=sn>65000?(St.fill(0),1):sn+1;let n=0;const push=(i,f)=>{let k=n++;while(k){const p=k-1>>1;if(HF[p]<=f)break;HI[k]=HI[p];HF[k]=HF[p];k=p}HI[k]=i;HF[k]=f},pop=()=>{const r=HI[0],i=HI[--n],f=HF[n];let k=0;for(;;){let c=k*2+1;if(c>=n)break;if(c+1<n&&HF[c+1]<HF[c])c++;if(HF[c]>=f)break;HI[k]=HI[c];HF[k]=HF[c];k=c}HI[k]=i;HF[k]=f;return r};
  const s=(b0-oz)*N+a0-ox,e=(b1-oz)*N+a1-ox,h=i=>{const u=Math.abs(i%N-(a1-ox)),v=Math.abs((i/N|0)-(b1-oz));return(u+v)*10-6*Math.min(u,v)};Gs[s]=0;St[s]=sn;Pr[s]=-1;push(s,h(s));let it=0,ok=0;
@@ -39,11 +40,11 @@ export function route(x0,z0,x1,z1){const CW=W*2,CH=HH*2,a0=Math.floor(x0*2),b0=M
  const o_=[];let u=x0,v=z0;const D=TN.home.ops.filter(o=>o.k=='door');const doorAt=(a,b,c,d)=>D.find(o=>o.ax?(b-o.z)*(d-o.z)<=0&&b!==d&&Math.abs((a+c)/2-o.x)<o.w/2+.2:(a-o.x)*(c-o.x)<=0&&a!==c&&Math.abs((b+d)/2-o.z)<o.w/2+.2);
  for(const[a,b]of R){const o=doorAt(u,v,a,b);if(o&&!o_.some(p=>p[2]===o)){const k=o.ax?Math.sign(b-v):Math.sign(a-u);const y=o.w>1.5?[u,v]:null;if(o.ax){const x=y?clamp(a,o.x-o.w/2+.4,o.x+o.w/2-.4):o.x;o_.push([x,o.z-k*.6],[x,o.z,o],[x,o.z+k*.62])}else{const z=y?clamp(b,o.z-o.w/2+.4,o.z+o.w/2-.4):o.z;o_.push([o.x-k*.6,z],[o.x,z,o],[o.x+k*.62,z])}}else if(!o)o_.push([a,b]);u=a;v=b}
  const r=[];let c=[x0,z0],i=0;while(i<o_.length){let j=i;if(!o_[i][2])while(j+1<o_.length&&j-i<14&&!o_[j+1][2]&&!o_[j][2]&&line(c[0],c[1],o_[j+1][0],o_[j+1][1]))j++;c=o_[j];r.push(c);i=j+1}return r}
-function line(x0,z0,x1,z1){const d=Math.hypot(x1-x0,z1-z0)||.01,u=(x1-x0)/d,v=(z1-z0)/d,n=Math.ceil(d/.22);for(let i=0;i<=n;i++){const t=d*i/n,x=x0+u*t,z=z0+v*t;for(const s of[0,.26,-.26]){const c=Gd.i(x-v*s,z+u*s);if(c<0||pass(c)!=1)return false}}return true}
+export function line(x0,z0,x1,z1){const d=Math.hypot(x1-x0,z1-z0)||.01,u=(x1-x0)/d,v=(z1-z0)/d,n=Math.ceil(d/.22);for(let i=0;i<=n;i++){const t=d*i/n,x=x0+u*t,z=z0+v*t;for(const s of[0,.26,-.26]){const c=Gd.i(x-v*s,z+u*s);if(c<0||pass(c)!=1)return false}}return true}
 
 // 從大門走得到的範圍。被家具圍住的角落不會有人想過去
 const RW_=92,RG=new Uint8Array(RW_*RW_);let rx=0,rz=0,rT=0;
-function flood(){const o=TN.home.ops.find(o=>o.front),b=TN.home;rx=Math.floor((b.cx-RW_/4)*2);rz=Math.floor((b.cz-RW_/4)*2);RG.fill(0);const CW=W*2,s=[],put=(i,j)=>{if(i<0||j<0||i>=RW_||j>=RW_||RG[j*RW_+i])return;const a=i+rx,c=j+rz;if(a<0||c<0||a>=CW||c>=HH*2||!pass(c*CW+a))return;RG[j*RW_+i]=1;s.push(i,j)};for(const d of[1.2,2,-.8])put(Math.floor((o.x+(o.ax?0:o.out*d))*2)-rx,Math.floor((o.z+(o.ax?o.out*d:0))*2)-rz);while(s.length){const j=s.pop(),i=s.pop();put(i+1,j);put(i-1,j);put(i,j+1);put(i,j-1)}}
+function flood(){const o=TN.home.ops.find(o=>o.front),b=TN.home;rx=Math.floor((b.cx-RW_/4)*2);rz=Math.floor((b.cz-RW_/4)*2);RG.fill(0);const CW=W*2,s=[],put=(i,j)=>{if(i<0||j<0||i>=RW_||j>=RW_||RG[j*RW_+i])return;const a=i+rx,c=j+rz;if(a<0||c<0||a>=CW||c>=CH_||!pass(c*CW+a))return;RG[j*RW_+i]=1;s.push(i,j)};for(const d of[1.2,2,-.8])put(Math.floor((o.x+(o.ax?0:o.out*d))*2)-rx,Math.floor((o.z+(o.ax?o.out*d:0))*2)-rz);while(s.length){const j=s.pop(),i=s.pop();put(i+1,j);put(i-1,j);put(i,j+1);put(i,j-1)}}
 const rch=(x,z)=>{const i=Math.floor(x*2)-rx,j=Math.floor(z*2)-rz;return i>=0&&j>=0&&i<RW_&&j<RW_&&RG[j*RW_+i]===1};
 const ok1=(x,z)=>{const c=Gd.i(x,z);return c>=0&&pass(c)==1&&rch(x,z)};
 
@@ -124,9 +125,9 @@ export class Folk extends Player{constructor(p){super();this.mt=1;this.fk=1;this
   if(this.car)this.off();
   // 到家了：第一次來的就住下
   if(p.d==null&&F.inH(this.x,this.z,1)&&F.inH(P.x,P.z,4)){F.arrive(p);this.trail.length=0;this.set(next(this));return}
-  const L_=this.trail,l=L_.at(-1);if(!l||Math.hypot(l[0]-P.x,l[1]-P.z)>.35)L_.push([P.x,P.z]);while(L_.length>240)L_.shift();const D=Math.hypot(P.x-this.x,P.z-this.z),i=[...V.values()].filter(q=>q.p.st=='fol'&&q.p.fo===p.fo).indexOf(this),gp=1.55+i*1.15;
+  if(Sw.isU(this.z)!==Sw.isU(P.z)){/* 你爬梯子，他跟著爬 */if((this.ldt=(this.ldt||0)+dt)>1.3){this.ldt=0;this.trail.length=0;const q=L.spot(P.x,P.z,.8,2.6)||[P.x,P.z];this.x=q[0];this.z=q[1];sfx('metal1',.35,.8,this.x,this.z)}this.mvw=0;return}this.ldt=0;const L_=this.trail,l=L_.at(-1);if(!l||Math.hypot(l[0]-P.x,l[1]-P.z)>.35)L_.push([P.x,P.z]);while(L_.length>240)L_.shift();const D=Math.hypot(P.x-this.x,P.z-this.z),i=[...V.values()].filter(q=>q.p.st=='fol'&&q.p.fo===p.fo).indexOf(this),gp=1.55+i*1.15;
   if(D<12&&this.foe(dt))return;
-  if(D>42&&!P.car){const q=L.spot(P.x,P.z,7,12);if(q){this.x=q[0];this.z=q[1];L_.length=0}return}
+  if(D>42&&!P.car){const q=L.spot(P.x,P.z,7,12)||Sw.isU(P.z)&&L.spot(P.x,P.z,1,4);if(q){this.x=q[0];this.z=q[1];L_.length=0}return}
   if(D>gp+(this.mvw?0:.7)){while(L_.length>1&&Math.hypot(L_[0][0]-this.x,L_[0][1]-this.z)<.5)L_.shift();let n=0;for(let k=Math.min(L_.length-1,26);k>0;k--)if(line(this.x,this.z,L_[k][0],L_[k][1])){n=k;break}if(n)L_.splice(0,n);const t=L_[0]||[P.x,P.z],dx=t[0]-this.x,dz=t[1]-this.z,d=Math.hypot(dx,dz)||1,v=clamp((D-gp)*2.4,.8,p.ij?4:5.5),s=Math.min(d,v*dt);this.x+=dx/d*s;this.z+=dz/d*s;this.mvw=v;this.ry+=angd(this.ry,Math.atan2(dx,dz))*Math.min(1,dt*10)}else this.mvw=0}
  // 打殭屍。守窗戶的從窗口往外打，跟著你的看到就打
  foe(dt){const p=this.p,a=this.act,ps=a?.post&&this.on_?a.post:null,w=this.wep()?this.weapon():null,gun=w?.t=='gun';this.cd-=dt;this.dr=false;
@@ -202,5 +203,6 @@ export function heard(m){const f=V.get(m.i);if(f&&typeof m.t=='string')f.say={t:
 
 // ---- 大頭照
 const PC=new Map();let rt=null,sc=null;
-export function pic(p){const key=p.v+p.i+p.j+(A.lite?1:0);if(PC.has(key))return PC.get(key);try{const S_=168,r=X.r;if(!rt){rt=new T.WebGLRenderTarget(S_,S_,{samples:4});sc=new T.Scene();const a=new T.DirectionalLight(0xfff2dc,2.6);a.position.set(1.5,2.6,3);const b=new T.DirectionalLight(0x9fc4ff,1);b.position.set(-3,1.5,-1.5);sc.add(a,b,new T.AmbientLight(0xffffff,.55))}sc.environment=X.scene?.environment||null;sc.environmentIntensity=.7;const k=character(p.v),o=look(k,{...p,ij:0});k.act('Idle_Loop').play();k.mixer.update(.4);k.root.rotation.y=.32;sc.add(k.root);k.root.updateMatrixWorld(true);const h=k.B.Head.getWorldPosition(new T.Vector3()),cam=new T.PerspectiveCamera(24,1,.05,20);cam.position.set(h.x+.05,h.y+.14,h.z+1.62);cam.lookAt(h.x,h.y+.045,h.z);
- const c0=r.getClearColor(new T.Color()),a0=r.getClearAlpha(),sh=r.shadowMap.enabled,tg=r.getRenderTarget();r.setRenderTarget(rt);r.setClearColor(0x2b3026,1);r.shadowMap.enabled=false;r.clear();r.render(sc,cam);const px=new Uint8Array(S_*S_*4);r.readRenderTargetPixels(rt,0,0,S_,S_,px);r.setRenderTarget(tg);r.setClearColor(c0,a0);r.shadowMap.enabled=sh;o.off();k.root.removeFromParent();k.mesh.skeleton.dispose();const cv=document.createElement('canvas');cv.width=cv.height=S_;const x=cv.getContext('2d'),im=x.createImageData(S_,S_),lut=v=>{v/=255;v=v<.0031308?v*12.92:1.055*Math.pow(v,1/2.4)-.055;return Math.min(255,v*265)};for(let j=0;j<S_;j++)for(let i=0;i<S_;i++){const s=((S_-1-j)*S_+i)*4,d=(j*S_+i)*4;for(let q=0;q<3;q++)im.data[d+q]=lut(px[s+q]);im.data[d+3]=255}x.putImageData(im,0,0);const u=cv.toDataURL('image/jpeg',.86);PC.set(key,u);return u}catch(e){console.error(e);return''}}
+export function photo(key,mk){if(PC.has(key))return PC.get(key);try{const S_=168,r=X.r;if(!rt){rt=new T.WebGLRenderTarget(S_,S_,{samples:4});sc=new T.Scene();const a=new T.DirectionalLight(0xfff2dc,2.6);a.position.set(1.5,2.6,3);const b=new T.DirectionalLight(0x9fc4ff,1);b.position.set(-3,1.5,-1.5);sc.add(a,b,new T.AmbientLight(0xffffff,.55))}sc.environment=X.scene?.environment||null;sc.environmentIntensity=.7;const cam=new T.PerspectiveCamera(24,1,.05,20),end=mk(sc,cam);
+ const c0=r.getClearColor(new T.Color()),a0=r.getClearAlpha(),sh=r.shadowMap.enabled,tg=r.getRenderTarget();r.setRenderTarget(rt);r.setClearColor(0x2b3026,1);r.shadowMap.enabled=false;r.clear();r.render(sc,cam);const px=new Uint8Array(S_*S_*4);r.readRenderTargetPixels(rt,0,0,S_,S_,px);r.setRenderTarget(tg);r.setClearColor(c0,a0);r.shadowMap.enabled=sh;end();const cv=document.createElement('canvas');cv.width=cv.height=S_;const x=cv.getContext('2d'),im=x.createImageData(S_,S_),lut=v=>{v/=255;v=v<.0031308?v*12.92:1.055*Math.pow(v,1/2.4)-.055;return Math.min(255,v*265)};for(let j=0;j<S_;j++)for(let i=0;i<S_;i++){const s=((S_-1-j)*S_+i)*4,d=(j*S_+i)*4;for(let q=0;q<3;q++)im.data[d+q]=lut(px[s+q]);im.data[d+3]=255}x.putImageData(im,0,0);const u=cv.toDataURL('image/jpeg',.86);PC.set(key,u);return u}catch(e){console.error(e);return''}}
+export const pic=p=>photo(p.v+p.i+p.j+(A.lite?1:0),(sc,cam)=>{const k=character(p.v),o=look(k,{...p,ij:0});k.act('Idle_Loop').play();k.mixer.update(.4);k.root.rotation.y=.32;sc.add(k.root);k.root.updateMatrixWorld(true);const h=k.B.Head.getWorldPosition(new T.Vector3());cam.position.set(h.x+.05,h.y+.14,h.z+1.62);cam.lookAt(h.x,h.y+.045,h.z);return()=>{o.off();k.root.removeFromParent();k.mesh.skeleton.dispose()}});

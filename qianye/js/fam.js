@@ -165,10 +165,10 @@ function scout(h){const S=G.S,W_=waits();for(let i=S.mk.length-1;i>=0;i--){const
  if(G.atk||S.day<1)return;if(!S.flags.fam0){S.flags.fam0=1;for(let i=0;i<3;i++)spawn()}const n=all().length+W_.length;
  if(h==10&&S.day>1&&W_.length<3&&n<MAX+2&&Math.random()<(all().length<2?.85:.5))spawn();
  // 收音機報位置：一天最多一個
- if(h==11&&S.day>1){const m=waits().filter(m=>!m.kn&&m.k=='hide').sort((a,b)=>minD(a.x,a.z)-minD(b.x,b.z))[0];if(m&&(!all().length||S.day%2==0)){m.kn=1;m.d=Math.max(m.d,S.min+2200);sfx('radio',.8);g.wsay(`收音機：「……我躲在${Ev.zone(m.x,m.z)}附近的${bn(m)}，外面都是牠們，有人聽到嗎……」`);log(`收音機裡有人求救，躲在${Ev.zone(m.x,m.z)}附近的${bn(m)}。地圖上有標記。`)}}
+ if(h==11&&S.day>1&&!S.bcn){const m=waits().filter(m=>!m.kn&&m.k=='hide').sort((a,b)=>minD(a.x,a.z)-minD(b.x,b.z))[0];if(m&&(!all().length||S.day%2==0)){m.kn=1;m.d=Math.max(m.d,S.min+2200);sfx('radio',.8);g.wsay(`收音機：「……我躲在${Ev.zone(m.x,m.z)}附近的${bn(m)}，外面都是牠們，有人聽到嗎……」`);log(`收音機裡有人求救，躲在${Ev.zone(m.x,m.z)}附近的${bn(m)}。地圖上有標記。`)}}
  if(h>7&&h<18&&S.day>2&&!full()&&at()&&S.day-(S.flags.kd||0)>2&&Math.random()<.09&&!waits().some(m=>m.dr))knock()}
 const bn=m=>{const b=TN.blds.find(b=>b.id===m.b);return b?b.kind=='house'?'民宅裡':b.name+'裡':'房子裡'};
-export const where=m=>m.dr?'你家門口':m.k=='surv'?Ev.zone(m.x,m.z)+'附近的車頂上':Ev.zone(m.x,m.z)+'附近的'+bn(m);
+export const where=m=>m.dr?'你家門口':m.k=='surv'?Ev.zone(m.x,m.z)+'附近的車頂上':(w=>bn(m)==w+'裡'?bn(m):w+'附近的'+bn(m))(Ev.zone(m.x,m.z));
 export function knock(){const S=G.S,o=TN.home.ops.find(o=>o.front);if(!o)return;const z=o.z+(o.ax?o.out*1.15:0),x=o.x+(o.ax?0:o.out*1.15);if(Gd.blocked(x,z))return;S.flags.kd=S.day;const f=make();f.nd='';Ev.mark('hide',F2(x),F2(z),{y:.02,d:Math.round(S.min+180),r:o.ax?(o.out>0?Math.PI:0):-o.out*Math.PI/2,f,kn:1,dr:1});sfx('wood3',.8);g.wsay('有人在敲你家的門')}
 const PL_=new Set(['lab','police','hosp','hangar','school','church']);
 export function spawn(kn,job){const S=G.S,H=TN.home,R=Math.min(340,105+S.day*24),us=new Set(S.mk.map(m=>m.b)),B=TN.blds.filter(b=>{if(b.own||PL_.has(b.plan)||!['house','shop','motel','public'].includes(b.kind)||us.has(b.id)||S.flags.clr?.[b.id])return false;const d=Math.hypot(b.cx-H.cx,b.cz-H.cz);return d>42&&d<R&&minD(b.cx,b.cz)>36});

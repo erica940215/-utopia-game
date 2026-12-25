@@ -9,6 +9,7 @@ import * as Farm from './farm.js';
 import * as Lv from './live.js';
 import * as Wt from './water.js';
 import * as Ec from './echo.js';
+import * as Sw from './sewer.js';
 import {sfx,music,loop} from './sfx.js';
 const {WEAPONS,ITEMS}=D;
 export const on=()=>!!(G.S?.perm&&!G.net);
@@ -23,7 +24,7 @@ export function wake(){const S=G.S,P=G.P,easy=S.diff==3,H=TN.home,at={x:P.x,z:P.
  // 屍群找到你之後就散了；沒趕上的直升機也走了
  const hd=!!G.atk;G.atk=null;if(G.evac){G.evac.h?.removeFromParent();const i=G.lamps.indexOf(G.evac.l);if(i>=0)G.lamps.splice(i,1);G.evac=null;S.evac=0}
  if(hd){for(let i=G.mz.length-1;i>=0;i--)if(G.mz[i].u)G.mz.splice(i,1);for(let i=G.Z.length-1;i>=0;i--)if(G.Z[i].hunt){G.Z[i].remove();G.Z.splice(i,1)}}
- P.x=TN.start.x;P.z=TN.start.z;P.vx=P.vz=0;P.y=0;P.sit=null;P.busy=null;P.crouch=false;G.sleep=null;G.drv=null;G.ride=null;P.car=null;
+ P.x=TN.start.x;P.z=TN.start.z;P.vx=P.vz=0;P.y=0;P.sit=null;P.busy=null;P.crouch=false;G.sleep=null;G.drv=null;G.ride=null;P.car=null;Sw.sync();
  // 時間：被屍群打倒就到隔天早上，平常過六小時。不會睡過下一波屍群
  const day=Math.floor(S.min/1440)*1440,m=S.min-day;let to=S.min+360;if(S.phase=='prep')to=Math.max(S.min,Math.min(S.min+60,D.OUTBREAK-60));else if(hd)to=day+(m<390?390:1440+390);else if(g.tonight()&&m<1320)to=Math.max(S.min,Math.min(to,day+1260));const t0=S.min;pass(to);
  // 醒來的地方要是安全的
