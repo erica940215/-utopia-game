@@ -22,6 +22,7 @@ const D8=['南邊','東南邊','東邊','東北邊','北邊','西北邊','西邊
 export const MK={drop:{n:'空投補給',c:'#d8452c',cap:140,t:'撬開箱子'},cache:{n:'藏起來的補給',c:'#d9902a',cap:80,t:'打開箱子'},heli:{n:'墜機殘骸',c:'#8a4a2a',cap:140,t:'搜索殘骸'},surv:{n:'求救的人',c:'#2f8f6a'},hide:{n:'躲起來的人',c:'#2f8f6a'},dog:{n:'流浪狗',c:'#a8642c'},trap:{n:'可疑的箱子',c:'#8a2a22',cap:120,t:'打開箱子'},camp:{n:'沒有人的帳篷',c:'#6a6a4a',cap:90,t:'翻找帳篷'},cast:{n:'廣播說的地方',c:'#c98a1c'}};
 // 還不該讓玩家知道的標記；廣播說的地方在走近之前不會說破
 export const sec=m=>m.bc?!m.kn:m.k=='cache'||m.k=='trap'||(m.k=='hide'||m.k=='dog')&&!m.kn,mkOf=m=>m.bc&&!m.sn?MK.cast:MK[m.k];
+const PW1=['電來了。冰箱又開始嗡嗡響。','電來了，趁現在煮飯、加油。','路燈一盞一盞亮起來，電來了。'],PW0=['又停電了。','燈閃了兩下，又停電了。','停電了。冰箱的東西要快點吃。'];
 export function init(S){if(!Array.isArray(S.mk))S.mk=[];for(const m of S.mk)m.air=0;for(const k of['fogS','fogE','stE','gridB'])S[k]=S[k]||0;S.evh=S.evh||[]}
 let V=new Map(),AIR=[],CF=[],HC=null,bT=6,hT=0;
 export function clear(){V=new Map();AIR=[];CF=[];HC=null;G.flkT=0}
@@ -60,7 +61,7 @@ const E={
  sale(){const S=G.S;if(S.flags.sale)return false;S.flags.sale=Math.round(S.min)+100;sfx('ok2',.7);const h=S.flags.sale%1440;g.wban('限時特賣',`全鎮商店打七折，到 ${h/60|0}:${String(h%60).padStart(2,'0')} 為止`)},
  fall(){fire({k:'fall'});const S=G.S;setTimeout(()=>{if(G.S===S&&S.phase=='prep'&&!G.title&&C.aiCar('ambul',14))g.say('救護車來了。這是今天的第幾輛？')},9000)}};
 // 權重：和天數、時間有關
-const wt=()=>{const S=G.S,h=(S.min%1440)/60,day=h>6.5&&h<18.5;return S.phase=='prep'?{police:2,conv:h>12?2:.8,flick:h>14?2.4:.8,sale:S.flags.sale?0:h<17?2:0,fall:h>11?2.2:.7}:{air:day?3:.4,alarm:1.8,surv:day?3:1,herd:2.2,storm:1.8,fog:h>3&&h<8?4:.6,fire:1.5,power:S.day>=S.gridD?1.8:0,crash:S.day>=4&&h>7&&h<21?2.4:0}};
+const wt=()=>{const S=G.S,h=(S.min%1440)/60,day=h>6.5&&h<18.5;return S.phase=='prep'?{police:2,conv:h>12?2:.8,flick:h>14?2.4:.8,sale:S.flags.sale?0:h<17?2:0,fall:h>11?2.2:.7}:{air:day?3:.4,alarm:1.8,surv:day?3:1,herd:2.2,storm:1.8,fog:h>3&&h<8?4:.6,fire:1.5,power:0,crash:S.day>=4&&h>7&&h<21?2.4:0}};
 const last=S=>S.evh.slice(-2);
 // 泥土或草地上的空位：帳篷和埋東西用
 export const soil=(a,b,r)=>{let q=null;for(let i=0;i<24;i++){const p=open(a,b,r);if(!p)break;q=q||p;if([[0,0],[r,0],[-r,0],[0,r],[0,-r]].every(([u,v])=>!onRoad(p[0]+u,p[1]+v)&&!G.hooks.paved?.(p[0]+u,p[1]+v)))return p}return q};
@@ -138,7 +139,7 @@ function cfire(dt){for(let i=CF.length-1;i>=0;i--){const f=CF[i],c=f.c;f.t-=dt;c
 export function tick(dt){const S=G.S;if(!S||!G.P)return;if(G.flkT>0)G.flkT-=dt;air(dt);crash(dt);cfire(dt);marks(dt);
  if(storm()&&!G.sleep&&(bT-=dt)<0){bT=rn(6,17);strike(1);if(G.auth&&Math.random()<.13){const q=pick(people()),p=L.spot(q.x,q.z,15,34,true);if(p){const m={k:'ls',x:+p[0].toFixed(1),z:+p[1].toFixed(1)};fire(m);burn(m.x,m.z,1.1,5);L.noise(m.x,m.z,50,'boom')}}}
  if(!G.auth||G.over||G.title||G.net&&!G.net.on)return;
- if((hT-=dt)<0){hT=1;if(S.stE){if(S.min>=S.stE){S.stE=0;S.rain=0;g.wsay('雨停了。')}else S.rain=1}if(S.gridB&&S.min>=S.gridB){S.gridB=0;if(!g.gridOn()){fire({k:'power'});g.wsay('又停電了。',1)}}if(S.fogE&&S.min>=S.fogE)S.fogE=S.fogS=0;
+ if((hT-=dt)<0){hT=1;if(S.stE){if(S.min>=S.stE){S.stE=0;S.rain=0;g.wsay('雨停了。')}else S.rain=1}if(S.gridB&&S.min>=S.gridB)S.gridB=0;/* 電來了、又停了 */if(g.gridOut()){const on=g.gridOn()?1:0;if(S.gridW==null)S.gridW=on;else if(S.gridW!==on){S.gridW=on;if(on){fire({k:'power',on:1});g.wsay(PW1[Math.random()*PW1.length|0])}else if(S.day>S.gridD||(S.min%1440)/60>S.gridH+.2){fire({k:'power'});g.wsay(PW0[Math.random()*PW0.length|0],1)}}}if(S.fogE&&S.min>=S.fogE)S.fogE=S.fogS=0;
   for(let i=S.mk.length-1;i>=0;i--){const m=S.mk[i];if(m.air)continue;const far=minD(m.x,m.z);if(m.k=='hide'||m.k=='dog'||m.k=='trap'||m.k=='camp')continue;if(m.k=='surv'){if(m.o){if(m.jn||S.min-(m.e||0)>40&&far>8)S.mk.splice(i,1)}else if(S.min>m.d&&far>42){S.mk.splice(i,1);if(far<120)g.wsay('車頂上的求救聲停了。',1)}continue}if(!m.o&&done(m)){m.o=1;m.e=Math.round(S.min)}if(m.o&&m.k!='heli'&&S.min-m.e>500&&far>60||!m.o&&m.k=='drop'&&S.min-m.t>4300&&far>80){delete S.cont['m'+m.id];S.mk.splice(i,1)}}}
  if(S.evn==null)next();
  const live=S.phase!='prep';if(live&&!S.flags.ev0){S.flags.ev0=1;if(S.day<=1)S.evn=1440+rn(425,470)}

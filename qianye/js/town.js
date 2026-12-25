@@ -51,15 +51,20 @@ const PL={
  e:['BBBBTTTTT','BBBBTTTTT','BBBBKKKKK','BBBBKKKKK','LLLLKKKKK','LLLLKKKKK','LLLLKKKKK','LLLLKKKKK'],
  home:['BBBBBTTTGGGGGGGG','BBBBBTTTGGGGGGGG','BBBBBTTTGGGGGGGG','BBBBBHHHGGGGGGGG','BBBBBHHHGGGGGGGG','BBBBBHHHGGGGGGGG','LLLLLLLLLKKKKKKK','LLLLLLLLLKKKKKKK','LLLLLLLLLKKKKKKK','LLLLLLLLLKKKKKKK','LLLLLLLLLKKKKKKK'],
  mart:[['S9 O6 T5',4],['M20',12]], hard:[['S9 O5 T4',4],['M18',11]], pharm:[['P7 O4 T3',4],['M14',9]], gun:[['R6 O4 T3',4],['M13',8]], elec:[['S7 O4 T3',4],['M14',9]], cloth:[['S6 T4',3],['M10',8]], lib:[['O5 T4 S5',4],['U14',10]], diner:[['X9 S4 T4',5],['N17',9]], conv:[['S5 O4 T3',3],['M12',7]], garage:[['O5 S5 T4',4],['G14',9]],
- hosp:[['W8 W8 P7 W8 O7',7],['H38',3],['W8 S5 Y17 T4 O4',8]], police:[['Q5 Q5 R6 S6 T4',6],['H26',3],['O9 Y11 O6',6]], school:[['C10 C10 C10 U10',8],['H40',3],['C10 Y10 X10 N10',8]], church:[['O5 S5 T4',4],['V14',16]], ware:[['E30',16],['O7 T5 S8 Y10',5]], barn:[['J13',11]], shed:[['S4',4]], hangar:[['E18',13]], lab:[['I30',16],['H30',3],['Z11 O8 Z11',8],['Y18 T5 S7',7]], motel:[['T3 T3 T3 T3',3],['B3 B3 B3 B3',4]],
+ clin:[['W6 P4 T3',4],['Y13',5]], hosp:[['W8 W8 P7 W8 O7',7],['H38',3],['W8 S5 Y17 T4 O4',8]], police:[['Q5 Q5 R6 S6 T4',6],['H26',3],['O9 Y11 O6',6]], school:[['C10 C10 C10 U10',8],['H40',3],['C10 Y10 X10 N10',8]], church:[['O5 S5 T4',4],['V14',16]], ware:[['E30',16],['O7 T5 S8 Y10',5]], barn:[['J13',11]], shed:[['S4',4]], hangar:[['E18',13]], lab:[['I30',16],['H30',3],['Z11 O8 Z11',8],['Y18 T5 S7',7]], motel:[['T3 T3 T3 T3',3],['B3 B3 B3 B3',4]],
 };
 function cells(pl){if(typeof pl[0]=='string'){const d=pl.length,w=pl[0].length,g=[];const id=Array.from({length:d},()=>new Array(w).fill(-1));const rooms=[];for(let j=0;j<d;j++)for(let i=0;i<w;i++){const k=pl[j][i];if(id[j][i]>=0||k==' ')continue;const r=rooms.length;rooms.push(k);const q=[[i,j]];id[j][i]=r;while(q.length){const[a,b]=q.pop();for(const[c,e]of[[a+1,b],[a-1,b],[a,b+1],[a,b-1]])if(c>=0&&e>=0&&c<w&&e<d&&id[e][c]<0&&pl[e][c]==k){id[e][c]=r;q.push([c,e])}}}return{w,d,id,rooms}}
  const id=[],rooms=[];let w=0;for(const[s,n]of pl){const row=[];for(const t of s.split(' ')){const r=rooms.length;rooms.push(t[0]);for(let i=0;i<+t.slice(1);i++)row.push(r)}w=row.length;for(let k=0;k<n;k++)id.push(row)}return{w,d:id.length,id,rooms}}
 const HUB='HYMNVEGJULKX';const pri=(a,b)=>{const s=a+b,h=c=>s.includes(c);if(h('L')&&h('K'))return 0;if(h('L')&&h('H'))return 1;if(h('H')&&!h('G'))return 2;if(h('Y')||h('M')||h('N')||h('V')||h('U')||h('E'))return 3;if(h('L'))return 4;if(h('K'))return 5;if(h('G'))return 6;return 9};
 const wide=(a,b)=>{const s=[a,b].sort().join('');return ['KL','HL','HY','NX','HI','HN'].includes(s)};
-export const FLOORS={L:'floor',B:'floor',D:'floor',H:'floor',K:'tile',T:'tilew',S:'concrete',O:'floor',G:'concrete',M:'tile2',P:'tilew',R:'concrete',U:'floor',X:'tilew',N:'tile',W:'tilew',Y:'tile2',Q:'concrete',C:'floor',V:'floor',E:'concrete',J:'wood',Z:'tilew',I:'tilew'};
+export const FLOORS={L:'floor',B:'floor',D:'floor',H:'floor',K:'tile',T:'tilew',S:'concrete',O:'floor',G:'concrete',M:'tile2',P:'tilew',R:'concrete',U:'floor',X:'tilew',N:'tile',W:'tilew',Y:'tile2',Q:'concrete',C:'floor',V:'floor',E:'concrete',A:'floor',J:'wood',Z:'tilew',I:'tilew'};
 
 let bn=0;
+// 一段牆的碰撞：開口以外的地方都擋住。每段記著自己的碰撞盒，拆牆、補牆時整段重擺
+export function wallUp(s){s.ops.sort((a,e)=>a.at-e.at);s.cs=[];let p=s.q0;const sol=(a,e)=>{if(e-a<.02)return;const m=(a+e)/2,l=(e-a)/2;Gd.wline(s.ax,s.p,a,e,1);s.cs.push(s.ax?Gd.solid(m,s.p,l,.11,{w:1}):Gd.solid(s.p,m,.11,l,{w:1}))};for(const o of s.ops){sol(p,o.at-o.w/2);p=o.at+o.w/2}sol(p,s.q1)}
+export function wallDown(s){for(const c of s.cs||[])Gd.unsolid(c);s.cs=[];Gd.wline(s.ax,s.p,s.q0,s.q1,0)}
+// 門窗的耐久、占的格子、碰撞
+export function opInit(o1){o1.lvl=0;o1.max=o1.k=='win'?55:o1.steel?700:o1.gar?320:o1.glassd?90:o1.ext?170:90;o1.hp=o1.max;o1.name=o1.k=='win'?'窗戶':(o1.n||'房門');o1.cells=[];Gd.rect(o1.x,o1.z,o1.ax?o1.w/2-.05:.2,o1.ax?.2:o1.w/2-.05,i=>o1.cells.push(i));if(o1.k=='win')for(const i of o1.cells)Gd.wn.add(i);o1.c=Gd.addCol({x:o1.x,z:o1.z,hw:o1.ax?o1.w/2:.12,hd:o1.ax?.12:o1.w/2,op:o1})}
 // 建一棟房子：rot 0 面南、1 面東、2 面北、3 面西
 export function building(plan,cx,cz,rot,o={}){const c=cells(PL[plan]);let{w,d}=c;const rw=rot%2?d:w,rd=rot%2?w:d;const x0=Math.round(cx-rw/2),z0=Math.round(cz-rd/2);const mir=o.mir;
  const at=(i,j)=>{ // 世界格 → 平面格
@@ -86,8 +91,7 @@ export function building(plan,cx,cz,rot,o={}){const c=cells(PL[plan]);let{w,d}=c
  // 窗
  for(const s of b.segs){if(!s.ext)continue;const k=c.rooms[s.a<0?s.b:s.a];const L=s.q1-s.q0;if('SRQGTPIE'.includes(k)&&!(k=='T'&&L>=3&&!pub))continue;if(plan=='barn'||plan=='hangar')continue;const shopf=pub&&'MYNU'.includes(k)&&s.p==b[dir[1]]&&s.ax==!!dir[0];const w_=shopf?2.5:k=='T'?1:k=='V'?1.2:1.5;const gap=shopf?3.2:k=='V'?3:3.6;const n=Math.max(1,Math.floor((L-.6)/gap));for(let i=0;i<n;i++){const u=Math.round((s.q0+L*(i+.5)/n)*2)/2;if(u-w_/2<s.q0+.3||u+w_/2>s.q1-.3)continue;if(s.ops.some(o2=>Math.abs(o2.at-u)<(o2.w+w_)/2+.25))continue;op(s,u,w_,'win',{sm:k=='T',shopf})}}
  // 寫進格子
- for(const s of b.segs){s.ops.sort((a,e)=>a.at-e.at);let p=s.q0;const sol=(a,e)=>{if(e-a<.02)return;const m=(a+e)/2,l=(e-a)/2;Gd.wline(s.ax,s.p,a,e,1);s.ax?Gd.solid(m,s.p,l,.11,{w:1}):Gd.solid(s.p,m,.11,l,{w:1})};for(const o1 of s.ops){sol(p,o1.at-o1.w/2);p=o1.at+o1.w/2}sol(p,s.q1)}
- for(const o1 of b.ops){if(o1.k=='gap')continue;o1.lvl=0;o1.max=o1.k=='win'?55:o1.steel?700:o1.gar?320:o1.glassd?90:o1.ext?170:90;o1.hp=o1.max;o1.name=o1.k=='win'?'窗戶':(o1.n||'房門');o1.cells=[];Gd.rect(o1.x,o1.z,o1.ax?o1.w/2-.05:.2,o1.ax?.2:o1.w/2-.05,i=>o1.cells.push(i));if(o1.k=='win')for(const i of o1.cells)Gd.wn.add(i);o1.c=Gd.addCol({x:o1.x,z:o1.z,hw:o1.ax?o1.w/2:.12,hd:o1.ax?.12:o1.w/2,op:o1})}
+ for(const s of b.segs)wallUp(s);for(const o1 of b.ops)if(o1.k!='gap')opInit(o1);
  // 家具
  for(const r of b.rooms)furnish(b,r,o);
  clearWay(b);
@@ -245,9 +249,23 @@ export function gen(){reset();bn=0;fn=0;for(let j=0;j<GZ;j++)for(let i=0;i<GX;i+
  // 地圖外的樹牆
  for(let n=0;n<420;n++){const s=n%4;const u=rnd();const x=s<2?-22+u*(W+44):s==2?rr(-22,-1):rr(W+1,W+22),z=s<2?(s?rr(-22,-1):rr(H+1,H+22)):-22+u*(H+44);TN.trees.push({t:pick(['pine1','pine2','tree2']),x,z,r:rnd()*6,s:rr(.9,1.3)})}
  // 任務物品放進指定房間的容器
- {const w=n=>Array(n).fill('wood');const g={gun:['grack',['w:pistol','w:shotgun'],['w:revolver','w:knife']],hard:['gondh',['hammer',...w(8)],w(8),['w:axe','saw'],w(8)],mart:['cooler',Array(8).fill('water'),Array(8).fill('water')]};for(const b of TN.blds){const e=g[b.plan];if(!e)continue;const c=b.fur.filter(f=>f.t==e[0]);e.slice(1).forEach((q,i)=>{if(c[i])c[i].q=[...(c[i].q||[]),...q]})}}
+ {const w=n=>Array(n).fill('wood');const g={gun:['grack',['w:pistol','w:shotgun'],['w:revolver','w:knife']],hard:['gondh',['hammer','w:hammerw',...w(8)],[...w(8),'w:pickax'],['w:axe','saw'],[...w(8),'w:shovel']],mart:['cooler',Array(8).fill('water'),Array(8).fill('water')]};for(const b of TN.blds){const e=g[b.plan];if(!e)continue;const c=b.fur.filter(f=>f.t==e[0]);e.slice(1).forEach((q,i)=>{if(c[i])c[i].q=[...(c[i].q||[]),...q]})}}
  for(const b of TN.blds)if(b.quest){const[k,...its]=b.quest;const c=b.fur.filter(f=>FT[f.t].c&&b.roomAt(f.x,f.z)?.k==k&&!FT[f.t].goods);its.forEach((it,n)=>{const f=c[n%Math.max(1,c.length)];if(f)(f.q=f.q||[]).push(it)})}
  decor();tidy();TN.all=[...TN.blds,...TN.sts.values()];return TN}
+// 3.0 多出來的店：蓋在郊區原本空著的院子。要在其他東西都擺好之後才叫，舊的編號才不會變
+const X3=[[6,2,1,0,'pharm','康健藥局','#3a6f8f',{ext:'plaster'}],[2,1,1,1,'pharm','長青藥局','#4a7a5a',{ext:'brick'}],[8,3,0,0,'mart','全鮮超市','#b5472a',{}],[6,7,1,0,'mart','平價大賣場','#2f5f8a',{ext:'corr'}],[1,2,1,1,'conv','日日便利店','#2f7a5a',{ext:'plaster'}],[8,6,1,0,'conv','路口便利店','#c0392b',{ext:'plaster'}],[4,7,0,0,'hard','順發五金','#b5642a',{ext:'corr'}],[1,7,0,0,'clin','家庭診所','#9c3a34',{kind:'public',ext:'plaster',col:0xe2e6e4}]];
+export function more(){const N=[],hid=(x0,z0,x1,z1,all)=>{TN.trees=TN.trees.filter(t=>{if(t.x<x0||t.x>x1||t.z<z0||t.z>z1)return true;if(t.c)Gd.unsolid(t.c);return false});for(const p of TN.props)if(!p.hid&&p.x>x0&&p.x<x1&&p.z>z0&&p.z<z1&&(all||!/^(upole|slight|tlight|hydrant|stopsign)/.test(p.m))){p.hid=1;const c=p.c||p.soft;if(c){Gd.unsolid(c);p.soft=null}}for(const k of['ruin','decals'])TN[k]=TN[k].filter(o=>o.x<x0||o.x>x1||o.z<z0||o.z>z1);TN.burn=TN.burn.filter(o=>o.x<x0-1||o.x>x1+1||o.z<z0-1||o.z>z1+1)};
+ X3.forEach(([i,j,a,e,pl,n,col,o],k)=>{seed(88001+k*977);const x0=i*P+(a?32:6),z0=j*P+(e?32:6),z1=z0+26,cx=x0+13,s=e?1:-1,rot=e?0:2,c=cells(PL[pl]),fz=e?z1-7:z0+7,cz=fz-s*c.d/2;
+  hid(cx-c.w/2-1.4,Math.min(cz-c.d/2-1.4,fz-1),cx+c.w/2+1.4,Math.max(cz+c.d/2+1.4,fz+1));hid(x0+1,e?fz:z0-1,x0+25,e?z1+1:fz);
+  const b=shopFront(pl,cx,cz,rot,n,col,o);b.nw=1;N.push(b);if(pl=='hard'){const c=b.fur.filter(f=>f.t=='gondh');[['hammer','w:hammerw','wood','wood'],['w:pickax','saw','wood','wood']].forEach((q,n)=>{if(c[n])c[n].q=q})}
+  // 店門口鋪柏油，畫幾格停車位
+  const f=e?b.z1:b.z0,g=e?z1+.4:z0-.4;pad('asphalt',cx,(f+g)/2,25,Math.abs(g-f),{uv:5});pad('concrete',b.cx,f+s*.9,c.w+1,1.8,{uv:2,y:.02});for(let q=0;q<=3;q++)pad('line',x0+3+q*2.8,f+s*4.4,.12,4.2,{uv:9,y:.026});
+  for(let q=0;q<3;q++)if(chance(.36))TN.cars.push({x:x0+4.4+q*2.8,z:f+s*4.5,r:chance(.5)?0:Math.PI,m:pick(FAM)});
+  addFur(b,'dump',b.x1+1.5,cz-s*2,-H_,{yard:1});if(chance(.7))addFur(b,'bench',b.x0+2,f+s*1.05,e?0:Math.PI,{yard:1});const lx=x0+22.5,lz=f+s*3.4;if(!Gd.blocked(lx,lz))lampS(lx,lz,e?Math.PI:0);
+  for(const[m,u,v]of[['pallet',b.x0-1.4,cz+s],['trash1',b.x1+1.4,cz+s*1.2],['cone',x0+16.6,f+s*3]])if(!Gd.blocked(u,v)&&!onRoad(u,v))prop(m,u,v,rnd()*6,m=='trash1'?{col:false}:{});TN.zones.push({k:pl+'2',n,x:b.cx,z:b.cz,w:1})});
+ for(const p of TN.pads)if(p.m=='asphalt'&&p.y==.012)p.y=.0045;TN.all.push(...N);TN.nw=N;return N}
+// 舊存檔：有東西剛好在新店的位置，就移到店門口
+export function fit(S){let n=0;for(const b of TN.nw||[]){const s=b.rot?-1:1,f=b.rot?b.z0:b.z1;let k=0;const hit=(x,z,m)=>x>b.x0-m&&x<b.x1+m&&z>b.z0-m&&z<b.z1+m;for(const o of[S.pos,...S.drops||[],...S.mk||[],...S.build||[]])if(o&&hit(o.x,o.z,1)){o.x=b.x0+2+(k%8)*1.6;o.z=f+s*(2.4+Math.floor(k/8)*1.6);k++;n++}for(const q in S.cars||{}){const a=S.cars[q];if(hit(a[1],a[2],2.4)){a[1]=b.cx+4+k++*2.6;a[2]=f+s*5;a[3]=0}}for(const m of S.mz||[])if(hit(m[0]/2,m[1]/2,.3)){m[0]=Math.round(b.cx*2);m[1]=Math.round((f+s*3)*2)}}return n}
 // 街上與庭院的細節：都排在原本的東西後面產生，不動到舊的編號
 function decor(){seed(31337);const doors=TN.blds.flatMap(b=>b.ops.filter(o=>o.k!='win'&&o.k!='gap'&&o.ext));const dn=(x,z,r)=>doors.some(o=>Math.abs(o.x-x)<4&&Math.hypot(o.x-x,o.z-z)<r+(o.gar?1.7:.9));
  const carN=(x,z,r)=>TN.cars.some(c=>Math.abs(c.x-x)<5&&Math.abs(c.z-z)<5&&Math.hypot(c.x-x,c.z-z)<r+1.9);const home=(x,z)=>typ(Math.floor(x/P),Math.floor(z/P))=='Z';

@@ -410,3 +410,11 @@ Object.assign(FT,{winer:{n:'酒架',m:'bm_wine',c:'cellw',cap:30,dis:{wood:3},wt
 LOOT.cellw={n:[2,4],t:[['wine',7,1,3],['beer',4,1,3],['cheese',2.4,1,2],['pickle',2.4,1,2],['ham',1.4,1,1],['juice',1.6,1,3],['empty',2,2,4],['jam',1.4,1,2]]};
 LOOT.stash={n:[3,6],t:[['can',7,3,7],['canred',6,2,5],['water',7,3,8],['mre',3,1,3],['rice',3,1,3],['tuna',3,2,4],['spam',3,2,4],['bandage',3,2,4],['aid',1.2,1,1],['antib',.9,1,1],['pills',1.6,1,2],['fuel',1.2,1,1],['lighter',1.4,1,1],['a9',.8,8,20],['a12',.6,4,8]]};
 LOOT.garage={n:[1,3],t:[['engine',1.6,1,1],['wrench',2,1,1],['metal',4,1,4],['parts',3,1,3],['fuel',2,1,1],['jerry',1.6,1,1],['tape',2.4,1,2],['wire',2,1,2],['w:crow',.8,1,1]]};
+// ================= 3.0 改建 =================
+Object.assign(ITEMS,{stone:{n:'石塊',w:1.5,cat:'材料',p:2,i:'stone1'}});
+Object.assign(BUILD,{wallst:{n:'石牆',d:'比鐵皮牆更耐打。石塊來自敲牆和挖地下室',cost:{stone:6},hp:1300,block:1,see:1,s:[2,.5],m:'wallst',k:'據點',lv:1},
+ rm33:{n:'房間 3×3',d:'小倉庫、狗屋',cost:{wood:14,nails:20},s:[3,3],room:[3,3],m:'ic_room',k:'改建'},rm44:{n:'房間 4×4',d:'一間臥室',cost:{wood:22,nails:32},s:[4,4],room:[4,4],m:'ic_room',k:'改建'},rm64:{n:'房間 6×4',d:'工作間、放一排櫃子',cost:{wood:32,nails:46},s:[6,4],room:[6,4],m:'ic_room',k:'改建'},rm66:{n:'房間 6×6',d:'大廳，可以放很多東西',cost:{wood:44,nails:64},s:[6,6],room:[6,6],m:'ic_room',k:'改建'},
+ dg23:{n:'通道 2×3',d:'接到更遠的地方',cost:{wood:2},s:[2,3],dig:[2,3],m:'ic_dig',k:'改建'},dg33:{n:'小間 3×3',d:'附一盞燈',cost:{wood:4,nails:4},s:[3,3],dig:[3,3],m:'ic_dig',k:'改建'},dg44:{n:'房間 4×4',d:'附一盞燈',cost:{wood:7,nails:8},s:[4,4],dig:[4,4],m:'ic_dig',k:'改建'},dg65:{n:'大間 6×5',d:'附一盞燈，可以多停一台車',cost:{wood:12,nails:14},s:[6,5],dig:[6,5],m:'ic_dig',k:'改建'}});
+// 改建用的工具：五金行一定有，其他放工具的地方偶爾找得到
+LOOT.hard.t.push(['w:hammerw',1.6,1,1]);LOOT.tools.t.push(['w:hammerw',.8,1,1]);LOOT.garage.t.push(['w:hammerw',.8,1,1]);LOOT.ware?.t.push(['w:hammerw',.6,1,1]);
+WEAPONS.hammerw.d='很重，一下就把牠們打退。敲得破牆';WEAPONS.pickax.d='一下最重，但很慢。可以挖地下室';WEAPONS.shovel.d='能打，也能挖地、挖地下室';

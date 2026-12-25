@@ -7,6 +7,7 @@ import {TN,Gd,W,H,UZ} from './town.js';
 import {ST,bldAt} from './stream.js';
 import * as Bm from './base.js';
 import * as Fi from './fish.js';
+import {hAt} from './rebuild.js';
 const PI=Math.PI,CW=W*2;
 // ---- 要不要用第三人稱：標題畫面不用
 export const want=()=>!(G.M?.cam===1);
@@ -23,7 +24,7 @@ export const behind=()=>{const P=G.P;if(P){X.az=P.ry+PI;X.pi=.2;S.snap=1}};
 // ---- 鏡頭和人之間有沒有東西擋著。回傳能退多遠
 const BL=[];
 const tan36=Math.tan(.36);
-const roofY=(b,x,z)=>{if(b.flat)return b.h+.62;const al=b.x1-b.x0>=b.z1-b.z0,s=(al?b.z1-b.z0:b.x1-b.x0)/2+.55;return b.h+tan36*(s-Math.abs(al?z-b.cz:x-b.cx))+.1};
+const roofY=(b,x,z)=>{if(b.flat)return b.h+.62;const r=b.r0||[b.x0,b.z0,b.x1,b.z1];if(b.r0&&(x<r[0]-.5||x>r[2]+.5||z<r[1]-.5||z>r[3]+.5))return b.at(x,z)>=0?2.72:0;const al=r[2]-r[0]>=r[3]-r[1],s=(al?r[3]-r[1]:r[2]-r[0])/2+.55;return b.h+tan36*(s-Math.abs(al?z-b.cz:x-b.cx))+.1};
 export function sweep(px,py,pz,dx,dy,dz,max,skip){let t=max;const un=pz>UZ-2,ax=Math.abs(dx),az=Math.abs(dz);const pad=(u,a)=>Math.max(0,u-.2/Math.max(.24,a));
  BL.length=0;if(!un)for(const b of TN.blds)if(!b.hid&&px>b.x0-8&&px<b.x1+8&&pz>b.z0-8&&pz<b.z1+8)BL.push(b);
  // 門窗：窗戶一律擋，門框上面那段牆也要擋
@@ -32,7 +33,7 @@ export function sweep(px,py,pz,dx,dy,dz,max,skip){let t=max;const un=pz>UZ-2,ax=
  if(ax>1e-4){const s=dx>0?1:-1;for(let k=dx>0?Math.floor(px)+1:Math.ceil(px)-1;;k+=s){const u=(k-px)/dx;if(u-.2>t||k<0||k>W)break;const q=Math.floor((pz+dz*u)*2);if(q<0)break;if(Gd.vx[q*(W+1)+k]&&py+dy*u<3.2){t=Math.min(t,pad(u,ax));break}}}
  if(az>1e-4){const s=dz>0?1:-1;for(let k=dz>0?Math.floor(pz)+1:Math.ceil(pz)-1;;k+=s){const u=(k-pz)/dz;if(u-.2>t||k<0)break;const q=Math.floor((px+dx*u)*2);if(q<0||q>=CW)break;if(Gd.hz[k*CW+q]&&py+dy*u<3.2){t=Math.min(t,pad(u,az));break}}}
  const here=un?null:bldAt(px,pz);
- if(dy>0&&(here||un&&!pit(px,pz)))t=Math.min(t,Math.max(0,((un?2.6:here.h)-.17-py)/dy));if(dy<0)t=Math.min(t,Math.max(.2,(py-gnd(px+dx*t,pz+dz*t)-.2)/-dy));
+ if(dy>0&&(here||un&&!pit(px,pz)))t=Math.min(t,Math.max(0,((un?2.6:hAt(here,px,pz))-.17-py)/dy));if(dy<0)t=Math.min(t,Math.max(.2,(py-gnd(px+dx*t,pz+dz*t)-.2)/-dy));
  const cs=[];for(const c of G.cars)if(c!==skip&&Math.abs(c.x-px)<9&&Math.abs(c.z-pz)<9&&!inCar(c,px,py,pz))cs.push(c);
  // 家具：比鏡頭高的才擋
  const fs=[];{const bu=un?Bm.unitAt(px,pz):here,ne=(f,h)=>{if(h>1.05&&Math.abs(f.x-px)<max+f.hw&&Math.abs(f.z-pz)<max+f.hd&&!(Math.abs(f.x-px)<f.hw&&Math.abs(f.z-pz)<f.hd))fs.push([f.x,f.z,f.hw+.12,f.hd+.12,h+.1])};if(bu)for(const f of bu.fur)if(!f.gone&&!(f.y>.2))ne(f,f.h||0);for(const b of G.B)if(b.hp>0&&!b.d.flat)ne(b,b.d.h||(b.d.block?1.4:0));
