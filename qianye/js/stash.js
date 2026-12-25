@@ -90,6 +90,7 @@ export function tick(dt){const S=G.S,P=G.P;const L=active();
   if(!near9.has(c.i)&&d<8.5&&(g.live()||!pub(c))){near9.add(c.i);if(v&1)say('就在這附近，慢慢找');else if(Math.random()<.4+.09*lvl('srch'))say('這附近好像藏著什麼')}
   const R=c.k=='hatch'?5:3.3;if(d>R)continue;const lit=G.nt<.5||g.litHere();c.pc=(c.pc||0)+q*(1+.25*lvl('srch'))*(P.crouch?1.7:1)*(mv>4?.35:mv>1?.75:1.2)*(v&1?2.4:1)*(lit?1:.45)*(1.25-d/R*.5);if(c.pc>2)spot(c)}
  const n=total()[0];if(aw!==n){if(aw!=null&&n>aw)award();aw=n}}
+export const left=()=>active().filter(c=>!(st(c)&6)&&c.k!='hatch'),nose=(c,q)=>{if(!(st(c)&6))q?set(c,2):spot(c)};
 function spot(c){set(c,2);say(HT[c.k].s);sfx('ok2',.55);gain('srch',9);for(let i=0;i<8;i++)puff(c.x+c.nx*.2+rn(-.35,.35),c.y+rn(.1,.5),c.z+c.nz*.2+rn(-.35,.35),{vy:rn(.3,.8),c:0xffe2a0,a:1.2,s0:.07,s1:.02,life:rn(.5,.9),add:true,drag:.6})}
 function build(c,v){const t=HT[c.k],G_=new T.Group(),m=prop(t.m[v]);if(t.w&&c.b)m.material=cutProp();G_.add(m);G_.position.set(c.x,c.y+(c.b||t.w?0:0),c.z);G_.rotation.y=c.r;if(c.k=='rope'){G_.rotation.y=c.r}if(v&&t.box){const b=prop('chesto');b.scale.setScalar(.85);if(c.k=='rope')b.position.set(.75,.1-c.y-.1,0);else b.position.y=-.16;G_.add(b)}if(c.k=='hatch'&&!c.sol){}X.scene.add(G_);return{g:G_,v}}
 export function reset(){V=new Map();near9=new Set();aw=null;for(const c of C)c.pc=0;seedOn=null}

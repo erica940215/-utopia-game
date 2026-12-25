@@ -12,6 +12,7 @@ import {sfx} from './sfx.js';
 import * as Bs from './boss.js';
 import * as C from './cars.js';
 import * as Hs from './stash.js';
+import * as Sw from './sewer.js';
 import * as O from './ops.js';
 import * as g from './game.js';
 import * as L from './life.js';
@@ -19,7 +20,7 @@ import * as Fm from './fam.js';
 const PI=Math.PI,F2=v=>+v.toFixed(2);
 const al=new Map(),hps={},pos=new Map(),obj=new Map(),look=new Map();let kT=0;
 const nid=()=>Date.now().toString(36)+(Math.random()*1296|0).toString(36);
-export const placeN=(x,z)=>{const b=bldAt(x,z);return b?b.own?'你家':b.name+'裡':Hs.where({x,z})};
+export const placeN=(x,z)=>{if(Sw.isU(z))return Hs.where({x,z:Sw.fz(z)})+'底下的下水道';const b=bldAt(x,z);return b?b.own?'你家':b.name+'裡':Hs.where({x,z})};
 // 這個世界裡有哪些：一般模式看上幾輪，永久和多人看這一輪留下的影子
 export const list=()=>[...(G.net?[]:G.M.past||[]),...(G.S?.sh||[])];
 export const active=()=>g.live()?list().filter(p=>!p.dn):[];
@@ -40,7 +41,7 @@ export function shadow(easy){const S=G.S;if(!g.live())return null;const p=entry(
 export function add(p){const S=G.S;if(!p||typeof p.x!='number'||typeof p.z!='number')return;p.eq=(Array.isArray(p.eq)?p.eq:[]).filter(k=>ITEMS[k]?.slot).slice(0,8);p.w=WEAPONS[String(p.w||'').split('|')[0]]?String(p.w):'';S.sh=S.sh||[];S.sh.push(p);const L_=S.sh.filter(q=>!q.dn);if(L_.length>(G.net?6:3)){const o=L_[0];if(o.wk)g.dropAt(o.x,o.z,{[o.wk]:1}).me=1;S.sh=S.sh.filter(q=>q!==o)}}
 
 // ---- 站的位置：不能在家裡、牆裡、水裡或鎖起來的廠區
-function spot(p){let q=pos.get(p.id);if(q)return q;let x=p.x,z=p.z;const H=TN.home;const hd=Math.hypot(Math.max(0,H.x0-x,x-H.x1),Math.max(0,H.z0-z,z-H.z1));if(hd<20){const a=Math.atan2(x-H.cx,z-H.cz)||.6,r=Math.hypot(H.x1-H.x0,H.z1-H.z0)/2+24;x=H.cx+Math.sin(a)*r;z=H.cz+Math.cos(a)*r;if(z>H.z1-4&&Math.abs(x-H.cx)<14)x+=18}if(Bs.inPl(x,z)&&!G.S.flags.rgate){x=Bs.PL.gx;z=516}x=clamp(x,8,W-8);z=clamp(z,8,HH-8);const f=Bs.free(x,z);q={x:f[0],z:f[1]};
+function spot(p){let q=pos.get(p.id);if(q)return q;let x=p.x,z=p.z;/* 倒在下水道的，爬上來在人孔旁邊等你 */if(Sw.isU(z)){z=Sw.fz(z);const m=Sw.nearMH(x,z);if(m){x=m.x;z=m.z}}const H=TN.home;const hd=Math.hypot(Math.max(0,H.x0-x,x-H.x1),Math.max(0,H.z0-z,z-H.z1));if(hd<20){const a=Math.atan2(x-H.cx,z-H.cz)||.6,r=Math.hypot(H.x1-H.x0,H.z1-H.z0)/2+24;x=H.cx+Math.sin(a)*r;z=H.cz+Math.cos(a)*r;if(z>H.z1-4&&Math.abs(x-H.cx)<14)x+=18}if(Bs.inPl(x,z)&&!G.S.flags.rgate){x=Bs.PL.gx;z=516}x=clamp(x,8,W-8);z=clamp(z,8,HH-8);const f=Bs.free(x,z);q={x:f[0],z:f[1]};
  // 日記放在旁邊
  q.bx=q.x+.9;q.bz=q.z+.7;for(const[a,b]of[[.9,.7],[-.9,.7],[.9,-.7],[-.9,-.7],[0,1.1],[0,0]])if(!Gd.blocked(q.x+a,q.z+b)){q.bx=q.x+a;q.bz=q.z+b;break}pos.set(p.id,q);return q}
 export const at=p=>spot(p);

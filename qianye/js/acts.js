@@ -21,6 +21,8 @@ import * as Ec from './echo.js';
 import * as Fk from './folk.js';
 import * as Hs from './stash.js';
 import * as Sr from './search.js';
+import * as Sw from './sewer.js';
+import * as Dg from './dog.js';
 const say=(t,b)=>G.say(t,b);const S_=()=>G.S;
 const near=(b)=>{const P=G.P;const nx=clamp(P.x,b.x-b.hw,b.x+b.hw),nz=clamp(P.z,b.z-b.hd,b.z+b.hd);return[Math.hypot(P.x-nx,P.z-nz),nx,nz]};
 const see=(x,z,slack=.35)=>{const P=G.P,d=Math.hypot(x-P.x,z-P.z);return d<.25||Gd.los(P.x,P.z,(x-P.x)/d,(z-P.z)/d,d)>=d-slack};
@@ -34,7 +36,7 @@ export function find(){const P=G.P,S=G.S,c=[];const add=(d,x,z,bias,mk)=>{const 
  for(const z of G.Z)if(z.dead&&z.dt>.8&&Math.hypot(z.x-P.x,z.z-P.z)<1.35&&!z.sr)add(Math.hypot(z.x-P.x,z.z-P.z),z.x,z.z,.3,()=>corpseT(z));
  for(const d of S.drops)if(Math.hypot(d.x-P.x,d.z-P.z)<1.3)add(Math.hypot(d.x-P.x,d.z-P.z)*.6,d.x,d.z,-.1,()=>({x:d.x,z:d.z,y:.4,n:'地上的東西',acts:[{n:'查看',do:()=>G.ui.open('cont',{id:'d'+d.id,n:'地上',cap:999,drop:d})}]}));
  for(const n of G.npc)if(Math.hypot(n.x-P.x,n.z-P.z)<1.6)add(Math.hypot(n.x-P.x,n.z-P.z),n.x,n.z,.5,()=>({x:n.x,z:n.z,y:1.9,n:n.dn?'昏倒的人':'鎮民',acts:[{n:n.dn?'查看':'交談',do:()=>n.talk()}]}));
- Ev.acts(add);Bs.acts(add);Ec.acts(add);Fk.acts(add);Hs.acts(add);Farm.wild(add);Fi.acts(add);Lv.find(add);
+ Sw.acts(add);Ev.acts(add);Bs.acts(add);Ec.acts(add);Fk.acts(add);Dg.acts(add);Hs.acts(add);Farm.wild(add);Fi.acts(add);Lv.find(add);
  for(const M of G.mates)if(M.on&&M.dead&&!M.car){const d=Math.hypot(M.x-P.x,M.z-P.z);if(d<1.7)add(d*.3-1.2,M.x,M.z,0,()=>({x:M.x,z:M.z,y:.6,n:M.nm,acts:[{n:'扶起來',do:()=>g.busy(3,'扶起'+M.nm,()=>{if(M.dead){G.ev({e:'rv',to:M.id});gain('aid',12);sfx('cloth',.8)}},{anim:'Fixing_Kneeling'}),off:null}]}))}
  if(!c.length)return null;c.sort((a,b)=>a[0]-b[0]);const T_=[];for(const e of c.slice(0,5)){const t=e[1]();if(t&&t.acts.length&&T_.length<3)T_.push(t)}if(!T_.length)return null;T_[0].others=T_.slice(1);return T_[0]}
 
@@ -64,9 +66,9 @@ function furT(f,m){const d=FT[f.t],S=G.S,P=G.P,b=f.b||bldAt(f.x,f.z),L_=[],prep=
  if(d.pray)q('禱告',()=>g.busy(3,'禱告',()=>{if(S.flags.pray!=S.day){S.flags.pray=S.day;S.mood=Math.min(100,S.mood+14)}say('教堂裡很安靜')},{anim:'Idle_Loop'}));
  if(d.deco)q('看一看',()=>{const k='dc'+f.t;say(d.deco>5?'是你把牠打倒的。':'看著看著，心情好一點');if(S.flags[k]!=S.day){S.flags[k]=S.day;S.mood=Math.min(100,S.mood+d.deco)}});if(d.tgt)q('練習射擊（6 發）',()=>{const w=P.weapon();if(w.t!='gun')return say('先把槍拿在手上',1);if(!(S.inv[w.ammo]>=6))return say('子彈不夠',1);if(g.nearDanger(24))return say('附近有殭屍，先別練',1);g.busy(3.2,'練習射擊',()=>{O.take(w.ammo,6);gain('gun',5);say('手感好多了')},{anim:'Pistol_Idle_Loop',tick:dt=>{P.prT=(P.prT||0)-dt;if(P.prT<0){P.prT=.5;shotSnd(w,rn(.95,1.05));G.nz(P.x,P.z,w.noise,'gun')}}})});
  if(f.t=='board')q('看黑板',()=>say(pick(['黑板上寫著：「校外教學延期，恆生生技暫停參觀。」','黑板上寫著：「今日值日生：小安。」','黑板上寫著：「放學請直接回家。」'])));
- if(!pub){if(d.wt)q('搬動',()=>g.pickup(f,m));if(d.dis&&Object.keys(d.dis).length)q('拆解',()=>g.dismantle(f,m))}
+ if(!pub){if(d.wt){q('搬動',()=>g.pickup(f,m));if(!d.flat)q('轉方向',()=>g.turnFur(f,m))}if(d.dis&&Object.keys(d.dis).length)q('拆解',()=>g.dismantle(f,m))}
  if(m&&m.hp<m.max*.9)q('修理（木板 1）',()=>g.busy(1.4,'修理',()=>{O.pay({wood:1});O.fixBuild(m)}),O.has('wood')?null:'要 1 木板');
- if(L_[0]?.off){const i=L_.findIndex(a=>!a.off&&a.n!='搬動'&&a.n!='拆解');if(i>0)L_.unshift(...L_.splice(i,1))}
+ if(L_[0]?.off){const i=L_.findIndex(a=>!a.off&&a.n!='搬動'&&a.n!='拆解'&&a.n!='轉方向');if(i>0)L_.unshift(...L_.splice(i,1))}
  return{x:f.x,z:f.z,y:Math.min(1.6,(f.h||1)*.7+(f.y||0)),n:d.n+(b?.own&&d.cap&&Wh.label(f.t)?'・'+Wh.label(f.t):''),acts:L_,emp}}
 function coreT(f,b){const S=G.S;if(!f.core||S.flags.root)return{x:f.x,z:f.z,y:1.5,n:'培養槽',acts:[{n:'查看',do:()=>say(S.flags.root?'已經炸毀了。玻璃裡什麼都不剩。':'玻璃後面有東西在動。編號：H-'+(f.id.length*37%90+10))}]};return{x:f.x,z:f.z,y:1.6,n:'主培養槽',acts:[{n:'安裝 C4',do:()=>{if(G.count)return;const T_=30,d=['disc1','disc2','disc3'].filter(k=>!(S.inv[k]>0)&&!mq(k,T_));if(d.length)return say(d.every(k=>mq(k))?'資料碟在隊友身上，等他過來':`還缺 ${d.length} 份資料碟，解不開安全鎖`,1);if((S.inv.c4||0)+mq('c4',T_)<2)return say((S.inv.c4||0)+mq('c4')>=2?'C4 在隊友身上，等他過來':'需要 2 顆 C4',1);g.busy(4,'安裝 C4',()=>{const a=Math.min(2,S.inv.c4||0);if(a)O.take('c4',a);if(a<2)G.net?.pay('c4',2-a);G.count=75;G.ev({e:'ct'});say('炸彈啟動！75 秒內離開大樓，越遠越好！',1);sfx('siren',.7);G.nz(f.x,f.z,70,'boom')},{anim:'Fixing_Kneeling',hold:1})},off:g.live()?null:'警衛盯著你看'}]}}
 // 對準座位：挑離自己最近的一格坐下
