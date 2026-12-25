@@ -44,7 +44,7 @@ let nT=0,evT=0;
 export function tick(dt){const I=G.input,P=G.P;for(const c of G.cars){if(!c.mgm)continue;const v=c.mga||0,w=c.mgw??0,d=angd(v,w);c.mga=v+clamp(d,-6*dt,6*dt);c.mgm.rotation.y=c.mga;c.mgk=Math.max(0,(c.mgk||0)-dt*7);c.mgm.position.y=Ft.mount(c.m,partsOf(c))[1];c.mgm.rotation.x=-(c.mgk||0)*.03;if(c.heat>0&&!(c.mgF>G.tick))c.heat=Math.max(0,c.heat-dt*(c.hot?.36:.42));if(c.hot&&c.heat<.3)c.hot=0}
  const c=gun();if(!c||P.dead||G.sleep||P.busy){return}const on=I.gun&&!G.paused;c.mgT=(c.mgT||0)-dt;const[ox,oz,oy]=pos(c);
  // 找目標：滑鼠指的方向，或最近看得到的
- let want=null,tg=null;if(I.mouse&&I.aimP&&on)want=Math.atan2(I.aimP.x-ox,I.aimP.z-oz);else if((nT-=dt)<0||c.mgt&&(c.mgt.dead)){nT=.15;let bd=RG;c.mgt=null;for(const z of G.Z){if(z.dead||!z.vis)continue;const dx=z.x-ox,dz=z.z-oz,d=Math.hypot(dx,dz);const w=d-(z.t.boss?4:0)+(z.mode<2?6:0);if(d<RG&&w<bd&&Gd.los(ox,oz,dx/d,dz/d,d,1)>=d-.6){bd=w;c.mgt=z}}}
+ let want=null,tg=null;if((I.mouse||X.tp&&I.fire)&&I.aimP&&on)want=Math.atan2(I.aimP.x-ox,I.aimP.z-oz);else if((nT-=dt)<0||c.mgt&&(c.mgt.dead)){nT=.15;let bd=RG;c.mgt=null;for(const z of G.Z){if(z.dead||!z.vis)continue;const dx=z.x-ox,dz=z.z-oz,d=Math.hypot(dx,dz);const w=d-(z.t.boss?4:0)+(z.mode<2?6:0);if(d<RG&&w<bd&&Gd.los(ox,oz,dx/d,dz/d,d,1)>=d-.6){bd=w;c.mgt=z}}}
  tg=c.mgt;if(want==null&&tg&&!tg.dead)want=Math.atan2(tg.x-ox,tg.z-oz);if(want!=null)c.mgw=angd(0,want-c.r);else c.mgw=0;
  if(!on)return;if(!mine(c)){if(c.mgS!==1){c.mgS=1;say(c===G.drv?'車上有乘客，機槍由他操作':'隊友正在用機槍')}return}
  if(want==null)want=c.r+(c.mga||0);if(Math.abs(angd(c.r+(c.mga||0),want))>.22||c.mgT>0)return;

@@ -46,7 +46,7 @@ const V1=new T.Vector3(),V2=new T.Vector3(),UP=new T.Vector3(0,1,0);
 
 // ---- 流程：cast 拋 → wait 等 → bite 咬 → reel 拉 → done
 const send=s=>{if(G.net&&F)G.ev({e:'fi',s,x:+F.bx.toFixed(1),z:+F.bz.toFixed(1)})};
-export function start(l,a){const P=G.P,S=G.S;if(F||P.busy)return;if(!(S.inv.rod>0))return say('要有釣竿',1);if(g.nearDanger(9))return say('殭屍太近了，先處理牠們',1);if(!bait||!has(bait))bait=best();P.ry=a;P.seat(P.x,P.z,a,0,{anim:'Pistol_Idle_Loop',fish:1});back=null;F={l,a,st:'',t:0,k:0,bait,by:Wt.WL,az:X.az,port:X.H>X.W};view=new View(P.k);cast();ui()}
+export function start(l,a){const P=G.P,S=G.S;if(F||P.busy)return;if(!(S.inv.rod>0))return say('要有釣竿',1);if(g.nearDanger(9))return say('殭屍太近了，先處理牠們',1);if(!bait||!has(bait))bait=best();P.ry=a;P.seat(P.x,P.z,a,0,{anim:'Pistol_Idle_Loop',fish:1});back=null;F={l,a,st:'',t:0,k:0,bait,by:Wt.WL,az:X.az,port:!X.tp&&X.H>X.W};view=new View(P.k);cast();ui()}
 function cast(){const P=G.P;if(!has(bait))bait=best();F.bait=bait;let q=2.4;for(let r=2.6;r<7.4;r+=.3)if(wet(P.x+Math.sin(F.a)*r,P.z+Math.cos(F.a)*r))q=r;else if(q>2.6)break;q=Math.max(2.2,q-rn(.3,1.6));const a=F.a+rn(-.07,.07);F.tx=P.x+Math.sin(a)*q;F.tz=P.z+Math.cos(a)*q;if(!wet(F.tx,F.tz)){F.tx=P.x+Math.sin(F.a)*q;F.tz=P.z+Math.cos(F.a)*q}F.bx=P.x;F.bz=P.z;F.by=1.6;F.st='cast';F.t=.85;F.res=null;sfx('swing1',.45,1.25);P.once('OverhandThrow',.8);send(1);setTimeout(()=>send(1),900)}
 export function stop(q){if(!F)return;if(G.net)G.ev({e:'fi',s:0});if(F.port)back={az:F.az,t:1};if(F.fish)F.fish.removeFromParent();F=null;view?.kill();view=null;held=false;if(G.P.sit?.fish)G.P.stand();ui();if(!q)sfx('pack',.4)}
 // 按下／放開主要按鈕
@@ -61,7 +61,7 @@ function land(){const S=G.S,f=FI[F.id];spend();F.st='done';Wt.splash(F.bx,F.bz,1
  send(1);G.ui.hud();ui()}
 export function tick(dt){const P=G.P;for(const[M,m]of MV){if(!M.on||!m.s||M.car){m.v.kill();MV.delete(M)}else{m.t+=dt;const u=Math.min(1,m.t/.85);m.v.update(dt,M.ry,M.x+(m.x-M.x)*u,u<1?1.5*(1-u)+Math.sin(u*3.14)*1.6:Wt.WL+(m.s>=2?-.1:0)+Math.sin(m.t*2)*.012,M.z+(m.z-M.z)*u,m.s==3?1.05:.62,m.s==3?.03:0,m.s==3?.05:.45)}}
  if(back&&!F){X.az+=angd(X.az,back.az)*Math.min(1,dt*6);if((back.t-=dt)<0)back=null}if(F?.port&&F.k<1.8)X.az+=angd(X.az,F.a+Math.PI)*Math.min(1,dt*4);
- if(!F)return;if(!P.sit?.fish||P.dead||G.paused&&!G.net){if(!P.sit?.fish||P.dead)stop(1);return}
+ if(F&&X.tp&&F.k<1.1){const k=Math.min(1,dt*5);X.az+=angd(X.az,F.a+Math.PI)*k;X.pi+=(.34-X.pi)*k}if(!F)return;if(!P.sit?.fish||P.dead||G.paused&&!G.net){if(!P.sit?.fish||P.dead)stop(1);return}
  if(g.nearDanger(6)&&!F.wr){F.wr=1;say('有殭屍靠近！',1)}else if(F.wr&&!g.nearDanger(9))F.wr=0;
  let by=Wt.WL,pt=.62,sh=0,sag=.45;F.k+=dt;
  if(F.st=='cast'){F.t-=dt;const u=clamp(1-F.t/.85,0,1);F.bx=P.x+(F.tx-P.x)*u;F.bz=P.z+(F.tz-P.z)*u;by=1.7*(1-u)+Math.sin(u*Math.PI)*1.7+Wt.WL*u;pt=u<.35?1.7:.55;if(F.t<=0){F.st='wait';F.t=waitT(F.l);F.nb=rn(1.5,4);Wt.splash(F.bx,F.bz,.6);sfx('water',.25,1.7,F.bx,F.bz);ui()}}
