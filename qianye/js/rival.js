@@ -70,7 +70,7 @@ const WANT=new Set('fuel aid antib antib suture saline can canred mre jerky dfis
 export const mk=()=>{const r=st();return r.al?1.05:r.rep>=50?1.15:r.rep>=20?1.3:r.rep>=0?1.45:1.8};
 export const sell=k=>val(k)*mk();
 export const buy=k=>val(k)*(WANT.has(k)?.85:.62);
-export const okK=k=>{const i=O.itm(k);return!!i?.n&&!i.live&&i.cat!='任務'&&k!='empty'&&k!='rawater'&&!/^(tr_|trophy|core|sp_)/.test(k)&&!(i.wp&&(i.wp=='fist'||!WEAPONS[i.wp]))};
+export const okK=k=>{const i=O.itm(k);return!!i?.n&&!i.live&&i.cat!='任務'&&k!='empty'&&k!='rawater'&&!/^(tr_|trophy|core|sp_|ntok)/.test(k)&&!(i.wp&&(i.wp=='fist'||!WEAPONS[i.wp]))};
 // 便宜又小的一次算一把
 export const pack=k=>ITEMS[k]?.cat=='彈藥'&&k!='a40'?k=='a9'||k=='a556'?10:5:k=='nails'?20:1;
 const SP=[['a9',50,40,.85],['a12',15,15,.6],['a556',30,30,.5],['a308',10,10,.25],['bolt',8,7,.25],['bandage',3,3,.9],['aid',1,1,.45],['antib',1,1,.35],['pills',2,3,.5],['suture',1,1,.3],['alcohol',1,2,.4],['can',4,5,.9],['water',5,5,.8],['mre',2,2,.4],['fuel',2,2,.65],['engine',1,1,.4],['parts',3,4,.6],['metal',5,5,.5],['wire',3,4,.4],['powder',2,3,.4],['rope',2,2,.3],['tape',2,3,.4],['nails',60,60,.5],['gren',1,2,.25],['flashb',1,1,.2],['dogfd',3,2,.4],['smokes',2,2,.5],['lockpick',1,1,.3],['wine',1,1,.3],['kneep',1,0,.2],['tglov',1,0,.15],['boots',1,0,.2],['kevlar',1,0,.1],['gasm',1,0,.12],['dgv1',1,0,.3]];
@@ -86,7 +86,7 @@ const wk=e=>{const w=WEAPONS[e.id],d=w.dur?Math.round(e.dur):'';return'w:'+e.id+
 export function add(s,k,n){const have=s=='g'?mine()[k]||0:st().st[k]||0,q=T_[s],v=clamp((q[k]||0)+n*pack(k),0,have);if(v)q[k]=v;else delete q[k]}
 export const sum=()=>{let a=0,b=0;for(const k in T_.g)a+=buy(k)*T_.g[k];for(const k in T_.t)b+=sell(k)*T_.t[k];return[Math.floor(a+.01),Math.ceil(b-.01)]};
 export const peaceN=()=>{const r=st();return Math.round(50+Math.max(0,-r.rep)*3+r.gr*2)};
-const payK=(k,n)=>{const S=G.S;if(k[1]==':'){while(n>0){const i=S.weps.findIndex(w=>!w.lk&&wk(w)===k);if(i<0)break;const w=S.weps[i],am=WEAPONS[w.id].ammo;if(am&&w.mag)S.inv[am]=(S.inv[am]||0)+w.mag;S.weps.splice(i,1);if(S.cur==i)S.cur=-1;else if(S.cur>i)S.cur--;G.P.setW();n--}}if(n>0)O.payX(k,n)};
+export const payK=(k,n)=>{const S=G.S;if(k[1]==':'){while(n>0){const i=S.weps.findIndex(w=>!w.lk&&wk(w)===k);if(i<0)break;const w=S.weps[i],am=WEAPONS[w.id].ammo;if(am&&w.mag)S.inv[am]=(S.inv[am]||0)+w.mag;S.weps.splice(i,1);if(S.cur==i)S.cur=-1;else if(S.cur>i)S.cur--;G.P.setW();n--}}if(n>0)O.payX(k,n)};
 export function deal(){const S=G.S,r=st(),[a,b]=sum(),M=mine(),pc=T_.m=='peace';if(!Object.keys(T_.g).length&&!Object.keys(T_.t).length)return false;for(const k in T_.g)if(!(M[k]>=T_.g[k]))return g.say('東西不夠了',1),clearT(T_.m),false;for(const k in T_.t)if(!(r.st[k]>=T_.t[k]))return g.say('那樣東西剛剛賣掉了',1),clearT(T_.m),false;
  if(pc?a<peaceN():a<b)return g.say(pc?'他們說這樣還不夠':'還差一點，他們不肯換',1),false;for(const k in T_.g)payK(k,T_.g[k]);if(!pc)for(const k in T_.t)O.give(k,T_.t[k]);G.src=null;sfx('pack',.7);sfx('coin',.4);const d={a:pc?'peace':'deal',g:T_.g,t:T_.t,v:a-b};run(d);if(!pc)G.hooks.nw?.('rvdeal');clearT(T_.m);G.ui.hud();return true}
 
@@ -101,6 +101,7 @@ export function turnIn(){const q=st().q;if(!q||!qOk())return;if(q.t=='it')payK(q
 G.hooks.rvk=z=>{const r=st();if(!here()||!G.auth||z.t.rat||z.t.hu)return;const q=r.q;if(q?.t=='zk'&&q.o&&q.c<q.n&&Math.hypot(z.x-C.x,z.z-C.z)<95){q.c++;if(q.c==q.n)say('廢車場附近清得差不多了，可以回去找他們')}};
 
 // ---- 你做的事（隊友的由房主執行）
+export const bump=n=>rep(n);
 export const run=d=>{if(G.auth)exec(d,G.P);else G.ev({e:'rvl',d})};
 export function recv(d,M){if(!d)return;if(!G.auth){const r=R.get(d.i);switch(d.a){case'say':r?.say2(d.t);break;case'nw':G.hooks.nw?.(d.k,d.d);break;case'wk':alarm(d.t,d.s,1);break;case'die':if(r&&!r.dead)r.dead_();if(r){r.zp.loot=d.l||{};r.inZ(1)}break;case'an':r?.once(d.n,d.d);break}return}if(M)exec(d,M)}
 function exec(d,M){const r=st(),S=G.S;if(!r)return;switch(d.a){
@@ -142,7 +143,7 @@ const FP=[[477.1,500.1],[478.7,499.9],[479.2,498.5],[478.4,497.2],[476.1,500.4]]
 const PT=[[462.5,503],[458.8,497.5],[463.2,489.6],[471,490.8],[480.5,489.8],[470.5,482.5],[478.5,482.6]];
 const fr=(x,z)=>[[0,0],[.32,0],[-.32,0],[0,.32],[0,-.32]].every(([a,b])=>!Gd.blocked(x+a,z+b));
 const act=(x,z,ry,lo,t,o)=>({x,z,ry,lo,t,...o});
-function job(r){const k=RO[r.i].k,h=(g.now()/60)|0,nt=h>=22||h<6;const sp=(L_=>{L_=L_.filter(q=>fr(q[0],q[1]));if(!L_.length)return[474.4,500.8,-.9];const f=L_.filter(q=>![...R.values()].some(e=>e!==r&&!e.dead&&e.act&&Math.hypot(e.act.x-q[0],e.act.z-q[1])<.7));return pick(f.length?f:L_)});
+function job(r){const nj=G.hooks.nmJob?.(r);if(nj)return nj;const k=RO[r.i].k,h=(g.now()/60)|0,nt=h>=22||h<6;const sp=(L_=>{L_=L_.filter(q=>fr(q[0],q[1]));if(!L_.length)return[474.4,500.8,-.9];const f=L_.filter(q=>![...R.values()].some(e=>e!==r&&!e.dead&&e.act&&Math.hypot(e.act.x-q[0],e.act.z-q[1])<.7));return pick(f.length?f:L_)});
  if(r.i===3&&r.i!==chief())return act(484.1,502.6,-.6+rn(-.9,.9),'Idle_FoldArms_Loop',rn(6,14),{tw:1,arm:1});
  if(r.i===seller())return act(482.75,500.9+rn(-.3,.3),-HP,pick(['Idle_FoldArms_Loop','Idle_Loop','Idle_TalkingPhone_Loop']),rn(10,22));
  if(k=='gate')return Math.random()<.75?act(470.1+rn(-1.4,1.8),503.6,rn(-.5,.5),'Idle_FoldArms_Loop',rn(14,30),{arm:1}):act(474.6,501.6,-1.2,'Idle_Loop',rn(8,14),{arm:1});
@@ -208,11 +209,11 @@ let K_=null;const Man=()=>K_||(K_=class extends Folk{
  // 平常在據點
  camp(dt){this.inZ(0);if(this.hp<this.max)this.hp=Math.min(this.max,this.hp+dt*1.2);const a=this.act;if(this.foe(dt)){this.on_=0;return}if(this.dodge(dt))return;
   if(this.turn&&!this.path){this.ry+=angd(this.ry,Math.atan2(this.turn[0].x-this.x,this.turn[0].z-this.z))*Math.min(1,dt*6);if((this.turn[1]-=dt)<0)this.turn=null;return}
-  if(!a){if((this.t-=dt)<0)this.next();return}if(this.path){if(this.walk_(dt)){this.on_=0}return}
+  if(!a){if((this.t-=dt)<0)this.next();return}if(this.path){if(this.walk_(dt,!!G.nmW)){this.on_=0}return}
   if(!this.on_){this.on_=1;this.t=a.t;this.tw=a.tw?2.72:0}if(a.ry!=null)this.ry+=angd(this.ry,a.ry)*Math.min(1,dt*6);
   if(a.snd&&(this.kb-=dt)<0){this.kb=rn(.7,1.6);if(this.far<16)sfx(a.snd,.14,rn(.9,1.1),this.x,this.z)}
   if((this.t-=dt)<0)this.next()}
- next(){const a=job(this),same=this.tw&&a.tw;this.act=a;this.on_=0;if(same){this.path=null;return}if(a.tw||this.tw){/* 上下瞭望台 */this.tw=0;if(a.tw){this.x=a.x;this.z=a.z;this.path=null;this.tw=2.72;return}this.x=482.6;this.z=502.2}if(Math.hypot(a.x-this.x,a.z-this.z)<.3){this.path=null;return}this.path=route(this.x,this.z,a.x,a.z);this.at=0;if(!this.path){if(this.far>18||!this.root.visible){this.x=a.x;this.z=a.z}else{this.act=null;this.t=rn(2,4)}}}
+ next(){const a=job(this),same=this.tw&&a.tw;this.act=a;this.on_=0;if(same){this.path=null;return}if(a.tw||this.tw){/* 上下瞭望台 */this.tw=0;if(a.tw){this.x=a.x;this.z=a.z;this.path=null;this.tw=2.72;return}this.x=482.6;this.z=502.2}if(Math.hypot(a.x-this.x,a.z-this.z)<.3){this.path=null;return}this.path=route(this.x,this.z,a.x,a.z);this.at=0;if(!this.path){if(a.nm||this.far>18||!this.root.visible){this.x=a.x;this.z=a.z}else{this.act=null;this.t=rn(2,4)}}}
  place(){const a=this.act=job(this);this.x=a.x;this.z=a.z;this.path=null;this.on_=0;this.tw=a.tw?2.72:0;this.ry=a.ry||0;this.t=a.t}
  // 車子衝過來就跳開。被撞到會生氣
  dodge(dt){if(this.tw)return false;for(const c of G.cars){const v=Math.hypot(c.vx||0,c.vz||0);if(v<2.5||Math.hypot(c.x-this.x,c.z-this.z)>7)continue;const s=Math.sin(c.r),k=Math.cos(c.r),dx=this.x-c.x,dz=this.z-c.z,a=dx*s+dz*k,l=dx*k-dz*s;if(Math.abs(l)<c.hw+.7&&a>-c.hl-.3&&a<c.hl+v*.7){const q=l>=0?1:-1;this.step_(dt,k*q,-s*q,5.2,false);if(v>4&&Math.abs(l)<c.hw+.2&&Math.abs(a)<c.hl+.3&&!(this.hcT>G.tick)){this.hcT=G.tick+60;const P=people().find(p=>p.car===c)||G.P;offend('car',this,P);this.stn=1;this.hurtFx(s,k);this.once('Hit_Chest',.7,true);sfx('flesh2',.6,1,this.x,this.z)}return true}}return false}
@@ -297,5 +298,5 @@ let cl_=null;const CL=()=>cl_||(cl_=Object.keys(A.clips));const TL=['','wrench']
 export function rows(M){if(!R.size)return null;const o=[],c=CL();for(const r of R.values()){if(r.gone||Math.hypot(r.x-M.x,r.z-M.z)>66)continue;o.push([r.i,Math.round(r.x*20),Math.round(r.z*20),Math.round(r.ry*30),Math.round((r.tw||0)*50),c.indexOf(r.lo),c.indexOf(r.up),Math.round(r.ts*20),(r.dr?1:0)|(r.hid?2:0)|(r.dead?4:0)|(r.inz?8:0)|(r.saw>0?16:0)|({camp:0,raid:1,aid:2,go:3}[r.md]<<5),TL.indexOf(r.tn||''),Math.max(0,Math.round(r.hp/r.max*100)),r.aP&&r.dr?Math.round(r.aP.x*10):0,r.aP&&r.dr?Math.round(r.aP.z*10):0])}return o.length?o:null}
 export function recvRows(L_,t){if(!G.S)return;const c=CL(),sn=new Set();for(const q of L_||[]){sn.add(q[0]);let r=R.get(q[0]);const x=q[1]/20,z=q[2]/20,f=q[8],n=name(q[0]);if(r&&(r.p.n!==n||r.dead&&!(f&4))){r.kill();R.delete(q[0]);r=null}if(!r){r=new(Man())(q[0]);r.tr=new Track(3);r.x=r.px=x;r.z=r.pz=z;R.set(q[0],r)}r.sn=performance.now();r.tr.push(t,[x,z,q[3]/30]);r.tw=q[4]/50;if(f&4&&!r.dead)r.dead_();r.lo=c[q[5]]||'Idle_Loop';r.up=c[q[6]]||r.lo;r.ts=q[7]/20;r.dr=!!(f&1);r.hidN=!!(f&2);r.saw=f&16?1:0;r.md=['camp','raid','aid','go'][f>>5&3];if(!r.dead)r.inZ(f&8?1:0);else r.inZ(1);r.tool(TL[q[9]]||'');r.hp=q[10]*r.max/100;r.aP=r.dr?{x:q[11]/10,z:q[12]/10,y:1.25}:null;r.hid=r.hidN}
  for(const[i,r]of R)if(!sn.has(i)&&performance.now()-(r.sn||0)>1500){r.kill();R.delete(i)}}
-export const mark=()=>here()?{x:C.x,z:C.z,c:hostile()?'#b5342a':st().al?'#2f8f6a':'#8a5a1c',n:hostile()?'廢車場的人（敵對）':st().al?'盟友':'廢車場的人'}:null;
+export const mark=()=>here()?{x:C.x,z:C.z,c:hostile()?'#b5342a':st().al?'#2f8f6a':'#8a5a1c',nm:G.hooks.nmDay?.()?1:0,n:G.hooks.nmDay?.()?'今晚有夜市':hostile()?'廢車場的人（敵對）':st().al?'盟友':'廢車場的人'}:null;
 export const dbg=()=>({RO,Ra,plan,morning,appear,offend,theft,away,boxV,rep,grudge,newQ,restock,build,P_});

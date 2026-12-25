@@ -27,7 +27,7 @@ const H={
  fam(d){ev('fam',d);snap('fam',66)},fight(d){ev('fight',d,1)},fdie(d){ev('fdie',d)},
  dog(d){ev('dog',d,1);snap('dog',72)},dlv(d){ev('dlv',d,1)},dsk(d){ev('dsk',d,1);snap('dog',42)},dfind(d){c('dfind');ev('dfind',d,1)},dbait(d){ev('dbait',d,1);snap('dog',46)},dfetch(){c('dfetch')},
  trap(d){ev('trap',d,1);snap('trap',62)},rescue(d){ev('rescue',d,1)},sewer(){if(c('sewer')==1)snap('sewer',40)},fall(d){ev('fall',{w:at(),...d},1)},set(d){ev('set',d);snap('set',52)},camp(d){ev('camp',d,1)},
- rvmeet(d){ev('rvmeet',d,1);snap('rv',44)},rvdeal(){c('rvdeal')},rvally(d){ev('rvally',d,1);snap('rv',68)},rvsteal(d){ev('rvsteal',d,1)},rvwar(d){ev('rvwar',d,1)},rvpeace(d){ev('rvpeace',d,1)},raid(d){ev('raid',d,1)},rvhelp(d){ev('rvhelp',d,1)},car(d){ev('carmod',d,1);snap('car',34)}};
+ rvmeet(d){ev('rvmeet',d,1);snap('rv',44)},rvdeal(){c('rvdeal')},rvally(d){ev('rvally',d,1);snap('rv',68)},rvsteal(d){ev('rvsteal',d,1)},rvwar(d){ev('rvwar',d,1)},rvpeace(d){ev('rvpeace',d,1)},raid(d){ev('raid',d,1)},rvhelp(d){ev('rvhelp',d,1)},tread(d){ev('tread',d,1);snap('tread',50)},tesc(d){ev('tesc',d,1)},fox(d){ev('fox',d,1)},cine(d){ev('cine',d,1);snap('cine',60)},nmk(d){ev('nmk',d,1)},nmw(d){ev('nmw',d,1);snap('nm',78)},nmb(d){ev('nmb',d,1);snap('nm',46)},form(d){ev('form',d,1)},cure(d){ev('cure',d,2);snap('cure',90)},lit(d){ev('lit',d,2)},ride(d){if(c('ride')==1)snap('ride',42)},car(d){ev('carmod',d,1);snap('car',34)}};
 G.hooks.nw=(k,d={})=>{if(!G.S||G.title||!on()||G.S.phase=='prep')return;try{H[k]?.(d)}catch(e){console.error(e)}};
 
 // ---- 照片：事情發生的當下，從旁邊拍一張。一天只留最好的
@@ -43,7 +43,7 @@ function shoot(){const j=job;job=null;const P=G.P;if(!P||G.paused&&!G.net||!X.r)
   const h=new Uint32Array(256),Y=new Uint8Array(W*HH);for(let y=0;y<HH;y++)for(let i=0;i<W;i++){const s=((HH-1-y)*W+i)*4;let l=(px[s]*.3+px[s+1]*.59+px[s+2]*.11)/255;l=l<.0031308?l*12.92:1.055*Math.pow(l,1/2.4)-.055;const q=clamp(l*255,0,255)|0;Y[y*W+i]=q;h[q]++}let lo=0,hi=255,n=0;const T_=W*HH;while(n<T_*.02)n+=h[lo++];n=0;while(n<T_*.015)n+=h[hi--];const k=235/Math.max(40,hi-lo);
   for(let i=0;i<T_;i++){let q=14+(Y[i]-lo)*k;const u=i%W/W-.5,w=(i/W|0)/HH-.5;q*=1-.55*(u*u+w*w);q+=(Math.random()-.5)*20;q=clamp(q,0,255);im.data[i*4]=q;im.data[i*4+1]=q;im.data[i*4+2]=q;im.data[i*4+3]=255}x.putImageData(im,0,0);const o=pics();o[key(G.S.day)]={k:j.k,w:at(),u:cv.toDataURL('image/jpeg',.62)};const ks=Object.keys(o);while(ks.length>5)delete o[ks.shift()];try{localStorage.setItem(PK,JSON.stringify(o))}catch{for(const q of Object.keys(o).slice(0,-1))delete o[q];try{localStorage.setItem(PK,JSON.stringify(o))}catch{}}}catch(e){r.setRenderTarget(tg);console.error(e)}}
 export const photo=d=>pics()[key(d)]||null;
-const CAP={car:['目擊者拍下的畫面。開車的人事後表示「牠們自己跑出來的」。','車頭現在的顏色，和出廠時不太一樣。'],mel:['記者躲在垃圾桶後面拍到的。','近身搏鬥的一刻。記者當時離得很遠，也打算繼續離得很遠。'],boss:['倒下前的最後一刻。','這張照片拍完，記者就跑了。'],horde:['昨晚的防線。','燈還亮著，人還站著。'],fish:['漁獲和漁夫。','魚表示不願意受訪。'],furn:['木屑還沒掃。'],fam:['新鄰居。','門口的燈多亮了一盞。'],dog:['好狗。','本報一致通過：好狗。'],trap:['警報響起的瞬間。'],sewer:['下水道的一角。記者不想再去第二次。'],set:['展覽一景。'],rv:['雙方會面的情形。']};
+const CAP={tread:['新型發電機。牠看起來很有動力。'],cine:['觀眾看得很專心。左邊第三位的手掉了。'],nm:['夜市的燈，好幾年沒看到這麼亮了。','昨晚的廢車場。'],cure:['剛醒來的樣子。他先問的是：「今天星期幾？」'],ride:['騎著馬經過路口的人。紅燈他有停。'],car:['目擊者拍下的畫面。開車的人事後表示「牠們自己跑出來的」。','車頭現在的顏色，和出廠時不太一樣。'],mel:['記者躲在垃圾桶後面拍到的。','近身搏鬥的一刻。記者當時離得很遠，也打算繼續離得很遠。'],boss:['倒下前的最後一刻。','這張照片拍完，記者就跑了。'],horde:['昨晚的防線。','燈還亮著，人還站著。'],fish:['漁獲和漁夫。','魚表示不願意受訪。'],furn:['木屑還沒掃。'],fam:['新鄰居。','門口的燈多亮了一盞。'],dog:['好狗。','本報一致通過：好狗。'],trap:['警報響起的瞬間。'],sewer:['下水道的一角。記者不想再去第二次。'],set:['展覽一景。'],rv:['雙方會面的情形。']};
 
 // ---- 把紀錄寫成一則一則新聞。s 分數越高越重要，h 標題，b 內文（第一段最重要）
 const cn=n=>n<=10?'零一二三四五六七八九十'[n]:n<20?'十'+'零一二三四五六七八九'[n%10].replace('零',''):n<100&&n%10==0?'零一二三四五六七八九'[n/10]+'十':n<100?'零一二三四五六七八九'[n/10|0]+'十'+'零一二三四五六七八九'[n%10]:String(n);
@@ -69,6 +69,16 @@ const ST={
  set:(d)=>({s:60,h:[`老兵家開展：「${d.n}」`,`收藏家的誕生：${d.n}`],b:[`老兵昨天湊齊了「${d.n}」，擺在自家客廳對外開放。門票一顆子彈，看完不滿意可以退一半。目前參觀人次：一。`]}),
  dlv:(d)=>({s:36,h:[`${d.n}長大了`],b:[`老兵家的${d.n}又大了一號，記者目測，現在已經能把記者撲倒。記者是躺著寫下這段話的。`]}),
  dsk:(d)=>({s:40,h:[`${d.n}學會「${d.s}」`],b:[`經過多次練習和大量零食，${d.n}昨天學會了「${d.s}」。老兵說牠很聰明，牠說汪。`]}),
+ tread:()=>({s:55,h:['老兵家出現新型發電機','「牠自己要跑的」：綠能新紀元'],b:['老兵昨天在院子裡裝了一台跑步機，裡面關著一隻殭屍，前面吊著一塊肉。據了解，這台機器一小時可以發好幾度電，唯一的缺點是半夜會喘氣。']}),
+ tesc:()=>({s:58,h:['發電機跑了','老兵家停電，原因：員工離職'],b:['老兵家的殭屍發電機昨天撞開籠子離開。初步調查，起因是有人忘了換肉。專家提醒：不管是養狗還是發電，都要記得餵。']}),
+ fox:(d)=>({s:29,h:['家禽失竊，狐狸涉嫌重大'],b:[`老兵家昨晚少了${d.n||'一隻家禽'}。現場留下幾根羽毛和一排小腳印。狐狸沒有回應本報的採訪，但是牠看起來很飽。`]}),
+ cine:(d)=>({s:72,h:[`《${d.n}》昨晚重映，座無虛席`,'露天電影院開張，觀眾秩序良好'],b:[`星光露天電影院昨晚放映《${d.n}》，現場來了${d.k>=10?cn(Math.min(99,d.k)):'幾'}位觀眾，全程沒有人講話、沒有人滑手機，是本鎮多年來水準最高的一場。散場時觀眾集體回頭，記者先走一步。`,`《${d.n}》昨晚在露天電影院放映。觀眾看得很專心，有人看到一半手掉下來也沒有去撿。片尾字幕跑完，全場一起站著不走，老兵決定從後門離開。`]}),
+ nmk:()=>({s:52,h:['廢車場夜市，昨晚開張'],b:['廢車場昨晚辦了夜市，有打氣球、套圈圈、撈金魚，還有現烤香腸。攤商表示不收現金，因為現金現在只能拿來生火。']}),
+ nmw:(d)=>({s:86,h:['夜市遇襲，攤商和客人一起擋下來',`${cn(Math.min(99,d.k||10))}隻殭屍闖夜市，香腸攤毫髮無傷`],b:[`昨晚廢車場夜市辦到一半，燈光和音樂引來${cn(Math.min(99,d.k||10))}隻殭屍。攤商、客人和老兵一起把牠們擋在外面。烤香腸的老闆說，他從頭到尾沒有讓火熄掉。活動後來照常舉行，還放了煙火。`]}),
+ nmb:(d)=>({s:33,h:['夜市出現高手，氣球攤老闆臉色難看'],b:[`有人昨晚在夜市打氣球拿下 ${d.n} 分，抱著獎品離開。老闆說飛鏢沒有動過手腳，記者射了三次，三次都飛回來。`]}),
+ form:()=>({s:80,h:['生技大樓流出一份文件','也許牠們還有救？'],b:['老兵昨天從恆生生技大樓帶出一份配方。內容本報看不懂，只看懂最後一行手寫的字：「他們都還在裡面。」本報今天沒有笑話。']}),
+ cure:(d)=>({s:98,h:[`${d.j}${d.n}回來了`,`${d.n}：「我都記得」`],b:[`昨天，${d.j}${d.n}從殭屍變回了人。${d.k==1?'這是本鎮第一例。':`到昨天為止，本鎮已經有${cn(d.k)}個人回家。`}${d.f?'她':'他'}說那段日子像在水底，聽得見，喊不出來。被問到最想做什麼，${d.f?'她':'他'}想了很久，說想先洗個澡。`,`${d.n}昨天回家了。老兵打完針，在旁邊站了很久。${d.n}說，每一個從身邊經過的人${d.f?'她':'他'}都記得，誰動過手，誰沒有動手，也都記得。`]}),
+ lit:(d)=>({s:93,h:[`${d.s}的燈亮了`,`${d.s}昨晚有光`],b:[`昨天晚上，${d.s}的路燈和窗戶一盞一盞亮起來。住在那裡的${d.n}說，${d.f?'她':'他'}只是回家打開開關。${d.k>=12?'現在，整座鎮沒有一條街是黑的。':`全鎮十二條街，現在有${cn(d.k)}條亮著。`}`]}),
  dfind:(d)=>({s:30,h:[`鼻子比地圖好用：${d.n}又找到東西`],b:[`${d.n}昨天對著一面牆叫個不停，撬開之後裡面真的有補給。本報記者也對著牆叫了十分鐘，一無所獲。`]}),
  dbait:(d)=>({s:46,h:[`忠犬${d.n}引開屍群`],b:[`昨天老兵一度被團團圍住，${d.n}衝出去大叫，把整群殭屍帶去街尾，自己再繞路跑回來。事後獲得罐頭一個。`]}),
  cook:(d)=>({s:20,h:[`今日美食：${d.n}`],b:[`老兵昨晚端出「${d.n}」。美食版記者吃了三碗，評語是「還有嗎」。`]}),

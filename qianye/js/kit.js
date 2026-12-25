@@ -17,6 +17,7 @@ const bad=w=>(w.k=='bite'?4:w.k=='cut'?3:w.k=='glass'?2:1)+(w.band?0:3)+(w.sep?2
 export function use(k,eat){const S=G.S,ui=G.ui,say=g.say,hp=n=>S.hp=Math.min(g.maxHp(),S.hp+n);
  if(k=='suture'){const w=[...S.wounds].sort((a,b)=>bad(b)-bad(a))[0];if(!w)return say('沒有要縫的傷口'),true;ui.close();g.busy(3.2,'縫合'+w.p,()=>{O.take(k);w.band=1;w.cl=1;w.sep=0;w.t*=.42;hp(6);gain('aid',12);say(`${w.p}縫好了，會好得很快`);sfx('cloth',.7);ui.hud()},{anim:'Fixing_Kneeling'});return true}
  if(k=='tourn'){if(!S.wounds.some(w=>!w.band))return say('現在沒有在流血'),true;eat(.7,'綁止血帶',()=>{O.take(k);for(const w of S.wounds)if(!w.band)w.b=.004;gain('aid',4);say('血止住了。還是要找時間包紮');sfx('cloth',.7);ui.hud()});return true}
+ if(k=='cureS'){if(!(S.inf>0))return say('你沒有被感染。這是要打在殭屍身上的'),true;eat(1.2,'幫自己打解藥',()=>{O.take(k);S.inf=0;hp(20);say('身體裡那個聲音不見了');sfx('cure',.6);ui.hud()});return true}
  if(k=='morph'){eat(.9,'注射嗎啡',()=>{O.take(k);S.pain=Math.max(S.pain,720);hp(25);S.mood=Math.min(100,S.mood+6);say('疼痛慢慢退了');sfx('ok2',.6);ui.hud()});return true}
  if(k=='adren'){eat(.6,'注射腎上腺素',()=>{O.take(k);S.adr=90;S.st=100;S.en=Math.min(100,S.en+20);say('心跳得很快！九十秒內不會累');sfx('ok2',.7);ui.hud()});return true}
  if(k=='saline'){ui.close();g.busy(2.4,'打點滴',()=>{O.take(k);S.water=Math.min(100,S.water+40);S.sal=(S.sal||0)+45;gain('aid',6);say('體力慢慢回來了');ui.hud()},{anim:'Fixing_Kneeling'});return true}
