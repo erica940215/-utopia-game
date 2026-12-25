@@ -53,7 +53,7 @@ export const qual=a=>.04+.5*(a[care]/100)**2+.015*lvl('rear');
 export function hour(h){if(!on())return;const S=G.S,sum={},bad=new Set();let born=0;
  for(const b of G.B){if(!isPen(b)||!(b.hp>0))continue;const C=P_[b.t],L=b.an||(b.an=[]);if(S.rain)b.wt=fix(Math.min(C.water,(b.wt||0)+1.5));
   if(h==5&&(b.wt||0)<C.water*.7)for(const r of G.B)if(r.t=='rain'&&r.hp>0&&Math.hypot(r.x-b.x,r.z-b.z)<8)while(r.wtr>0&&b.wt<C.water-1){r.wtr--;b.wt=fix((b.wt||0)+2)}
-  if(!L.length)continue;let e=0,d=0;for(const a of L){const q=K[a[k_]],y=grown(a)?1:.5;if(!(q.graze&&h>7&&h<18&&!S.rain))e+=q.eat*y/(q.graze?13:24);d+=q.drink*y/24}
+  if(!L.length)continue;let e=0,d=0;for(const a of L){const q=K[a[k_]],y=grown(a)?1:.5;if(!(q.graze&&h>7&&h<18&&!S.rain))e+=q.eat*y/(q.graze?13:24)*(lvl('rear')>=10?.7:1);d+=q.drink*y/24}
   const f=(b.fd||0)>0,w=(b.wt||0)>0;b.fd=fix(Math.max(0,(b.fd||0)-e),2);b.wt=fix(Math.max(0,(b.wt||0)-d),2);b.mn=fix(Math.min(9,(b.mn||0)+L.reduce((s,a)=>s+K[a[k_]].muck,0)/24),2);if(!(b.fd>0)&&f)bad.add('fd');if(!(b.wt>0)&&w)bad.add('wt');
   for(let i=L.length-1;i>=0;i--){const a=L[i],gz=K[a[k_]].graze&&h>7&&h<18;a[full]=clamp(a[full]+((f||gz)&&w?6:f||w||gz?-2.5:-5),0,100);a[zero]=a[full]<=0?a[zero]+1:0;a[age]=fix(a[age]+(a[full]>20?1/24:0),3);a[care]=fix(clamp(a[care]+(a[full]<25?-1.2:a[full]>60?.12:0)-(b.mn>4?.3:0),0,100));
    if(a[zero]>60){L.splice(i,1);g.wsay(`${NM[a[nm]]}餓太久，從${b.d.n}跑掉了`,1)}}
@@ -63,7 +63,7 @@ export function hour(h){if(!on())return;const S=G.S,sum={},bad=new Set();let bor
  if(h==5&&S.day>0&&S.day%5==0&&Object.keys(S.al||{}).length<12)stray()}
 const all=()=>{const o={};for(const b of G.B)if(isPen(b)&&b.hp>0)for(const k in b.pr||{})o[k]=(o[k]||0)+b.pr[k];return o};
 export const ready=b=>Object.values(b.pr||{}).reduce((s,n)=>s+n,0);
-function daily(b,L){const p=b.pr||(b.pr={});for(const a of L){if(!grown(a)||a[full]<30)continue;if(ready(b)>=L.length*6)break;const q=qual(a),c=a[care],k=a[k_];
+function daily(b,L){const p=b.pr||(b.pr={});for(const a of L){if(!grown(a)||a[full]<30)continue;if(ready(b)>=L.length*6)break;const q=qual(a),c=a[care],k=a[k_];for(let rr=lvl('rear')>=6&&Math.random()<.25?2:1;rr--;)
   if(k=='hen'){if(Math.random()<.6+.004*c)Ck.rolls(p,'gegg',c>80&&Math.random()<.3?2:1,q)}else if(k=='duck'){if(Math.random()<.6+.004*c)Ck.rolls(p,'degg',G.S.rain||c>85&&Math.random()<.3?2:1,q)}else if(k=='goose'){if(Math.random()<.3)Ck.rolls(p,'degg',1,q)}else if(k=='rabbit'||k=='alpaca'){a[wool]=(a[wool]||0)+1;if(a[wool]>=(k=='rabbit'?3:2)){a[wool]=0;const m=k=='rabbit'?'cloth':'wool';p[m]=(p[m]||0)+(k=='rabbit'?1:2)+(c>70?1:0)}}else if(k=='donkey'||k=='horse'){}else if(k=='cow')Ck.rolls(p,'milk',c>75?3:2,q);else if(k=='pig'){if(Math.random()<.5+.004*c)Ck.rolls(p,'shroom',c>70?2:1,q)}
   else{Ck.rolls(p,'smilk',c>75?2:1,q);a[wool]=(a[wool]||0)+1;if(a[wool]>=3){a[wool]=0;p.wool=(p.wool||0)+1+(c>70?1:0)}}}
  // 生小孩：同一種有兩隻以上大的、吃得飽、心情好、還有位子
@@ -78,7 +78,7 @@ export function acts(b,q){const S=G.S;if(!on())return q('查看',()=>say('畜牧
  const n=ready(b);if(n)q(`收成（${n}）`,()=>collect(b));q('照顧動物',()=>G.ui.open('pen',b));
  if(L.length&&(b.wt||0)<P_[b.t].water*.6)q('加水',()=>water(b));if(L.some(a=>a[pd]!==S.day+1))q('摸一摸',()=>pet(b))}
 export function collect(b){const n=ready(b);if(!n)return;g.busy(.8+Math.min(2.4,n*.15),b.t=='coop'?'撿蛋':'擠奶、收東西',()=>{const p=b.pr||{};if(!ready(b))return;b.pr={};for(const k in p)O.give(k,p[k]);gain('rear',3+n*1.5);sfx('pack',.7);if(Ck.best(p))sfx('ok2',.4);say('收到 '+Ck.list(p));G.ui.hud()},{anim:'Farm_Harvest'})}
-export function pet(b){const S=G.S,L=(b.an||[]).filter(a=>a[pd]!==S.day+1);if(!L.length)return say('今天都摸過了');g.busy(1+.35*L.length,'摸一摸',()=>{for(const a of L){a[pd]=S.day+1;a[care]=fix(Math.min(100,a[care]+9+.6*lvl('rear')))}S.mood=Math.min(100,S.mood+2+L.length);gain('rear',2*L.length);const a=pick(L);voice(a[k_],b.x,b.z);say(L.length>1?'牠們看起來很開心':`${NM[a[nm]]}看起來很開心`);for(const q of actorsOf(b))q.joy=1.2;G.ui.hud()},{anim:'Farm_PlantSeed'})}
+export function pet(b){const S=G.S,L=(b.an||[]).filter(a=>a[pd]!==S.day+1);if(!L.length)return say('今天都摸過了');g.busy(1+.35*L.length,'摸一摸',()=>{for(const a of L){a[pd]=S.day+1;a[care]=fix(Math.min(100,a[care]+(9+.6*lvl('rear'))*(lvl('rear')>=3?1.5:1)))}S.mood=Math.min(100,S.mood+2+L.length);gain('rear',2*L.length);const a=pick(L);voice(a[k_],b.x,b.z);say(L.length>1?'牠們看起來很開心':`${NM[a[nm]]}看起來很開心`);for(const q of actorsOf(b))q.joy=1.2;G.ui.hud()},{anim:'Farm_PlantSeed'})}
 export function water(b){const S=G.S,C=P_[b.t].water,m=C-(b.wt||0);if(m<1)return say('水槽是滿的');const can=S.inv.watering>0&&wcan()>0?wcan():0,bt=(S.inv.rawater||0)+(S.inv.water||0);if(!can&&!bt)return say(S.inv.watering>0?'水桶空了。到水龍頭、集雨桶或水邊裝滿':'要有水。帶水桶去裝，或倒瓶裝水',1);
  g.busy(1.2,'加水',()=>{if(can){const n=Math.min(can,Math.ceil(m/1.5));S.flags.wcan=can-n;b.wt=fix(Math.min(C,(b.wt||0)+n*1.5))}else for(let i=0;i<3;i++){const k=S.inv.rawater>0?'rawater':S.inv.water>0?'water':0;if(!k||b.wt>=C-1)break;O.take(k);O.give('empty');b.wt=fix(Math.min(C,(b.wt||0)+2))}sfx('water',.8);gain('rear',2);G.ui.hud();if(G.ui.which()=='pen')G.ui.re()},{anim:'Farm_Watering'})}
 // 能當飼料的東西，一個抵幾份

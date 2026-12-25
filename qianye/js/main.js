@@ -38,6 +38,7 @@ import * as Gu from './guide.js';
 import * as Df from './def.js';
 import * as Pm from './perm.js';
 import {G} from './actors.js';
+import * as Ks from './keys.js';
 import * as g from './game.js';
 import * as ui from './ui.js';
 import * as O from './ops.js';
@@ -121,15 +122,24 @@ function walkTo(dt){const b=G.build,q=b?.go;if(!q)return;if(Math.hypot(I.mx,I.mz
 const zMax=()=>G.S?.inv.binoc>0?2.6:1.9;
 const K={};const off=()=>G.title||G.paused;
 // 按住 Alt：游標出現，可以點按鈕、小地圖；放開就回到轉視角。左右兩個 Alt 都可以
-const isAlt=e=>e.code=='AltLeft'||e.code=='AltRight';addEventListener('keydown',e=>{if(!isAlt(e))return;/* 不然瀏覽器或視窗會跳去選單 */e.preventDefault();if(X.tp&&!off()&&!alt){alt=true;I.fire=I.ads=false;hidC(false)}},true);addEventListener('keyup',e=>{if(isAlt(e)){e.preventDefault();alt=false}},true);addEventListener('blur',()=>{alt=false});
+const phA=e=>e.code=='AltLeft'||e.code=='AltRight',isAlt=e=>!typing(e)&&Ks.map(e.code,G.drv)=='AltLeft';addEventListener('keydown',e=>{if(phA(e))/* 不然瀏覽器或視窗會跳去選單 */e.preventDefault();if(!isAlt(e))return;e.preventDefault();if(X.tp&&!off()&&!alt){alt=true;I.fire=I.ads=false;hidC(false)}},true);addEventListener('keyup',e=>{if(phA(e))e.preventDefault();if(isAlt(e)||phA(e))alt=false},true);addEventListener('blur',()=>{alt=false});
 const typing=e=>/INPUT|TEXTAREA/.test(e.target.tagName||'')&&e.target.type!='range';
-addEventListener('keydown',e=>{if(typing(e)){if(e.code=='Escape')ui.close();return}if(e.repeat)return;K[e.code]=1;unlock();const P=G.P;if(e.code=='Escape'){if(Fi.on())return Fi.stop();if(ui.moreOpen())ui.hideMore();else if(G.build&&!G.carry)ui.endBuild();else if(!$('#panel').hidden)ui.close();else if(!G.title)ui.open('gear');return}if(e.code=='Tab'||e.code=='Space')e.preventDefault();if(off()){if(['Tab','KeyM','KeyB','KeyK','KeyE','KeyI'].includes(e.code)&&!G.title)ui.close();return}
- if(Fi.on()){if(e.code=='Space'||e.code=='KeyE')return Fi.press(true);if(e.code=='KeyQ')return Fi.swapBait();if(e.code=='KeyF'||e.code=='KeyX')return Fi.stop()}
- if(e.code=='KeyY')return ui.talk();if(e.code=='KeyN'&&Ct.now())return ui.hearCast();if(/Digit[1-9]/.test(e.code)&&ui.talkKey(+e.code[5]-1))return;
- if(G.drv){({KeyE:()=>C.exit(),KeyF:()=>C.exit(),KeyV:()=>C.horn(),KeyL:()=>ui.lightsT(),KeyX:()=>acts.hotwire(),KeyT:()=>acts.trunk(),KeyM:()=>ui.open('map'),Tab:()=>ui.open('bag'),KeyK:()=>ui.open('health'),KeyJ:()=>ui.open('log')}[e.code]||(()=>{}))();return}
- if(ui.moreOpen()&&/Digit[1-9]/.test(e.code))return ui.moreKey(+e.code[5]-1);
- ({KeyR:()=>G.build?ui.turnB():P.reload(),Space:()=>P.shove(),KeyC:()=>ui.crouch(),KeyE:()=>G.build?ui.tryPlace():g.act(),KeyF:()=>ui.more(),KeyG:()=>ui.doThrow(),KeyH:()=>g.quickHeal(),KeyB:()=>ui.mb.build.click(),KeyM:()=>ui.mb.map.click(),Tab:()=>ui.mb.bag.click(),KeyK:()=>ui.mb.body.click(),KeyJ:()=>ui.mb.log.click(),KeyI:()=>ui.mb.ware.click(),KeyT:()=>ui.cycle(),KeyL:()=>ui.lightsT(),KeyV:()=>ui.camT(),KeyZ:()=>Dg.quick(),KeyP:()=>ui.readNews(),KeyN:()=>ui.hearCast(),KeyQ:()=>G.build?ui.turnB(-1):P.swap(1)}[e.code]||(()=>{if(/Digit[1-9]/.test(e.code)){const i=+e.code[5]-1;if(G.S.weps[i])P.swap(i-G.S.cur)}}))()});
-addEventListener('keyup',e=>{K[e.code]=0;if(e.code=='Space'||e.code=='KeyE')Fi.press(false)});addEventListener('blur',()=>{for(const k in K)K[k]=0;I.fire=I.ads=false;I.mx=I.mz=0});
+// 實體按鍵先換成動作（按鍵可以自訂），Dn 記住按下去的時候是哪個動作，放開時才對得上
+const Dn={},ctrlB=()=>Object.values(G.M.kb||{}).some(v=>/^Control/.test(v));
+addEventListener('keydown',e=>{if(typing(e)){if(e.code=='Escape')ui.close();return}if(e.repeat){if(Dn[e.code]&&!off())e.preventDefault();return}self.__kb=1;const c=e.code=='Escape'||/^Digit[1-9]$/.test(e.code)?e.code:Ks.map(e.code,G.drv);if(e.code=='Tab'||e.code=='Space'||c&&!off()&&(!e.ctrlKey&&!e.metaKey||ctrlB()))e.preventDefault();if(!c)return;Dn[e.code]=c;K[c]=1;unlock();press(c)});
+addEventListener('keyup',e=>{const c=Dn[e.code];if(!c)return;delete Dn[e.code];release(c)});
+addEventListener('blur',()=>{for(const k in K)K[k]=0;for(const k in Dn)delete Dn[k];I.fire=I.ads=false;I.mx=I.mz=0});
+// 把 Ctrl 設成按鍵的人，在網頁上按到 Ctrl+W 會關掉分頁，先問一下
+addEventListener('beforeunload',e=>{if(!self.qyApp&&!G.title&&ctrlB())e.preventDefault()});
+const fireDn=()=>{if(off())return;if(ui.moreOpen())ui.hideMore();if(Fi.on())Fi.press(true);else if(G.build)putAt();else I.fire=true},aimDn=x=>{rot=x;rd=0;I.ads=true};
+function release(c){K[c]=0;if(c=='Space'||c=='KeyE'||c=='Mouse0')Fi.press(false);if(c=='Mouse2'){/* 擺家具時點一下瞄準鍵也能轉 */if(rot!=null&&rd<(X.tp?14:5)&&G.build&&!off())ui.turnB();rot=null;I.ads=false}if(c=='Mouse0')I.fire=false}
+function press(c){const P=G.P;if(c=='Escape'){if(Fi.on())return Fi.stop();if(ui.moreOpen())ui.hideMore();else if(G.build&&!G.carry)ui.endBuild();else if(!$('#panel').hidden)ui.close();else if(!G.title)ui.open('gear');return}if(off()){if(['Tab','KeyM','KeyB','KeyK','KeyE','KeyI'].includes(c)&&!G.title)ui.close();return}
+ if(c=='Mouse0')return fireDn();if(c=='Mouse2')return aimDn(I.sx||0);if(G.sleep&&(c=='KeyE'||c=='Space'))return g.getUp();
+ if(Fi.on()){if(c=='Space'||c=='KeyE')return Fi.press(true);if(c=='KeyQ')return Fi.swapBait();if(c=='KeyF'||c=='KeyX')return Fi.stop()}
+ if(c=='KeyY')return ui.talk();if(c=='KeyN'&&Ct.now())return ui.hearCast();if(/^Digit/.test(c)&&ui.talkKey(+c[5]-1))return;
+ if(G.drv){({KeyE:()=>C.exit(),KeyF:()=>C.exit(),KeyV:()=>C.horn(),KeyL:()=>ui.lightsT(),KeyX:()=>acts.hotwire(),KeyT:()=>acts.trunk(),KeyM:()=>ui.open('map'),Tab:()=>ui.open('bag'),KeyK:()=>ui.open('health'),KeyJ:()=>ui.open('log')}[c]||(()=>{}))();return}
+ if(ui.moreOpen()&&/^Digit/.test(c))return ui.moreKey(+c[5]-1);
+ ({KeyR:()=>G.build?ui.turnB():P.reload(),Space:()=>P.shove(),KeyC:()=>ui.crouch(),KeyE:()=>G.build?ui.tryPlace():g.act(),KeyF:()=>ui.more(),KeyG:()=>ui.doThrow(),KeyH:()=>g.quickHeal(),KeyB:()=>ui.mb.build.click(),KeyM:()=>ui.mb.map.click(),Tab:()=>ui.mb.bag.click(),KeyK:()=>ui.mb.body.click(),KeyJ:()=>ui.mb.log.click(),KeyI:()=>ui.mb.ware.click(),KeyT:()=>ui.cycle(),KeyL:()=>ui.lightsT(),KeyV:()=>ui.camT(),KeyZ:()=>Dg.quick(),KeyP:()=>ui.readNews(),KeyN:()=>ui.hearCast(),KeyQ:()=>G.build?ui.turnB(-1):P.swap(1)}[c]||(()=>{if(/^Digit/.test(c)){const i=+c[5]-1;if(G.S.weps[i])P.swap(i-G.S.cur)}}))()}
 const cv=$('#gl');cv.addEventListener('contextmenu',e=>e.preventDefault());let rot=null,rd=0;
 // ---- 第三人稱：把滑鼠鎖在畫面裡，移動滑鼠就是轉視角
 let lk=false,lA=0,nolk=false,had=false,bye=false,alt=false,tries=0,lT=0,lF=0,wl=false;/* 只有真的在用滑鼠轉視角時才把游標藏起來 */let hc=false;const hidC=v=>{if(v!==hc){hc=v;document.body.classList.toggle('hidc',v)}};const live=()=>X.tp&&!off()&&!G.over&&!alt&&(I.mouse||!ui.touch);
@@ -143,7 +153,7 @@ const hint=$('#lkh');function lkTick(dt){const w=live();hidC(w&&I.mouse&&(lk||no
 addEventListener('pointermove',e=>{if(e.pointerType!='mouse')return;I.mouse=true;if(X.tp){if(!lk&&nolk&&live()){const a=e.clientX-I.sx,b=e.clientY-I.sy;rd+=Math.abs(a)+Math.abs(b);turn(a*1.3,b*1.3)}I.sx=e.clientX;I.sy=e.clientY;return}I.sx=e.clientX;I.sy=e.clientY;if(rot!=null){rd+=Math.abs(e.clientX-rot);X.az-=(e.clientX-rot)*.006;rot=e.clientX}});
 // 滑鼠用 mousedown：按住右鍵時再按左鍵，pointerdown 不會再來一次
 let tcT=-1e9;addEventListener('pointerdown',e=>{if(e.pointerType!='mouse')tcT=performance.now()},true);const fake=()=>performance.now()-tcT<900;
-cv.addEventListener('mousedown',e=>{unlock();if(fake()||X.tp&&alt)return;if(X.tp&&!off()&&!lk&&!nolk){lock(1);if(!nolk)return}if(e.button==2){rot=e.clientX;rd=0;I.ads=true}else if(e.button==0&&!off()){if(ui.moreOpen())ui.hideMore();if(Fi.on())Fi.press(true);else if(G.build)putAt();else I.fire=true}});addEventListener('mouseup',e=>{if(!fake()){/* 擺家具時點一下右鍵也能轉 */if(rot!=null&&rd<(X.tp?14:5)&&e.button==2&&G.build&&!off())ui.turnB();if(e.button==2||!X.tp){rot=null;I.ads=false}if(e.button!=2||!X.tp)I.fire=false}});
+cv.addEventListener('mousedown',e=>{unlock();if(fake()||X.tp&&alt)return;if(X.tp&&!off()&&!lk&&!nolk){lock(1);if(!nolk)return}const c=Ks.mouse(e.button,G.drv);if(!c)return;if(e.button==1)e.preventDefault();Dn['Mouse'+e.button]=c;if(c=='Mouse2')aimDn(e.clientX);else if(c=='Mouse0')fireDn();else{K[c]=1;press(c)}});addEventListener('mouseup',e=>{if(fake())return;const k='Mouse'+e.button,c=Dn[k];delete Dn[k];if(c)release(c);else if(e.button==0){I.fire=false;I.ads=false;rot=null}});for(const n of['mousedown','mouseup'])addEventListener(n,e=>{if(e.button>2)e.preventDefault()});
 addEventListener('wheel',e=>{if(off())return;X.zoom=Math.min(zMax(),Math.max(.6,X.zoom*(1+Math.sign(e.deltaY)*.08)))},{passive:true});
 // ---- 觸控：左半邊搖桿、右半邊轉鏡頭、雙指縮放
 const st=$('#stick'),kn=st.firstElementChild;let js=null;const tp=new Map();let pin=0;
@@ -161,7 +171,7 @@ document.addEventListener('gesturestart',e=>e.preventDefault());document.addEven
 for(const e of['touchend','click'])addEventListener(e,unlock,{passive:true});let rz=0;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{const w=F.want;F.want=()=>{w?.();resize()};F.probe()},120)});document.addEventListener('visibilitychange',()=>{if(!document.hidden)F.probe();if(document.hidden){I.fire=false;if(G.net){if(G.auth&&!G.title)g.save();return}if(!G.title&&!G.over){if(!G.paused&&!g.nearDanger(14)&&!G.carry)g.save();if(!G.paused&&!G.carry)ui.open('gear')}}});
 
 export function step(dt){Cam.sync();if(self.__g)lkTick(dt);if(G.title){az+=dt*.045;U.time.value+=dt;X.az=Math.sin(az)*.5+.25;const zs=X.zoom;X.tilt=.2;X.zoom=X.H>X.W?2.1:1.95;const h=TN.home;const p={x:h.cx+(X.H>X.W?4:-1),z:h.z1+(X.H>X.W?8:5)};const nt=sky(1112,{indoor:0,red:0,rain:0});G.P.k.mixer.update(dt);C.carsTick(dt);CUT.on.value=0;for(const e of ST.bl.values())e.roof.visible=true;if(X.tp){Cam.title(az*1.6);Far.tick(G.P,false)}else camera(dt,p,{x:0,z:0},true);lamps([...ST.lamps,...h.lights],p,.95);fxTick(dt,p,0);Mood.tick(dt,{G,ST,TN,Gd,bldAt,sfx:()=>{},p,nt,rain:0,ind:null,car:true,hour:18.6,power:true,live:false});render();ui.overlay();CUT.on.value=1;X.zoom=zs;return}
- {const k=(a,b)=>(K[a]||K[b]?1:0);const mx=k('KeyD','ArrowRight')-k('KeyA','ArrowLeft'),mz=k('KeyS','ArrowDown')-k('KeyW','ArrowUp');if(js==null){const l=Math.hypot(mx,mz)||1;I.mx=mx/l*.9;I.mz=mz/l*.9;I.kx=mx;I.kz=mz;if(mx||mz)I.touchDrive=false}else I.touchDrive=true;I.run=!!(K.ShiftLeft||K.ShiftRight)||!!I.runT||!!I.pr;if(G.drv&&js==null)I.brake=!!K.Space||ui.pb.brk.classList.contains('dn')}
+ {const k=(a,b)=>(K[a]||K[b]?1:0);const mx=k('KeyD')-k('KeyA'),mz=k('KeyS')-k('KeyW');if(js==null){const l=Math.hypot(mx,mz)||1;I.mx=mx/l*.9;I.mz=mz/l*.9;I.kx=mx;I.kz=mz;if(mx||mz)I.touchDrive=false}else I.touchDrive=true;I.run=!!K.ShiftLeft||!!I.runT||!!I.pr;if(G.drv&&js==null)I.brake=!!K.Space||ui.pb.brk.classList.contains('dn')}
  if(X.tp)I.aimP=Cam.aim();else if(I.mouse)I.aimP=ground(I.sx,I.sy,.9);walkTo(dt);ghost();{const mg=Cm.gun();if(G.build||(G.drv||G.ride)&&!mg||G.hold)I.fire=false;I.gun=!!mg&&I.fire}if(G.net&&G.paused){I.mx=I.mz=I.kx=I.kz=0;I.fire=I.brake=false}g.update(dt)}
 requestAnimationFrame(frame);
 // 多人時切到別的分頁，瀏覽器會停掉畫面更新，房主一停大家都不能動。用背景計時器繼續算，只是不畫
