@@ -12,7 +12,7 @@ import * as L from './life.js';
 import {ITEMS,WEAPONS,BUILD,FT,CROPS,SEAT,LAY} from './data.js';
 import * as g from './game.js';
 import {sfx} from './sfx.js';
-import {fx} from './gfx.js';
+import {X,fx} from './gfx.js';
 import * as Ev from './events.js';
 import * as Wh from './wh.js';
 import * as Farm from './farm.js';
@@ -36,7 +36,7 @@ import * as Cu from './cure.js';
 const say=(t,b)=>G.say(t,b);const S_=()=>G.S;
 const near=(b)=>{const P=G.P;const nx=clamp(P.x,b.x-b.hw,b.x+b.hw),nz=clamp(P.z,b.z-b.hd,b.z+b.hd);return[Math.hypot(P.x-nx,P.z-nz),nx,nz]};
 const see=(x,z,slack=.35)=>{const P=G.P,d=Math.hypot(x-P.x,z-P.z);return d<.25||Gd.los(P.x,P.z,(x-P.x)/d,(z-P.z)/d,d)>=d-slack};
-export function find(){const P=G.P,S=G.S,c=[];if(S.rd){let t=null;Rd.acts((d,x,z,b,f)=>t=f());return t}const add=(d,x,z,bias,mk)=>{const a=d<.05?0:Math.abs(angd(P.ry,Math.atan2(x-P.x,z-P.z)));c.push([d+a*.42+bias,mk])};const here=bldAt(P.x,P.z);
+export function find(){const P=G.P,S=G.S,c=[];if(S.rd){let t=null;Rd.acts((d,x,z,b,f)=>t=f());return t}const add=(d,x,z,bias,mk)=>{const a=d<.05?0:Math.abs(angd(X.tp?X.az+Math.PI:P.ry,Math.atan2(x-P.x,z-P.z)));c.push([d+a*.42+bias,mk])};const here=bldAt(P.x,P.z);
  Gd.near(P.x,P.z,1.95,q=>{if(q.f&&!q.f.gone){const[d,x,z]=near(q.f);if(d<1.02&&see(x,z,.12)){const e=FT[q.f.t];if(!e.wt||e.phone||e.radio||e.map||e.cap||e.sit||e.sleep||e.cook||e.water||e.tv||e.craft||e.light||e.plant||d<.5)add(d,x,z,(e.cap&&!e.sleep&&!e.sit&&!e.cook&&!e.water&&!e.craft&&!e.radio&&S.cont[q.f.id]&&!Object.keys(S.cont[q.f.id]).length&&!q.f.b?.own?.4:0)+(e.phone&&S.phase=="prep"&&!S.flags.loan?-.9:e.phone||e.radio||e.map?-.12:e.cap||e.sit||e.sleep||e.cook||e.pump||e.water||e.toilet||e.tv||e.craft||e.pray||q.f.core?0:.8),()=>furT(q.f))}}
   if(q.op){const o=q.op;const d=Math.hypot(P.x-o.x,P.z-o.z);if(d<1.3+(o.w>2?.7:0)+(o.k=='win'&&here===o.b?.6:0)&&see(o.x,o.z,.5))add(d*(o.k=='win'?.8:.65),o.x,o.z,o.k=='win'?.3:G.Z.some(z=>!z.dead&&z.mode==2&&z.pd<12)?-.7:-.15,()=>opT(o))}
   if(q.fence&&!q.fence.dead&&!q.fence.open){const f=q.fence;const[d,x,z]=near({x:f.x,z:f.z,hw:q.hw,hd:q.hd});if(d<.75&&see(x,z))add(d,x,z,.35,()=>fenceT(f))}});

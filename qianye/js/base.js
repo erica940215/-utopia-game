@@ -177,6 +177,7 @@ function* shell(m){const M=mat(),g_=new T.Group(),b=new Batch(),P=pitGeo(),F=M.f
  for(const r of m.pl||[]){const w=r[2]-r[0],d=r[3]-r[1],x=(r[0]+r[2])/2,z=(r[1]+r[3])/2+UZ;for(const s of[-1,1])b.plane(M.ln,.09,d,x+s*w/2,.045,z,9);b.plane(M.ln,w,.09,x,.045,z+m.dz*d/2,9)}
  // 門口的警示線
  {const z=m.zd+m.dz*.55+UZ;for(let i=0;i<9;i++)b.plane(i%2?M.sk:M.ln,.39,.2,m.rx-1.56+i*.39,.046,z,9)}
+ {const q=new Batch();for(const r of m.rects)q.box(M.w2,r[2]-r[0],.1,r[3]-r[1],(r[0]+r[2])/2,TH+.05,(r[1]+r[3])/2+UZ,0,2.4);const o=yield* q.job(40);o.userData.ceil=1;o.visible=X.tp;for(const e of o.children)e.castShadow=false;g_.add(o)}
  yield;for(const d of m.dc)b.add(d[0],d[1],d[2],d[3],d[4],d[5]);const wb=new Batch();for(const d of m.wd)wb.add(d[0],d[1],d[2],d[3],d[4],1);
  {const h=m.hat;wb.add('sw_lad',h.ax?h.x:h.x+h.s*.37,0,(h.ax?h.z+h.s*.37:h.z)+UZ,h.ax?(h.s>0?Math.PI:0):(h.s>0?-HP:HP),1)}
  g_.add(yield* b.job(40));for(const on of[0,1]){const q=new Batch();for(const l of m.lp)q.add(on?'bm_tube':'bm_tubx',l.x-Math.sin(l.r)*.06,2.2,l.z-Math.cos(l.r)*.06+UZ,l.r,1);const o=yield* q.job(200);for(const e of o.children){e.material=cutProp();e.castShadow=false}o.visible=false;g_.add(o);m[on?'lOn':'lOf']=o}

@@ -27,7 +27,7 @@ function fill(b){const S=G.S;S.seen[b.id]=1;if(b.own||S.flags.clr?.[b.id]||G.hoo
 const rec=z=>({x:z.x,z:z.z,t:z.type,h:z.home,hp:z.hp,v:z.v,u:z.hunt?1:0,...(z.mode&&((z.mode==2?(z.tg||G.P).z:z.tz)>UZ-2)===(z.z>UZ-2)?{tx:z.mode==2?(z.tg||G.P).x:z.tx,tz:z.mode==2?(z.tg||G.P).z:z.tz,tm:14}:{})});
 export function life(dt){if(!G.auth){npcs(dt);return}const S=G.S,Pl=G.P,P0=people();if(G.tick%30==1||!G.mzN)G.mzN=Math.round(G.maxZ*crowd(P0));const PL=PX.length?[...P0,...PX]:P0;const maxZ=G.mzN;G.lT=(G.lT||0)-dt;const px=Pl.x,pz=Pl.z,L=G.mz;const live=S.phase!='prep';
  if(live&&G.lT<0){G.lT=.25;for(const b of TN.blds)if(!S.seen[b.id]){for(const p of PL)if(Math.hypot(Math.max(0,b.x0-p.x,p.x-b.x1),Math.max(0,b.z0-p.z,p.z-b.z1))<34){fill(b);break}}
-  const R=PL.some(p=>p.car)?62:isPhone?44:50;let act=0;for(let i=G.Z.length-1;i>=0;i--){const z=G.Z[i];if(z.dead||z.t.bid||z.t.hu)continue;if(minD(z.x,z.z)>R+14){L.push(rec(z));z.remove();G.Z.splice(i,1)}else act++}
+  const R=PL.some(p=>p.car)?X.tp?74:62:isPhone?X.tp?52:44:X.tp?68:50;let act=0;for(let i=G.Z.length-1;i>=0;i--){const z=G.Z[i];if(z.dead||z.t.bid||z.t.hu)continue;if(minD(z.x,z.z)>R+14){L.push(rec(z));z.remove();G.Z.splice(i,1)}else act++}
   const c=[];for(let i=0;i<L.length;i++){const m=L[i],d=PL.length>1?Math.min(...PL.map(p=>(m.x-p.x)**2+(m.z-p.z)**2)):(m.x-px)**2+(m.z-pz)**2;if(d<R*R)c.push([d-(m.u?900:0),i])}c.sort((a,b)=>a[0]-b[0]);
   // 滿了就把最遠、沒注意到你的換出去
   if(act>=maxZ&&c.length){const fd=z=>minD(z.x,z.z);const far=G.Z.filter(z=>!z.dead&&z.mode<2&&!z.t.bid&&!z.t.hu).sort((a,b)=>fd(b)-fd(a))[0];if(far&&fd(far)**2>c[0][0]+260){L.push(rec(far));far.remove();G.Z.splice(G.Z.indexOf(far),1);act--}}

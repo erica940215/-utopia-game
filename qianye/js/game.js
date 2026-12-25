@@ -5,7 +5,7 @@ import {G,Player,Zombie,perk,lvl,gain,bf,eqv,blast,burn,shoot,rn,pick,clamp,angd
 import {TN,Gd,gen,typ,P as PT,onRoad,blockAt} from './town.js';
 import {navTick} from './nav.js';
 import * as Mg from './merge.js';
-import {ST,initTown,stream,cutaway,bldAt,dirty,showOp,onPad,setRuin,restyle} from './stream.js';
+import {ST,initTown,stream,cutaway,clit,bldAt,dirty,showOp,onPad,setRuin,restyle} from './stream.js';
 import * as O from './ops.js';
 import * as C from './cars.js';
 import * as Mood from './mood.js';
@@ -15,6 +15,8 @@ import * as Wt from './water.js';
 import * as Farm from './farm.js';
 import * as Lv from './live.js';
 import * as Ck from './cook.js';
+import * as Cam from './cam.js';
+import * as Far from './far.js';
 import * as Fi from './fish.js';
 import * as Rd from './ride.js';
 import * as Wi from './wild.js';
@@ -174,7 +176,7 @@ export function update(dt){const S=G.S,P=G.P;if(!S)return;G.tick++;U.time.value+
  if(!G.over){if(G.net)G.net.time(dt);if(G.sleep){const both=!G.net||G.net.bothSleep(),m=both?dt*95:dt*26,sq=G.sleep.q;if(!G.net)tickMin(m);S.en=Math.min(100,S.en+m*.17*sq);S.mood=Math.min(100,S.mood+m*.02);if(S.en>=100||nearDanger(12))G.hooks.wake(nearDanger(12)?'有東西靠近！':null);if(S.en>=100)say('睡飽了')}else if(!G.net)tickMin(dt*fast)}
  if(G.drv){C.drive(G.drv,dt);const c=G.drv;if(c){P.x=c.x;P.z=c.z;P.vx=c.vx;P.vz=c.vz}}else if(G.ride){const c=G.ride;P.x=c.x;P.z=c.z;P.vx=c.vx||0;P.vz=c.vz||0}C.carsTick(dt);C.traffic(dt);
  /* 站著不動、附近也沒變就不必重算路線 */const nf=G.navT===0;G.navT-=dt;nvA+=dt;if(G.auth&&G.navT<=0&&(G.Z.length||G.navT<-2)){G.navT=G.Z.some(z=>!z.dead&&z.mode==2)?.4:1.2;if(nf||nvA>3||!G.nav.ok||Math.abs(P.x-G.nav.x)+Math.abs(P.z-G.nav.z)>.7){nvA=0;G.nav.flow(P.x,P.z)}}if(G.net)G.net.nav(dt);navTick(isPhone?1.1:.8);
- const bw=O.bagW()/O.bagCap();P.over=bw;P.update(dt);ear.x=P.x;ear.z=P.z;G.powered=gridOn()||S.pw>0||Cu.isLit(3);L.life(dt);
+ const bw=O.bagW()/O.bagCap();P.over=bw;P.update(dt);ear.x=P.x;ear.z=P.z;ear.az=X.az;ear.tp=X.tp;G.powered=gridOn()||S.pw>0||Cu.isLit(3);L.life(dt);
  for(let i=0;i<G.Z.length;i++){const z=G.Z[i];if(!z.update(dt,i)){z.remove();G.Z.splice(i,1);i--}}{let n=0;for(let i=G.Z.length-1;i>=0;i--)if(G.Z[i].dead&&++n>(isPhone?10:18)){G.Z[i].remove();G.Z.splice(i,1)}}
  if(G.atk&&G.auth&&(G.atk.t=(G.atk.t||0)+dt)>8&&(G.atk.k=(G.atk.k||0)-dt)<0){G.atk.k=1;G.atk.n=L.hunters();if(G.atk.n<=Math.max(1,G.atk.tot*.06)||G.atk.t>420)endHorde()}
  builds(dt);Mg.tick(dt);throws(dt);Kit.tick(dt);Ar.tick(dt);bits.tick(dt);Bs.tick(dt);Cm.tick(dt);Ec.tick(dt);Fk.tick(dt);Dg.tick(dt);Ct.tick(dt);Sh.tick(dt);Rv.tick(dt);Nw.tick(dt);doors(dt);autoDoor(dt);
@@ -185,8 +187,8 @@ export function update(dt){const S=G.S,P=G.P;if(!S)return;G.tick++;U.time.value+
  // 鏡頭、天光
  const c=G.drv||G.ride,ind=c?null:bldAt(P.x,P.z);const fl=Fi.look();const lx=fl?fl[0]:c?clamp(c.vx*.42,-7,7):Math.sin(P.ry)*(P.drawn?1.8:.6)+P.vx*.25,lz=fl?fl[1]:c?clamp(c.vz*.42,-7,7):Math.cos(P.ry)*(P.drawn?1.6:.6)+P.vz*.25;const q=Math.min(1,dt*(c?2.4:2));G.lookx+=(lx-G.lookx)*q;G.lookz+=(lz-G.lookz)*q;G.indoorK=(G.indoorK||0)+((ind?1:0)-(G.indoorK||0))*Math.min(1,dt*4);
  const red=live()&&S.day==1&&S.min<D.OUTBREAK+240?.7*(1-(S.min-D.OUTBREAK)/240):S.day==14&&now()>1200?.55:0;const rain=S.rain&&live()?1:0;let nt=sky(now(),{indoor:G.indoorK,red,rain:ind?0:rain,fog:un?0:Ev.fog()*(ind?.35:1),storm:Ev.storm()&&!ind?1:0});G.dayK=1-nt;if(un)nt=Sw.dim();G.nt=nt;
- if(un)Sw.cut(P);else{stream(P.x,P.z);cutaway(P,!!c)}camera(dt,P,{x:G.lookx,z:G.lookz},false,(c?(un?1.24:1.5)+Math.min(.7,Math.hypot(c.vx,c.vz)*.033):ind?1:P.crouch?1.12:1.3)*(P.drawn&&!c&&P.weapon().sc2?1.24:1));X.tilt=(X.tilt||0)+((ind?0:.1)-(X.tilt||0))*Math.min(1,dt*2);light(nt,ind,dt);
- const f=X.flash,gl=!c&&P.drawn&&P.weapon().lamp;const fo=c?c.lights&&c.fuel>0:((S.inv.flash>0||gl)&&!S.noFl&&(ind?!litHere()&&nt>.1:nt>.35))&&!P.dead&&!P.sit;f.on=fo;if(fo&&!c&&G.tick%4==0)G.flK=.3+.7*Math.min(1,Gd.los(P.x,P.z,Math.sin(P.ry),Math.cos(P.ry),6)/6);f.intensity+=((fo?(c?c.d.on.lb?330:190:(gl?110:un?96:58)*(G.flK??1)):0)-f.intensity)*Math.min(1,dt*6);const dx=Math.sin(c?c.r:P.ry),dz=Math.cos(c?c.r:P.ry);f.distance=c?c.d.on.lb?56:38:gl?27:un?23:17;f.angle=c?c.d.on.lb?.82:.62:gl?.44:un?.6:.52;const hy=c?c.gy||0:G.gy(P.x,P.z);f.position.set(P.x+dx*(c?c.hl:.2),(c?1.25:1.75)+hy,P.z+dz*(c?c.hl:.2));f.target.position.set(P.x+dx*(c?16:7),(c?.1:.4)+hy,P.z+dz*(c?16:7));
+ const tp=Cam.sync();if(un)Sw.cut(P);else{stream(P.x,P.z);cutaway(P,!!c)}if(tp){Cam.tick(dt,P,c,ind);Far.tick(P,un)}else{camera(dt,P,{x:G.lookx,z:G.lookz},false,(c?(un?1.24:1.5)+Math.min(.7,Math.hypot(c.vx,c.vz)*.033):ind?1:P.crouch?1.12:1.3)*(P.drawn&&!c&&P.weapon().sc2?1.24:1));X.tilt=(X.tilt||0)+((ind?0:.1)-(X.tilt||0))*Math.min(1,dt*2);}light(nt,ind,dt);
+ const f=X.flash,gl=!c&&P.drawn&&P.weapon().lamp;const fo=c?c.lights&&c.fuel>0:((S.inv.flash>0||gl)&&!S.noFl&&(ind?!litHere()&&nt>.1:nt>.35))&&!P.dead&&!P.sit;f.on=fo;if(fo&&!c&&G.tick%4==0)G.flK=.3+.7*Math.min(1,Gd.los(P.x,P.z,Math.sin(P.ry),Math.cos(P.ry),6)/6);f.intensity+=((fo?(c?c.d.on.lb?330:190:(gl?110:un?96:58)*(G.flK??1))*(tp?c?1.3:1.75:1):0)-f.intensity)*Math.min(1,dt*6);const dx=Math.sin(c?c.r:P.ry),dz=Math.cos(c?c.r:P.ry);f.distance=(c?c.d.on.lb?56:38:gl?27:un?23:17)*(tp?c?1.25:1.5:1);f.angle=c?c.d.on.lb?.82:.62:gl?.44:un?.6:.52;const hy=c?c.gy||0:G.gy(P.x,P.z);f.position.set(P.x+dx*(c?c.hl:.2),(c?1.25:1.75)+hy,P.z+dz*(c?c.hl:.2));{const q=tp&&!c?G.input.aimP:null,l=q&&P.drawn?Math.hypot(q.x-P.x,q.z-P.z):0;/* 第三人稱照得比較平，舉槍時跟著準星 */if(l>1.5){const k=11/l;f.target.position.set(P.x+(q.x-P.x)*k,1.75+hy+(q.y-1.75-hy)*k,P.z+(q.z-P.z)*k)}else f.target.position.set(P.x+dx*(c?16:tp?11:7),(c?tp?.55:.1:tp?.75:.4)+hy,P.z+dz*(c?16:tp?11:7))}
  if(X.grade){G.hurtFx=(G.hurtFx||0)*Math.exp(-dt*3);X.grade.uniforms.uHurt.value=Math.max(G.hurtFx*.9,S.hp<30?(.45+.2*Math.sin(U.time.value*5))*(1-S.hp/30):0)}
  fxTick(dt,P,rain&&!ind&&!un?(Ev.storm()?2:1):0);const st_=Ev.storm()?1.7:1;loop('rain',un?0:rain?(ind?.18:.4)*st_:0);loop('wind',un?.03:(.16+nt*.14)*st_);const am=(ind?.3:1)*(rain?.1:1)*(c?.45:1);if(!un)calls(dt,nt,am);
  moodTick(dt,nt,un?0:rain,un?NOB:ind,c);near(dt);G.net?.late(dt);Rt.draw();render();ui.overlay();Gu.tick(dt);hudT-=dt;if(hudT<=0){hudT=.24;ui.tick()}else if((miT-=dt)<=0){miT=G.drv||G.ride?.07:.12;ui.mini()}
@@ -194,7 +196,7 @@ export function update(dt){const S=G.S,P=G.P;if(!S)return;G.tick++;U.time.value+
  if(!G.atk&&!G.over&&!G.bs_.mus)music(!live()?'m_prep':nt>.6?'m_night':'m_day')}
 const moodTick=(dt,nt,rain,ind,car)=>Mood.tick(dt,{un:G.un,G,ST,TN,Gd,bldAt,sfx,p:G.P,nt,rain,ind,car,hour:now()/60,fog:Ev.fog(),power:gridOn(),live:live(),flick:G.flkT>0,loud:G.P.recoil>.2||!!G.drv&&Math.abs(G.drv.v)>5});
 // 附近該亮的燈
-function light(nt,ind,dt){const S=G.S,P=G.P;G.ltT=(G.ltT||0)-dt;if(G.ltT<0){G.ltT=.35;const l=G.ll=[];const on=gridOn();if(G.un)l.push(...Sw.lights(P),...G.lamps);else{for(const b of TN.blds){const d=Math.hypot(Math.max(0,b.x0-P.x,P.x-b.x1),Math.max(0,b.z0-P.z,P.z-b.z1));if(d>22||S.off[b.id])continue;if(!(on||b.own&&S.pw>0||Cu.lit(b.cx,b.cz))){for(const x of b.lights)if(x.glow){x.always=1;x.core=1;l.push(x)}continue}if(!b.own&&live()&&b!==ind&&(b.idx*7)%5>1)continue;for(const x of b.lights){x.always=x.glow||b===ind&&nt<.5?1:0;l.push(x)}}if(on)for(const x of ST.lamps)l.push(x);else if(Cu.litN())for(const x of ST.lamps)if(Cu.lampOn(x))l.push(x);l.push(...G.lamps)}}for(const x of G.lamps)if(!G.ll.includes(x))G.ll.push(x);lamps(G.ll,P,nt,1);const im=nt>.35?1:0;if(im!==G.im){G.im=im}}
+function light(nt,ind,dt){const S=G.S,P=G.P;G.ltT=(G.ltT||0)-dt;if(G.ltT<0){G.ltT=.35;const l=G.ll=[];const on=gridOn();if(G.un)l.push(...Sw.lights(P),...G.lamps);else{for(const b of TN.blds){const d=Math.hypot(Math.max(0,b.x0-P.x,P.x-b.x1),Math.max(0,b.z0-P.z,P.z-b.z1));if(d>22)continue;const E=ST.bl.get(b.id)?.sq?.cl,lt=!S.off[b.id]&&(on||b.own&&S.pw>0||!!Cu.lit(b.cx,b.cz));if(E){const m=clit(lt);if(E.material!==m)E.material=m}if(S.off[b.id])continue;if(!lt){for(const x of b.lights)if(x.glow){x.always=1;x.core=1;l.push(x)}continue}if(!b.own&&live()&&b!==ind&&(b.idx*7)%5>1)continue;for(const x of b.lights){x.always=x.glow||b===ind&&nt<.5?1:0;l.push(x)}}if(on)for(const x of ST.lamps)l.push(x);else if(Cu.litN())for(const x of ST.lamps)if(Cu.lampOn(x))l.push(x);l.push(...G.lamps)}}for(const x of G.lamps)if(!G.ll.includes(x))G.ll.push(x);lamps(G.ll,P,nt,1);const im=nt>.35?1:0;if(im!==G.im){G.im=im}}
 function doors(dt){for(const e of ST.bl.values())for(const o of e.b.ops){if(o.k!='door'||o.gone)continue;const t=o.open?1.5:0;const cur=o.av??t;if(Math.abs(cur-t)>.01){o.av=cur+(t-cur)*Math.min(1,dt*9);o.ang=o.av;showOp(o)}else if(o.av==null)o.av=t;if(o.shk>0){o.shk-=dt}}for(const o of G.B)if(o.shk>0){if(o.mg)Mg.pull(o);o.shk-=dt;o.g.position.x=o.x+(o.shk>0?rn(-.04,.04):0)}}
 // 走進沒鎖的門會順手推開
 function autoDoor(dt){const P=G.P;if(P.car||P.dead||!(G.input.moving))return;Gd.near(P.x+P.wx*.35,P.z+P.wz*.35,.32,c=>{const o=c.op;if(o&&!c.off&&o.k=='door'&&!o.open&&!o.lock&&!o.gone){o.push=(o.push||0)+dt;if(o.push>.12){o.push=0;const s=o.ax?Math.sign(P.z-o.z):Math.sign(o.x-P.x);o.fl=s*(1);O.setOpen(o,true);L.noise(o.x,o.z,P.crouch?1.5:4,'step')}return true}})}
