@@ -31,6 +31,7 @@ import * as Fi from './fish.js';
 import * as D from './data.js';
 import {sfx,music} from './sfx.js';
 import * as Cl from './cloud.js';
+import * as Rb from './rebuild.js';
 import {Link,Room,Track,myId,MAXG} from './net.js';
 import {RX} from './bus.js';
 export const MAX=MAXG+1;
@@ -58,11 +59,11 @@ class Mate extends Player{constructor(id,no,l,nm){super();this.name=clean(nm);th
 // ---- 世界差異：每次掃一小塊，和上次同步的樣子比，不同就送
 const row=b=>{const r=g.buildRow(b);r.lit=b.lit>0?1:0;return r};
 const W_=['diff','phase','day','rain','gridD','gridH','watD','pw','evac','fogS','fogE','stE','gridB','lq','la','lh','ldg','lr','fe'];
-const SEC={cont:()=>G.S.cont,ops:()=>G.S.ops,gone:()=>G.S.gone,fen:()=>G.S.fen,px:()=>G.S.px||(G.S.px={}),off:()=>G.S.off,hs:()=>G.S.hs||(G.S.hs={}),sr:()=>G.S.sr,sw:()=>G.S.sw||(G.S.sw={}),rg:()=>G.S.rg,al:()=>G.S.al||(G.S.al={}),fam:()=>G.S.fam||(G.S.fam={}),cars:()=>G.S.cars,
+const SEC={cont:()=>G.S.cont,ops:()=>G.S.ops,gone:()=>G.S.gone,fen:()=>G.S.fen,px:()=>G.S.px||(G.S.px={}),off:()=>G.S.off,hs:()=>G.S.hs||(G.S.hs={}),sr:()=>G.S.sr,sw:()=>G.S.sw||(G.S.sw={}),hm:()=>G.S.hm||(G.S.hm={}),rg:()=>G.S.rg,al:()=>G.S.al||(G.S.al={}),fam:()=>G.S.fam||(G.S.fam={}),cars:()=>G.S.cars,
  build:()=>Object.fromEntries(G.B.map(b=>[b.id,row(b)])),drops:()=>Object.fromEntries(G.S.drops.map(d=>[d.id,[d.x,d.z]])),
  flags:()=>{const o={};for(const k in G.S.flags)if(!g.PFL.has(k))o[k]=G.S.flags[k];return o},
  w:()=>{const o={};for(const k of W_)o[k]=k=='pw'?Math.round(G.S.pw):G.S[k];return o},j:()=>({log:G.S.log,hordes:G.S.hordes,mk:G.S.mk,fr:G.S.fr,fq:G.S.fq,fl:G.S.fl,dog:G.S.dog||0,bc:G.S.bc||[],rv:G.S.rv||0,v7:G.S.v7||0})};
-const SK=['cont','ops','w','cont','build','flags','cont','ops','drops','cars','cont','gone','px','j','cont','fen','off','hs','rg','sr','sw','al','fam','j'];
+const SK=['cont','ops','w','cont','build','flags','cont','ops','drops','cars','cont','gone','px','j','cont','fen','off','hs','rg','sr','sw','hm','al','fam','j'];
 const QK=['r_bat','r_board','r_ant','disc1','disc2','disc3','c4','keyc','can','canred','mre','ramen','potato','flour','jam','pickle','water','soda','hammer','nails','wood'];
 function share(){const S=G.S,q={};for(const k of QK)if(S.inv[k]>0)q[k]=S.inv[k];const j=JSON.stringify(q);if(j!==N.qj){N.qj=j;G.ev({e:'qi',d:q})}const eq=eqCode(S.eq);if(eq!==N.eqj){N.eqj=eq;G.ev({e:'eq',q:eq})}const w=S.way&&!S.way.auto?[S.way.x,S.way.z]:0,v=JSON.stringify(w);if(v!==N.wj){if(w||N.wj)G.ev({e:'wy',a:w});N.wj=v}}
 let si=0;
@@ -75,10 +76,10 @@ function diff(l,s,ks,B){const h=l.SH[s],CH=l.CH,out=[];for(const k of ks){if(HO(
  let b=[],n=0;const go=()=>{if(b.length)l.send({e:'w',d:b});b=[];n=0};for(const[s,k,j]of out){b.push([s,k,JSON.parse(j)]);n+=j.length+20;if(n>5000)go()}go()}
 // 只由房主決定的東西：事件標記、住在家裡的人
 const HO=(s,k)=>s=='fam'||s=='j'&&/^(mk|fr|fq|fl|dog|bc|rv|v7)$/.test(k);
-let opm=null,prm=null,fem=null;
+let opv=0,opm=null,prm=null,fem=null;
 const AP={
  cont(k,v){const S=G.S;if(v)S.cont[k]=v;else delete S.cont[k];const f=TN.fur.get(k);if(f){f._g=null;dirty(f.b)}},
- ops(k,v){if(!opm){opm=new Map();for(const b of TN.blds)for(const o of b.ops)opm.set(o.id,o)}const o=opm.get(k);if(!o||!v)return;const was=[o.hp,o.open,o.glass,o.gone,o.lvl];G.S.ops[k]=v;o.lvl=v[1];o.open=!!v[2];o.lock=!!v[3];o.curt=!!v[4];o.glass=!!v[5];o.gone=!!v[6];o.hp=v[0];const near=Math.hypot(o.x-G.P.x,o.z-G.P.z)<40;O.syncOp(o,false);if(!near)return;
+ ops(k,v){if(!opm||opv!==TN.sv){opv=TN.sv;opm=new Map();for(const b of TN.blds)for(const o of b.ops)opm.set(o.id,o)}const o=opm.get(k);if(!o||!v)return;const was=[o.hp,o.open,o.glass,o.gone,o.lvl];G.S.ops[k]=v;o.lvl=v[1];o.open=!!v[2];o.lock=!!v[3];o.curt=!!v[4];o.glass=!!v[5];o.gone=!!v[6];o.hp=v[0];const near=Math.hypot(o.x-G.P.x,o.z-G.P.z)<40;O.syncOp(o,false);if(!near)return;
   if(o.k=='win'&&was[2]&&!o.glass||!was[3]&&o.gone){sfx(o.k=='win'?'glass1':o.steel||o.gar?'metal1':'wood1',1,.9,o.x,o.z);O.shards(o);if(o.b.own&&o.hp<=0){G.say(`${o.name}被攻破了！`,1);X.shake=.3}}else if(o.hp<was[0]-1&&o.lvl==was[4]){o.shk=.15;sfx(o.k=='win'&&!o.lvl?'glass2':o.steel||o.gar||o.lvl>2?'metal2':'wood'+(1+(Math.random()*3|0)),.5,rn(.85,1.1),o.x,o.z)}else if(o.lvl>was[4])sfx('build',.6,1,o.x,o.z);else if(o.open!==was[1])sfx(o.gar?'metal1':o.open?'door1':'door2',.5,1,o.x,o.z)},
  gone(k,v){const f=TN.fur.get(k);if(v&&f&&!f.gone)O.dropFur(f);if(v)G.S.gone[k]=v},
  fen(k,v){if(!fem)fem=new Map(TN.fences.map(f=>[String(f.id),f]));const f=fem.get(String(k));if(v&&f&&!f.dead)O.breakFence(f,Math.hypot(f.x-G.P.x,f.z-G.P.z)>40);G.S.fen[k]=v},
@@ -86,6 +87,7 @@ const AP={
  off(k,v){G.S.off[k]=v;G.ltT=0},
  hs(k,v){if(v)(G.S.hs||(G.S.hs={}))[k]=v|(G.S.hs[k]||0)},
  sw(k,v){const a=G.S.sw||(G.S.sw={});if(v)a[k]=v;else delete a[k]},
+ hm(k,v){Rb.recv(k,v)},
  sr(k,v){if(v)G.S.sr[k]=v;else delete G.S.sr[k]},
  rg(k,v){if(v)G.S.rg[k]=v;else delete G.S.rg[k];const f=TN.fur.get(k);if(f){f._g=null;if(v>=1)dirty(f.b)}},
  fam(k,v){const a=G.S.fam||(G.S.fam={});if(v)a[k]=v;else delete a[k]},

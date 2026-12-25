@@ -5,6 +5,7 @@ import {gmat,GRC,readyMats} from './stream.js';
 import {bankMat} from './water.js';
 import {mats as sewer} from './sewer.js';
 import {samples as cellar} from './base.js';
+import {crackMat} from './rebuild.js';
 import {Zombie} from './actors.js';
 let G_=null;const done=new Set();
 // 每一種「材質 × 畫法」放一個小樣本：之後真的用到時，瀏覽器直接拿編好的來用
@@ -13,7 +14,7 @@ function samples(){if(G_)return G_;readyMats();const g=G_=new T.Group();const P=
  const add=(geo,m,k='')=>{let q;if(k.includes('i')){q=new T.InstancedMesh(geo,m,1);q.setMatrixAt(0,M4);if(k.includes('c'))q.setColorAt(0,W)}else if(k.includes('l'))q=new T.LineSegments(geo,m);else{q=new T.Mesh(geo,m);if(geo===V)q.scale.setScalar(.01)}q.castShadow=k.includes('s');q.receiveShadow=true;q.frustumCulled=false;g.add(q);return q};
  const S=o=>new T.MeshStandardMaterial(o),B=o=>new T.MeshBasicMaterial(o),D=T.DoubleSide,tr={transparent:true,depthWrite:false};
  // 頂點色的東西：道具、角色、草、作物、樹葉
- const dep=t=>new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking,map:t,alphaTest:.45,side:D});cutProp();
+ const dep=t=>new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking,map:t,alphaTest:.45,side:D});cutProp();crackMat();
  for(const k of['','i','ic'])add(V,A.mats.prop,k+'s');for(const k of['grass','crop','cutp'])for(const i of['','i'])add(V,A.mats[k],i+'s');
  for(const k in A.mats)if(k.startsWith('leaf_'))for(const i of['','i'])add(P,A.mats[k],i+'s').customDepthMaterial=dep(A.mats[k].map);
  for(const f of[()=>animal('deer'),()=>beast('cow')])try{const q=f();q.root.scale.setScalar(.01);g.add(q.root)}catch{}
@@ -24,7 +25,7 @@ function samples(){if(G_)return G_;readyMats();const g=G_=new T.Group();const P=
  {const m=sewer();for(const k in m)if(m[k].isMaterial)add(P,m[k],m[k].transparent?'':'s')}
  // 其他零散的材質，參數和遊戲裡用到的一樣就好
  for(const m of[S({}),S({side:D}),S({transparent:true}),S(tr),S({map:tx}),S({map:tx,emissiveMap:tx,emissive:0xffffff}),B({}),B(tr),B({...tr,side:D,fog:false}),B({...tr,map:tx}),B({...tr,map:tx,fog:false}),B({...tr,map:tx,fog:false,side:D}),B({map:tx,toneMapped:false}),B({...tr,map:tx,fog:false,toneMapped:false})])add(P,m,'s');
- for(const m of[S({}),B(tr),B({...tr,map:tx}),B({...tr,map:tx,fog:false})])add(P,m,'i');add(P,S({}),'ic');for(const o of[{},{transparent:true}])add(LG,new T.LineBasicMaterial(o),'l');
+ for(const m of[S({}),B(tr),B({...tr,map:tx}),B({...tr,map:tx,fog:false})])add(P,m,'i');add(P,S({}),'ic');for(const o of[{},{transparent:true},{transparent:true,fog:false}])add(LG,new T.LineBasicMaterial(o),'l');
  g.traverse(o=>{if(o.isMesh&&!o.isInstancedMesh)o.userData.sh=1});return g}
 // 貼圖先送進顯示卡
 function textures(){const r=X.r,s=new Set(Object.values(A.tex));samples().traverse(o=>{const m=o.material;if(m)for(const k of['map','normalMap','emissiveMap'])if(m[k])s.add(m[k])});for(const t of s)try{r.initTexture(t)}catch{}}

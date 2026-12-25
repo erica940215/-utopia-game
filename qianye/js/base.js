@@ -7,7 +7,7 @@ import {Field} from './nav.js';
 import {TN,Gd,W,H,UZ,P as BP,addFur} from './town.js';
 import {ST,innerJob,gmat} from './stream.js';
 import {FT,BUILD} from './data.js';
-import {mats,relayer,soft} from './sewer.js';
+import {mats,relayer,soft,cell,setCell} from './sewer.js';
 import * as O from './ops.js';
 import * as g from './game.js';
 import * as C from './cars.js';
@@ -29,7 +29,7 @@ let sd=1;const rnd=()=>{sd=(sd*16807)%2147483647;return(sd-1)/2147483646},rr=(a,
 // ================= 規劃：哪些房子有、多大、門開在哪 =================
 // 用「車道座標」描述：u 從車道頂端往裡走幾公尺，v 往房子那一側幾公尺
 const box=(m,u0,v0,u1,v1)=>{const x0=m.rx+m.hx*v0,x1=m.rx+m.hx*v1,z0=m.zt+m.dz*u0,z1=m.zt+m.dz*u1;return[Math.min(x0,x1),Math.min(z0,z1),Math.max(x0,x1),Math.max(z0,z1)]};
-const inR=(L,x,z,p=0)=>L.some(r=>x>=r[0]-p&&x<r[2]+p&&z>=r[1]-p&&z<r[3]+p);
+export const inR=(L,x,z,p=0)=>L.some(r=>x>=r[0]-p&&x<r[2]+p&&z>=r[1]-p&&z<r[3]+p);
 export const inPit=(m,x,z,p=0)=>x>m.pit[0]-p&&x<m.pit[2]+p&&z>m.pit[1]-p&&z<m.pit[3]+p;
 // 房間的樣子：第一個一定是停車的大間，接在門後面
 const PLAN={A:[[7,-2,15,8]],B:[[7,-2,14,6],[2,3,7,9]],C:[[7,-2,15,5],[7,6,13,11],[9,5,11,6]],D:[[7,-2,14,9],[3,4,7,9]]};
@@ -155,9 +155,33 @@ function mat(){if(GM)return GM;const m=mats();const k=aoKit();const sh=k.m.cone.
  return GM={f:surf('concrete',{color:0xa39f93,wet:'.7'}),w:surf('concrete',{color:0xb8b4a7,wet:'.7'}),e:new T.MeshBasicMaterial({color:0x030404,fog:false}),dk,sh,s:m,
   fl:{home:surf('concrete',{color:0xbab6aa}),work:surf('concrete',{color:0xa7a398}),wine:surf('paving',{color:0x9c8f7c}),prep:surf('concrete',{color:0x98a09a}),laun:surf('tilew',{color:0xa9b2b0}),nest:surf('concrete',{color:0x86827a}),grow:surf('concrete',{color:0xa0a596}),game:surf('carpet',{color:0x9a7a66}),junk:surf('concrete',{color:0x9d988c})},
   wa:{home:cutMat('plaster',{color:0xdcd8ca}),work:cutMat('concrete',{color:0xc9c4b6}),wine:cutMat('brick',{color:0xb58a6c}),prep:cutMat('concrete',{color:0xb9beb4}),laun:cutMat('tilew',{color:0xcdd5d2}),nest:cutMat('brick',{color:0x9a8f80}),grow:cutMat('plaster',{color:0xd4d9cb}),game:cutMat('siding',{color:0xb08a62}),junk:cutMat('concrete',{color:0xb8ad98})},
-  w2:cutMat('concrete',{color:0xb8b4a7}),ln:surf('plaster',{color:0xd9b23a,wet:'.7'}),sk:cutMat('plaster',{color:0x5c6a63})}}
-export const samples=()=>{const m=mat();return[m.f,m.w,m.w2,m.e,m.dk,m.sh,m.ln,m.sk,...Object.values(m.fl),...Object.values(m.wa)]};
+  w2:cutMat('concrete',{color:0xb8b4a7}),dgf:surf('ground',{color:0x8a6c58,wet:'0.'}),dgw:cutMat('concrete',{color:0x8c6b4e}),dgp:cutMat('wood',{color:0xb08a5e}),ln:surf('plaster',{color:0xd9b23a,wet:'.7'}),sk:cutMat('plaster',{color:0x5c6a63})}}
+export const samples=()=>{const m=mat();return[m.f,m.w,m.w2,m.dgf,m.dgw,m.dgp,m.e,m.dk,m.sh,m.ln,m.sk,...Object.values(m.fl),...Object.values(m.wa)]};
 const TH=2.6;
+// 掛在牆上的東西：那段牆還在才算
+const onW=(m,x,z,h=0)=>m.wl.some(w=>!w.dg&&(w.ax?Math.abs(z-w.p)<.45&&x-h>w.q0-.06&&x+h<w.q1+.06:Math.abs(x-w.p)<.45&&z-h>w.q0-.06&&z+h<w.q1+.06));
+// ================= 往外挖 =================
+// L 是所有挖出來的長方形 [x0,z0,x1,z1]。先還原成原本的樣子，再照著挖一次：格子、牆、碰撞、燈一起更新
+const soil=(x,z,v)=>{for(const[a,b]of[[.1,.1],[.6,.1],[.1,.6],[.6,.6]]){const i=Gd.i(x+a,z+b+UZ);if(v){Gd.base[i]=Gd.cb[i]?255:0;Gd.see[i]=Gd.cs[i]?1:0}else{Gd.base[i]=255;Gd.see[i]=1}}setCell(x,z,v?5:0)};
+const each=(r,f)=>{for(let z=r[1];z<r[3];z++)for(let x=r[0];x<r[2];x++)f(x,z)};
+export function dig(m,L){if(!m.r0){if(!L.length)return;m.r0=m.rects.slice();m.lp0=m.lp;m.fu0=m.fuse}const own=(x,z)=>inR(m.r0,x+.5,z+.5);
+ for(const r of m.dg||[])each(r,(x,z)=>{if(!own(x,z))soil(x,z,0)});m.dg=L;m.rects.length=0;m.rects.push(...m.r0,...L);const S=new Set();for(const r of L)each(r,(x,z)=>{if(!own(x,z)){soil(x,z,1);S.add(z*W+x)}});
+ const R=m.rects,u=m.u,x0=Math.min(...R.map(r=>r[0])),z0=Math.min(...R.map(r=>r[1])),x1=Math.max(...R.map(r=>r[2])),z1=Math.max(...R.map(r=>r[3]));Object.assign(u,{x0,z0:z0+UZ,x1,z1:z1+UZ});Object.assign(u.rooms[0],{x0,z0:z0+UZ,x1,z1:z1+UZ});
+ // 挖出來的格子併成長條，地板才不會一層疊一層
+ m.st=[];{let P=[];for(let z=z0;z<z1;z++){const Q=[];for(let x=x0;x<x1;){if(!S.has(z*W+x)){x++;continue}let e=x;while(e<x1&&S.has(z*W+e))e++;const p=P.find(p=>p[0]===x&&p[2]===e);if(p){p[3]=z+1;Q.push(p)}else{const n=[x,z,e,z+1];m.st.push(n);Q.push(n)}x=e}P=Q}}
+ // 牆
+ for(const w of m.wl)Gd.rmCol(w.c);m.wl=[];const run=(ax,p,a0,a1,A_,B_)=>{let q=null;const end=v=>{if(q){/* 轉角外側是開口的那一頭不能多伸出去，不然洞會變窄 */const so=q.s>0?p:p-1,ex=u=>(ax?cell(u,so):cell(so,u))?0:.25,e0=ex(q.v-1),e1=ex(v);const w={ax,p,q0:q.v,q1:v,s:q.s,t:5,dg:q.d,e0,e1};m.wl.push(w);const l=(v-q.v+e0+e1)/2,c=(v+q.v+e1-e0)/2,o=p+q.s*.3;w.c=Gd.addCol(ax?{x:c,z:o+UZ,hw:l,hd:.3}:{x:o,z:c+UZ,hw:.3,hd:l});q=null}};
+  for(let v=a0;v<=a1;v++){const i=v<a1?A_(v):[0],j=v<a1?B_(v):[0],a=i[0],b=j[0],c=a||b;let s=a&&!b?1:!a&&b?-1:0;if(s&&c!==5)s=0;const d=s?(s>0?i:j)[1]:0;if(q&&(s!==q.s||d!==q.d))end(v);if(!q&&s)q={v,s,d}}};
+ const ce=(x,z)=>[cell(x,z),S.has(z*W+x)?1:0],me=(x,z)=>{const c=ce(x,z);return c[0]===5&&!inR(m.rects,x+.5,z+.5)?[0,0]:c};
+ for(let z=z0;z<=z1;z++)run(1,z,x0,x1,x=>me(x,z-1),x=>me(x,z));for(let x=x0;x<=x1;x++)run(0,x,z0,z1,z=>me(x-1,z),z=>me(x,z));
+ // 燈：原本掛的那段牆還在就留著；挖得夠大的房間多掛一盞
+ m.lp=m.lp0.filter(l=>onW(m,l.x,l.z,.6));m.fuse=m.fu0;for(const r of L){if(r[2]-r[0]<3||r[3]-r[1]<3)continue;let b=null,bl=1.6;for(const w of m.wl){if(!w.dg)continue;const i=w.ax?[r[0],r[2],r[1],r[3]]:[r[1],r[3],r[0],r[2]],a=Math.max(w.q0,i[0]),e=Math.min(w.q1,i[1]);if(e-a<bl||w.p<i[2]||w.p>i[3])continue;bl=e-a;b=[w,(a+e)/2]}if(!b)continue;const[w,c]=b,e=w.p-w.s*.15,x=w.ax?c:e,z=w.ax?e:c,ry=w.ax?(w.s>0?Math.PI:0):(w.s>0?-HP:HP),ox=Math.sin(ry),oz=Math.cos(ry);m.lp.push({x,z,r:ry,e:{x:x+ox*.55,y:2,z:z+oz*.55+UZ,i:23,r:11,c:0xffe9c6,always:1,core:1}})}
+ if(job&&job.m===m)job=null;const v=VW.get(m);if(v){const j=core(m);let r;while(!(r=j.next()).done);const o=v.c;v.c=fix_(r.value);v.g.add(v.c);v.g.updateMatrixWorld(true);o.removeFromParent();o.traverse(e=>{if(e.isInstancedMesh)e.dispose();else if(e.isMesh&&!e.userData.sh)e.geometry.dispose()});X.shd(1);G.ltT=0}if(G.P)G.navT=0}
+// 這一塊挖不挖得動。回傳原因，可以挖就回傳空字串
+export function canDig(m,r){let n=0,why='';if(r[0]<4||r[1]<4||r[2]>W-4||r[3]>H-4)return'已經到小鎮邊緣了';each([r[0]-1,r[1]-1,r[2]+1,r[3]+1],(x,z)=>{if(why)return;const c=cell(x,z),in_=x>=r[0]&&x<r[2]&&z>=r[1]&&z<r[3],me=inR(m.rects,x+.5,z+.5);if(in_&&!me)n++;if(!c||c===5&&me)return;why=c===6?'那邊是車道，挖下去會塌':c===5?'隔壁是別人家的地下室':'再過去就是下水道，會淹水'});if(why)return why;if(!n)return'這裡已經挖開了';
+ let t=0;each(r,(x,z)=>{if(inR(m.rects,x+.5,z+.5)){t=9;return}for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]])if(inR(m.rects,x+a+.5,z+b+.5))t++});if(!t)return'要貼著地下室的牆往外挖';
+ if(m.fuse){const[x,z]=m.fuse,q=m.wl.find(w=>w.ax?Math.abs(z-w.p)<.45&&x>w.q0&&x<w.q1:Math.abs(x-w.p)<.45&&z>w.q0&&z<w.q1);if(q){const u=q.ax?x:q.p+q.s*.5,v=q.ax?q.p+q.s*.5:z;if(u>r[0]-.5&&u<r[2]+.5&&v>r[1]-.5&&v<r[3]+.5&&(u>r[0]&&u<r[2]&&v>r[1]&&v<r[3]))return'牆後面是配電箱的管線，換一個地方'}}return''}
+export const cells_=(m,r)=>{let n=0;each(r,(x,z)=>{if(!inR(m.rects,x+.5,z+.5))n++});return n};
 // 地面上看到的部分：車道、門框、鐵捲門、屋裡的地板門
 let top=null;const pose=(o,m,y,z)=>{o.position.set(m.rx,y,z);o.rotation.y=m.dz<0?Math.PI:0;return o};
 function doorAt(m,o,y,z){const k=m.kd||0;o.position.set(m.rx,y+2.42*.93*k,z-m.dz*.02);o.rotation.y=m.dz<0?0:Math.PI;o.scale.set(3.5,1.155*(1-.93*k),1)}
@@ -170,28 +194,37 @@ export function load(){const M=mat(),P=pitGeo();for(const m of BM){m.kd=undefine
 export const showTop=v=>{if(top)top.visible=v};
 // 地底的房間：走近才蓋，蓋好就留著
 const VW=new Map();let job=null,cur=null;
-function* shell(m){const M=mat(),g_=new T.Group(),b=new Batch(),P=pitGeo(),F=M.fl[m.k],Wa=M.wa[m.k];
- for(const r of m.rects)b.plane(F,r[2]-r[0],r[3]-r[1],(r[0]+r[2])/2,.04,(r[1]+r[3])/2+UZ,m.k=='laun'?1.6:2.6);
- for(const w of m.wl){const L=w.q1-w.q0,c=(w.q0+w.q1)/2,o=w.p+w.s*.15,q=w.p-w.s*.012;w.ax?b.box(Wa,L+.5,TH,.3,c,TH/2,o+UZ,0,2.2):b.box(Wa,.3,TH,L+.5,o,TH/2,c+UZ,0,2.2);w.ax?b.box(M.sk,L,.86,.03,c,.43,q+UZ,0,2):b.box(M.sk,.03,.86,L,q,.43,c+UZ,0,2);w.ax?b.box(M.sk,L,.05,.05,c,.885,q+UZ,0,2):b.box(M.sk,.05,.05,L,q,.885,c+UZ,0,2)}
- // 停車格
- for(const r of m.pl||[]){const w=r[2]-r[0],d=r[3]-r[1],x=(r[0]+r[2])/2,z=(r[1]+r[3])/2+UZ;for(const s of[-1,1])b.plane(M.ln,.09,d,x+s*w/2,.045,z,9);b.plane(M.ln,w,.09,x,.045,z+m.dz*d/2,9)}
- // 門口的警示線
- {const z=m.zd+m.dz*.55+UZ;for(let i=0;i<9;i++)b.plane(i%2?M.sk:M.ln,.39,.2,m.rx-1.56+i*.39,.046,z,9)}
- {const q=new Batch();for(const r of m.rects)q.box(M.w2,r[2]-r[0],.1,r[3]-r[1],(r[0]+r[2])/2,TH+.05,(r[1]+r[3])/2+UZ,0,2.4);const o=yield* q.job(40);o.userData.ceil=1;o.visible=X.tp;for(const e of o.children)e.castShadow=false;g_.add(o)}
- yield;for(const d of m.dc)b.add(d[0],d[1],d[2],d[3],d[4],d[5]);const wb=new Batch();for(const d of m.wd)wb.add(d[0],d[1],d[2],d[3],d[4],1);
- {const h=m.hat;wb.add('sw_lad',h.ax?h.x:h.x+h.s*.37,0,(h.ax?h.z+h.s*.37:h.z)+UZ,h.ax?(h.s>0?Math.PI:0):(h.s>0?-HP:HP),1)}
+// 會隨著挖掘改變的部分：地板、牆、天花板、牆上掛的東西、燈。挖完只重做這一塊
+function* core(m){const M=mat(),g_=new T.Group(),b=new Batch(),F=M.fl[m.k],Wa=M.wa[m.k];const base=m.r0||m.rects,dug=m.st||[];
+ for(const r of base)b.plane(F,r[2]-r[0],r[3]-r[1],(r[0]+r[2])/2,.04,(r[1]+r[3])/2+UZ,m.k=='laun'?1.6:2.6);for(const r of dug)b.plane(M.dgf,r[2]-r[0],r[3]-r[1],(r[0]+r[2])/2,.04,(r[1]+r[3])/2+UZ,3);
+ for(const w of m.wl){const L=w.q1-w.q0,c=(w.q0+w.q1)/2,o=w.p+w.s*.15,q=w.p-w.s*.012,mt=w.dg?M.dgw:Wa,e0=w.e0??.25,e1=w.e1??.25;const x0=e0||-.02,x1=e1||-.02,LL=L+x0+x1,cc=c+(x1-x0)/2;w.ax?b.box(mt,LL,TH,.3,cc,TH/2,o+UZ,0,2.2):b.box(mt,.3,TH,LL,o,TH/2,cc+UZ,0,2.2);
+  if(w.dg){/* 挖出來的牆：木頭撐著 */const n=Math.max(1,Math.round(L/2)),e=w.p-w.s*.05;for(let i=0;i<=n;i++){const u=w.q0+(L-.16)*i/n+.08;w.ax?b.box(M.dgp,.15,TH,.13,u,TH/2,e+UZ,0,1.6):b.box(M.dgp,.13,TH,.15,e,TH/2,u+UZ,0,1.6)}continue}
+  w.ax?b.box(M.sk,L,.86,.03,c,.43,q+UZ,0,2):b.box(M.sk,.03,.86,L,q,.43,c+UZ,0,2);w.ax?b.box(M.sk,L,.05,.05,c,.885,q+UZ,0,2):b.box(M.sk,.05,.05,L,q,.885,c+UZ,0,2)}
+ for(const r of m.dg||[]){const w=r[2]-r[0],d=r[3]-r[1];if(w<2||d<2)continue;const al=w<=d,n=Math.max(1,Math.round((al?d:w)/2));for(let i=0;i<=n;i++){const u=(al?r[1]:r[0])+.1+((al?d:w)-.2)*i/n;al?b.box(M.dgp,w,.15,.17,(r[0]+r[2])/2,TH-.075,u+UZ,0,1.6):b.box(M.dgp,.17,.15,d,u,TH-.075,(r[1]+r[3])/2+UZ,0,1.6)}}
+ {const q=new Batch();for(const r of base)q.box(M.w2,r[2]-r[0],.1,r[3]-r[1],(r[0]+r[2])/2,TH+.05,(r[1]+r[3])/2+UZ,0,2.4);for(const r of dug)q.box(M.dgw,r[2]-r[0],.1,r[3]-r[1],(r[0]+r[2])/2,TH+.05,(r[1]+r[3])/2+UZ,0,2.4);const o=yield* q.job(40);o.userData.ceil=1;o.visible=X.tp;for(const e of o.children)e.castShadow=false;g_.add(o)}
+ yield;const wb=new Batch();for(const d of m.wd)if(onW(m,d[1],d[3]-UZ,A.size[d[0]][0]/2-.05))wb.add(d[0],d[1],d[2],d[3],d[4],1);
  g_.add(yield* b.job(40));for(const on of[0,1]){const q=new Batch();for(const l of m.lp)q.add(on?'bm_tube':'bm_tubx',l.x-Math.sin(l.r)*.06,2.2,l.z-Math.cos(l.r)*.06+UZ,l.r,1);const o=yield* q.job(200);for(const e of o.children){e.material=cutProp();e.castShadow=false}o.visible=false;g_.add(o);m[on?'lOn':'lOf']=o}
  const wg=yield* wb.job(200);for(const e of wg.children)e.material=cutProp();g_.add(wg);
  // 陰影貼片：牆腳
  {const k=aoKit(),I=new T.InstancedMesh(k.g.aoW,k.m.aoW,m.wl.length),q=new T.Quaternion(),up=new T.Vector3(0,1,0),M4=new T.Matrix4();m.wl.forEach((w,i)=>{const o=w.p-w.s*.42,c=(w.q0+w.q1)/2;q.setFromAxisAngle(up,w.ax?(w.s>0?Math.PI:0):(w.s>0?-HP:HP));I.setMatrixAt(i,M4.compose(new T.Vector3(w.ax?c:o,.05,(w.ax?o:c)+UZ),q,new T.Vector3(w.q1-w.q0,1,.8)))});I.frustumCulled=false;I.renderOrder=1;I.userData.sh=1;g_.add(I)}
+ return g_}
+const fix_=g_=>{g_.updateMatrixWorld(true);calm(g_);g_.traverse(o=>{if(o.isMesh)o.matrixAutoUpdate=false});return g_};
+function* shell(m){const M=mat(),g_=new T.Group(),b=new Batch(),P=pitGeo();
+ // 停車格
+ for(const r of m.pl||[]){const w=r[2]-r[0],d=r[3]-r[1],x=(r[0]+r[2])/2,z=(r[1]+r[3])/2+UZ;for(const s of[-1,1])b.plane(M.ln,.09,d,x+s*w/2,.045,z,9);b.plane(M.ln,w,.09,x,.045,z+m.dz*d/2,9)}
+ // 門口的警示線
+ {const z=m.zd+m.dz*.55+UZ;for(let i=0;i<9;i++)b.plane(i%2?M.sk:M.ln,.39,.2,m.rx-1.56+i*.39,.046,z,9)}
+ for(const d of m.dc)b.add(d[0],d[1],d[2],d[3],d[4],d[5]);const wb=new Batch();
+ {const h=m.hat;wb.add('sw_lad',h.ax?h.x:h.x+h.s*.37,0,(h.ax?h.z+h.s*.37:h.z)+UZ,h.ax?(h.s>0?Math.PI:0):(h.s>0?-HP:HP),1)}
+ g_.add(yield* b.job(40));const wg=yield* wb.job(200);for(const e of wg.children)e.material=cutProp();g_.add(wg);
  // 地底看到的車道：同一份模型往上抬。頂端有外面的光
  {const mk=(a,b_)=>{const o=pose(new T.Mesh(a,b_),m,DP,m.zt+UZ);o.userData.sh=1;g_.add(o);return o};const f=mk(P.f,M.f),w=mk(P.w,M.w2);f.receiveShadow=w.receiveShadow=true;const s=mk(P.r,M.sh);s.renderOrder=3;s.position.y+=.02;const po=prop('bm_port');po.material=cutProp();po.position.set(m.rx,DP,m.zd+UZ);po.rotation.y=m.dz<0?Math.PI:0;g_.add(po);
   const p=new T.Mesh(new T.PlaneGeometry(3.52,3.2),M.f);p.rotation.x=-HP;p.position.set(m.rx,DP,m.zt-m.dz*1.6+UZ);p.receiveShadow=true;g_.add(p)}
  m.du=prop('gdoor');m.du.material=cutProp();g_.add(m.du);doorAt(m,m.du,0,m.zd+UZ);
  // 地板門底下漏下來的光
  {const S_=M.s,c=new T.Mesh(S_.cg,S_.sh),q=new T.Mesh(S_.pg,S_.pl);c.position.set(m.hat.x,0,m.hat.z+UZ);c.scale.set(.8,.9,.8);q.scale.setScalar(.7);q.position.set(m.hat.x,.06,m.hat.z+UZ);c.renderOrder=4;q.renderOrder=3;c.userData.sh=q.userData.sh=1;g_.add(c,q)}
- g_.updateMatrixWorld(true);calm(g_);g_.traverse(o=>{if(o.isMesh)o.matrixAutoUpdate=false});m.du.matrixAutoUpdate=true;return g_}
-function* make(m,root){const g_=yield* shell(m);const v={m,g:new T.Group(),s:g_};v.g.add(g_);v.e={g:new T.Group(),roof:{visible:true},b:m.u,inn:null};v.g.add(v.e.g);ST.bl.set(m.u.id,v.e);v.g.visible=false;root.add(v.g);yield;yield* innerJob(v.e);return v}
+ fix_(g_);m.du.matrixAutoUpdate=true;return g_}
+function* make(m,root){const g_=yield* shell(m);const c_=fix_(yield* core(m));const v={m,g:new T.Group(),s:g_,c:c_};v.g.add(g_,c_);v.e={g:new T.Group(),roof:{visible:true},b:m.u,inn:null};v.g.add(v.e.g);ST.bl.set(m.u.id,v.e);v.g.visible=false;root.add(v.g);yield;yield* innerJob(v.e);return v}
 // 先在背後蓋好（還在地面、或走在下水道時）；進去時沒蓋完就一次蓋完
 function build(m,root,all){if(VW.has(m))return VW.get(m);if(job&&job.m!==m){if(!all)return null;job=null}if(!job)job={m,j:make(m,root)};const t=performance.now();for(;;){const r=job.j.next();if(r.done){const v=r.value;VW.set(m,v);job=null;return v}if(!all&&performance.now()-t>(isPhone?2.2:1.6))return null}}
 // 每一格：在裡面就顯示那一間

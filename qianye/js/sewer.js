@@ -48,8 +48,10 @@ export function gen(){if(genned)return;genned=true;sd=90917;
  // 牆：開放格和土的交界，連成一段一段
  for(let z=0;z<=H;z++){let q=null;const end=x=>{if(q){WL.push({ax:1,p:z,q0:q.x,q1:x,s:q.s,t:q.t});q=null}};for(let x=0;x<=W;x++){const a=x<W?cell(x,z-1):0,b=x<W?cell(x,z):0,s=x<W?(a&&!b?1:!a&&b?-1:0):0,t=s?ty(a||b):0;if(q&&(s!==q.s||t!==q.t))end(x);if(!q&&s)q={x,s,t}}}
  for(let x=0;x<=W;x++){let q=null;const end=z=>{if(q){WL.push({ax:0,p:x,q0:q.z,q1:z,s:q.s,t:q.t});q=null}};for(let z=0;z<=H;z++){const a=z<H?cell(x-1,z):0,b=z<H?cell(x,z):0,s=z<H?(a&&!b?1:!a&&b?-1:0):0,t=s?ty(a||b):0;if(q&&(s!==q.s||t!==q.t))end(z);if(!q&&s)q={z,s,t}}}
- for(const w of WL){const L=(w.q1-w.q0)/2+.25,m=(w.q0+w.q1)/2,o=w.p+w.s*.3;Gd.addCol(w.ax?{x:m,z:o+UZ,hw:L,hd:.3}:{x:o,z:m+UZ,hw:.3,hd:L})}
+ for(const w of WL){const L=(w.q1-w.q0)/2+.25,m=(w.q0+w.q1)/2,o=w.p+w.s*.3;w.c=Gd.addCol(w.ax?{x:m,z:o+UZ,hw:L,hd:.3}:{x:o,z:m+UZ,hw:.3,hd:L})}
  deco();Bm.furnish(WL);for(const e of[...PP,...DC,...CT,...LP,...BRG,...MH]){const k=Math.floor(e.x/CS)+','+Math.floor(e.z/CS);(byC.get(k)||byC.set(k,[]).get(k)).push(e)}}
+// 地下室往外挖：改格子。v 0 土、5 地下室
+export const cellAt=(x,z)=>x<0||z<0||x>=W||z>=H?0:C[z*W+x];export const setCell=(x,z,v)=>{C[z*W+x]=v};
 const sol=(x,z,hw,hd,see)=>Gd.solid(x,z+UZ,hw,hd,see?{see:1}:{});
 // 家具靠牆放：從房間四邊挑位置，留出門口
 function furnish(r){const used=[],D=2.1;const place=(m,o={})=>{const s=A.size[m],sc=o.s||1,w=s[0]*sc,d=s[2]*sc;for(let t=0;t<40;t++){const e=o.c?4:Math.floor(rnd()*4);let x,z,ry;if(e==4){x=rr(r.x0+1.6,r.x1-1.6);z=rr(r.z0+1.6,r.z1-1.6);ry=rnd()*6.28}else{const l=w/2+.12;ry=e*HP;if(e==0){x=rr(r.x0+l,r.x1-l);z=r.z0+d/2+.08}else if(e==2){x=rr(r.x0+l,r.x1-l);z=r.z1-d/2-.08}else if(e==1){z=rr(r.z0+l,r.z1-l);x=r.x0+d/2+.08}else{z=rr(r.z0+l,r.z1-l);x=r.x1-d/2-.08}}
