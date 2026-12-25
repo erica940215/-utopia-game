@@ -6,6 +6,10 @@ import {G,Player,Zombie,rn,clamp,gain,blast,burn,lvl,mates,people,shotSnd,eqv} f
 import {body,eject,wear,eqCode} from './rig.js';
 import * as Kit from './kit.js';
 import * as Bs from './boss.js';
+import * as Cm from './carmod.js';
+import * as Ec from './echo.js';
+import * as Fm from './fam.js';
+import * as Fk from './folk.js';
 import {Gd,TN} from './town.js';
 import {bldAt,dirty} from './stream.js';
 import {Field} from './nav.js';
@@ -46,12 +50,12 @@ class Mate extends Player{constructor(id,no,l,nm){super();this.name=clean(nm);th
 
 // ---- 世界差異：每次掃一小塊，和上次同步的樣子比，不同就送
 const row=b=>{const r=g.buildRow(b);r.lit=b.lit>0?1:0;return r};
-const W_=['diff','phase','day','rain','gridD','gridH','watD','pw','evac','fogS','fogE','stE','gridB','lq','la'];
-const SEC={cont:()=>G.S.cont,ops:()=>G.S.ops,gone:()=>G.S.gone,fen:()=>G.S.fen,px:()=>G.S.px||(G.S.px={}),off:()=>G.S.off,hs:()=>G.S.hs||(G.S.hs={}),sr:()=>G.S.sr,rg:()=>G.S.rg,al:()=>G.S.al||(G.S.al={}),cars:()=>G.S.cars,
+const W_=['diff','phase','day','rain','gridD','gridH','watD','pw','evac','fogS','fogE','stE','gridB','lq','la','lh','fe'];
+const SEC={cont:()=>G.S.cont,ops:()=>G.S.ops,gone:()=>G.S.gone,fen:()=>G.S.fen,px:()=>G.S.px||(G.S.px={}),off:()=>G.S.off,hs:()=>G.S.hs||(G.S.hs={}),sr:()=>G.S.sr,rg:()=>G.S.rg,al:()=>G.S.al||(G.S.al={}),fam:()=>G.S.fam||(G.S.fam={}),cars:()=>G.S.cars,
  build:()=>Object.fromEntries(G.B.map(b=>[b.id,row(b)])),drops:()=>Object.fromEntries(G.S.drops.map(d=>[d.id,[d.x,d.z]])),
  flags:()=>{const o={};for(const k in G.S.flags)if(!g.PFL.has(k))o[k]=G.S.flags[k];return o},
- w:()=>{const o={};for(const k of W_)o[k]=k=='pw'?Math.round(G.S.pw):G.S[k];return o},j:()=>({log:G.S.log,hordes:G.S.hordes,mk:G.S.mk})};
-const SK=['cont','ops','w','cont','build','flags','cont','ops','drops','cars','cont','gone','px','j','cont','fen','off','hs','rg','sr','al'];
+ w:()=>{const o={};for(const k of W_)o[k]=k=='pw'?Math.round(G.S.pw):G.S[k];return o},j:()=>({log:G.S.log,hordes:G.S.hordes,mk:G.S.mk,fr:G.S.fr,fq:G.S.fq,fl:G.S.fl})};
+const SK=['cont','ops','w','cont','build','flags','cont','ops','drops','cars','cont','gone','px','j','cont','fen','off','hs','rg','sr','al','fam','j'];
 const QK=['r_bat','r_board','r_ant','disc1','disc2','disc3','c4','keyc','can','canred','mre','ramen','potato','flour','jam','pickle','water','soda','hammer','nails','wood'];
 function share(){const S=G.S,q={};for(const k of QK)if(S.inv[k]>0)q[k]=S.inv[k];const j=JSON.stringify(q);if(j!==N.qj){N.qj=j;G.ev({e:'qi',d:q})}const eq=eqCode(S.eq);if(eq!==N.eqj){N.eqj=eq;G.ev({e:'eq',q:eq})}const w=S.way&&!S.way.auto?[S.way.x,S.way.z]:0,v=JSON.stringify(w);if(v!==N.wj){if(w||N.wj)G.ev({e:'wy',a:w});N.wj=v}}
 let si=0;
@@ -60,8 +64,10 @@ const base=l=>{N.qj=N.wj=N.eqj=null;l.SH={};l.CH={};l.RE={};for(const s in SEC){
 function scan(){const s=SK[si++%SK.length],o=SEC[s](),B=N.GH[s]||(N.GH[s]=new Map()),ch=[];let n=0;for(const k in o){const j=JSON.stringify(o[k]);n++;if(B.get(k)!==j){B.set(k,j);ch.push(k)}}if(B.size>n)for(const k of B.keys())if(!(k in o)){B.delete(k);ch.push(k)}
  for(const l of N.links)if(l.rdy){const r=l.RE[s];if(ch.length||r?.size)diff(l,s,r?.size?new Set([...ch,...r]):ch,B);if(r)r.clear()}}
 // 房主收到一位隊友的改動後，其他人的紀錄還是舊的，下一次掃描就會送過去
-function diff(l,s,ks,B){const h=l.SH[s],CH=l.CH,out=[];for(const k of ks){if(k=='mk'&&s=='j'&&!N.host)continue;/* 事件留下的東西只由房主送出 */const j=B.get(k);if(j===undefined){if(h.has(k)){h.delete(k);CH[s+k]=now();out.push([s,k,'null'])}}else if(h.get(k)!==j){h.set(k,j);CH[s+k]=now();out.push([s,k,j])}}
+function diff(l,s,ks,B){const h=l.SH[s],CH=l.CH,out=[];for(const k of ks){if(HO(s,k)&&!N.host)continue;/* 事件留下的東西只由房主送出 */const j=B.get(k);if(j===undefined){if(h.has(k)){h.delete(k);CH[s+k]=now();out.push([s,k,'null'])}}else if(h.get(k)!==j){h.set(k,j);CH[s+k]=now();out.push([s,k,j])}}
  let b=[],n=0;const go=()=>{if(b.length)l.send({e:'w',d:b});b=[];n=0};for(const[s,k,j]of out){b.push([s,k,JSON.parse(j)]);n+=j.length+20;if(n>5000)go()}go()}
+// 只由房主決定的東西：事件標記、住在家裡的人
+const HO=(s,k)=>s=='fam'||s=='j'&&/^(mk|fr|fq|fl)$/.test(k);
 let opm=null,prm=null,fem=null;
 const AP={
  cont(k,v){const S=G.S;if(v)S.cont[k]=v;else delete S.cont[k];const f=TN.fur.get(k);if(f){f._g=null;dirty(f.b)}},
@@ -74,6 +80,7 @@ const AP={
  hs(k,v){if(v)(G.S.hs||(G.S.hs={}))[k]=v|(G.S.hs[k]||0)},
  sr(k,v){if(v)G.S.sr[k]=v;else delete G.S.sr[k]},
  rg(k,v){if(v)G.S.rg[k]=v;else delete G.S.rg[k];const f=TN.fur.get(k);if(f){f._g=null;if(v>=1)dirty(f.b)}},
+ fam(k,v){const a=G.S.fam||(G.S.fam={});if(v)a[k]=v;else delete a[k]},
  al(k,v){const a=G.S.al||(G.S.al={});if(v)a[k]=v;else delete a[k];Lv.sync()},
  cars(k,v){if(!v)return;G.S.cars[k]=v;C.applyCar(k,v)},
  flags(k,v){G.S.flags[k]=v;if(k=='gate'&&v&&!TN.gate.open)O.openGate()},
@@ -82,7 +89,7 @@ const AP={
  drops(k,v){const S=G.S,d=S.drops.find(d=>String(d.id)===k);if(v&&!d){const n={id:+k,x:v[0],z:v[1]};S.drops.push(n);S.cont['d'+k]=S.cont['d'+k]||{};g.dropMesh(n)}else if(!v&&d){S.drops.splice(S.drops.indexOf(d),1);G.dropM.get(d.id)?.removeFromParent();G.dropM.delete(d.id)}},
  build(k,v){const S=G.S;let b=G.B.find(b=>String(b.id)===k);if(!v){if(b)O.rmBuild(b);return}if(!b){const n={...v,lit:v.lit?150:0};S.build.push(n);O.spawnBuild(n);if(Math.hypot(v.x-G.P.x,v.z-G.P.z)<30){sfx(v.t=='fur'?'drop':'build',.7,1,v.x,v.z);fx.dust(v.x,v.z,4)}return}
   const was=b.hp;if(v.lv!=b.lv){b.lv=v.lv;b.max=b.d.hp*(1+.5*((b.lv||1)-1))}b.hp=v.hp;b.wtr=v.wtr;b.og=v.og;b.gp=v.gp;b.fn=v.fn;b.dr=v.dr;b.fz=v.fz;b.an=v.an;b.fd=v.fd;b.wt=v.wt;b.pr=v.pr;b.mn=v.mn;b.us=v.us;b.fu=v.fu>0?Math.max(v.fu,Math.min(b.fu||0,v.fu)):0;if(b.crop!=v.crop||b.grow!=v.grow||b.wet!=v.wet||b.bg!=v.bg){b.crop=v.crop;b.grow=v.grow;b.wet=v.wet;b.bg=v.bg;if(b.pl)O.cropShow(b)}if(v.lit&&!(b.lit>0))b.lit=150;if(!v.lit&&b.lit>3)b.lit=0;if(b.hp<=0&&was>0)O.wreck(b,true);else if(b.hp>0&&was<=0){b.g.rotation.z=0;b.g.position.y=0;b.g.scale.y=1;if(b.c)b.c.off=false;for(const i of b.cl||[])Gd.setBrk(i,b);G.navT=0}else if(b.hp<was-1){b.shk=.15;sfx('wood2',.4,rn(.85,1.1),b.x,b.z)}}};
-function applyW(L_,l){const SH=l.SH,CH=l.CH;for(const[s,k,v]of L_){if(!AP[s]||k=='mk'&&s=='j'&&N.host)continue;const j=JSON.stringify(v),h=SH[s];if(h.get(k)===j)continue;
+function applyW(L_,l){const SH=l.SH,CH=l.CH;for(const[s,k,v]of L_){if(!AP[s]||HO(s,k)&&N.host)continue;const j=JSON.stringify(v),h=SH[s];if(h.get(k)===j)continue;
   // 兩邊同時改同一個東西：以房主為準，叫對方改回來
   const cur=SEC[s]()[k];if(N.host&&cur!==undefined&&now()-(CH[s+k]||-1e9)<900&&JSON.stringify(cur)!==j){l.send({e:'w',d:[[s,k,JSON.parse(JSON.stringify(cur))]]});continue}
   try{AP[s](k,v)}catch(e){console.error('sync',s,k,e)}const a=SEC[s]()[k];if(a===undefined)h.delete(k);else h.set(k,JSON.stringify(a));if(s=='w'||s=='flags')h.set(k,j);/* 收到的和實際套用的不同，下次掃描再對一次 */if((a===undefined?undefined:JSON.stringify(a))!==h.get(k))(l.RE[s]||(l.RE[s]=new Set())).add(k)}
@@ -98,13 +105,13 @@ function myState(){const P=G.P,S=G.S,c=P.car,o={p:[f2(P.x),f2(P.z),f2(P.ry),f2(P
 const relay=M=>{const r=M.raw,k=M.car,c=r.c&&k?(r.c[1]?[k.id,1,f2(k.x),f2(k.z),Math.round(k.r*1000)/1000,...r.c.slice(5)]:[k.id,0]):undefined;return{i:M.id,p:[f2(M.x),f2(M.z),f2(M.ry),f2(M.y||0)],h:r.h,w:r.w,f:r.f,a:r.a,c,o:r.o,ld:r.ld}};
 // 遠的隊友一秒送一次就好，遠的殭屍隔一次送一次
 function hostState(o,l){const S=G.S,M=l.mate,hz=l.hz,q=l.qn=(l.qn||0)+1,ev=Math.round(hz),u=G.mates.filter(m=>m!==M&&m.on&&m.raw&&(Math.hypot(m.x-M.x,m.z-M.z)<72||(q+m.no)%ev==0||m.dead!==m['s'+M.no]&&((m['s'+M.no]=m.dead),true)));if(u.length)o.u=u.map(relay);o.m=f2(S.min);if(N.zz)o.zz=N.zz;if(N.hd)o.hd=1;const sl=N.sl;if(sl&&sl[0])o.sl=sl;const R=M.car?66:54,half=hz>=5&&G.mates.length>2,z_=o.z=[];for(const z of G.Z){if(z.dead)continue;const d=Math.hypot(z.x-M.x,z.z-M.z);if(d>R||half&&d>34&&(z.id+q)%2)continue;z_.push(z.id,Math.round(z.x*20),Math.round(z.z*20),Math.round(z.ry*30),z.ac+z.mode*8+(z.hunt?32:0),TY.indexOf(z.type)*64+Math.max(0,VL.indexOf(z.v)),Math.round(z.s*100),Math.max(1,Math.round(z.hp/z.max*100)))}
- if(l.fx?.length)o.x=l.fx.splice(0,30);o.k=G.atk?[G.atk.n,G.atk.tot,G.atk.h.n]:0;o.e=G.evac?[f2(G.evac.t),G.evac.st]:0;if(S.phase=='prep'){const t=o.t=[];for(const c of G.cars)if(c.ai&&Math.hypot(c.x-M.x,c.z-M.z)<88)t.push([c.id,c.m,c.ti,f2(c.x),f2(c.z),f2(c.r)])}}
+ if(Fk.V.size)o.fk=Fk.rows(M);if(l.fx?.length)o.x=l.fx.splice(0,30);o.k=G.atk?[G.atk.n,G.atk.tot,G.atk.h.n]:0;o.e=G.evac?[f2(G.evac.t),G.evac.st]:0;if(S.phase=='prep'){const t=o.t=[];for(const c of G.cars)if(c.ai&&Math.hypot(c.x-M.x,c.z-M.z)<88)t.push([c.id,c.m,c.ti,f2(c.x),f2(c.z),f2(c.r)])}}
 // 睡覺快轉：三個人以內要全部睡下；人多時過半就快轉，但是醒著的人旁邊不能有殭屍在追
 function sleepy(){const L=people(),n=L.length,z=L.filter(p=>p===G.P?G.sleep:p.sl).length;N.sl=n>3?[z,n]:null;if(!z)return 0;if(n<4)return z==n?1:0;if(z*2<=n)return 0;return L.every(p=>(p===G.P?G.sleep:p.sl)||!p.dead&&!G.Z.some(q=>!q.dead&&q.mode==2&&Math.hypot(q.x-p.x,q.z-p.z)<20))?1:0}
 const bothSleep=()=>!!N?.zz;
 
 // ---- 收到對方的狀態
-function onState(s,t,l){if(!G.S||G.title||!l.rdy)return;const M=N.host?l.mate:G.mates.find(m=>!m.no);if(!M)return;show(M,s,t,l);if(!N.host){for(const u of s.u||[]){const m=G.mates.find(m=>m.id===u.i);if(m)show(m,u,t,l)}guestState(s,t)}}
+function onState(s,t,l){if(!G.S||G.title||!l.rdy)return;const M=N.host?l.mate:G.mates.find(m=>!m.no);if(!M)return;show(M,s,t,l);if(!N.host){for(const u of s.u||[]){const m=G.mates.find(m=>m.id===u.i);if(m)show(m,u,t,l)}Fk.recvRows(s.fk||(Fk.V.size?[]:null),t);guestState(s,t)}}
 function show(M,s,t,l){const f=s.f;M.raw=s;if(!M.on){M.on=true;N.on=true;chip();if(!N.host&&!N.met)ui().toast('已經和隊友會合');else if(!M.q)ui().toast(M.nm+'進來了');N.met=1}M.tr.push(t,s.p);
  const dead=!!(f&1);if(dead&&!M.dead){M.dead=true;M.once('Death01',2.2,true);ui().toast(M.nm+'倒下了！靠過去把他扶起來',1);sfx('sting',.7)}else if(!dead&&M.dead){M.dead=false;M.one=null}
  M.crouch=!!(f&2);M.run=!!(f&4);M.dr=!!(f&8);M.fl=!!(f&16);const sl=!!(f&32);if(sl!==M.sl){M.sl=sl;if(!G.sleep&&sl&&G.mates.length<9)ui().toast(M.nm+(G.mates.length>2?'睡了。超過一半的人睡下，時間就會快轉':G.mates.length>1?'睡了。大家都睡下，時間就會快轉':'睡了。你也去睡，時間就會快轉'))}M.hid=!!(f&64);M.vis=f&128?.68:1;M.hp=s.h[0];M.mx=s.h[1];M.wn=s.w||null;if(A.clips[s.a[0]])M.lo=s.a[0];if(A.clips[s.a[1]])M.up=s.a[1];M.ts=s.a[2];M.open=s.o||null;M.ld=s.ld||null;
@@ -129,17 +136,17 @@ const pay=(k,n)=>{for(const M of[...mates()].sort((a,b)=>Math.hypot(a.x-G.P.x,a.
 // 這些事其他隊友也要知道，房主會轉過去。NEAR 只給附近的人
 const NEAR=new Set(['fr','an']);const nr=(l,x,z,r=62)=>!l.mate?.on||Math.hypot(l.mate.x-x,l.mate.z-z)<r;
 const setEq=(M,q)=>{M.eqc=String(q||'');wear(M,Object.fromEntries(M.eqc.split('.').filter(k=>D.ITEMS[k]?.slot).map(k=>[D.ITEMS[k].slot,k])))};
-const FW=new Set(['eq','bx','sn','q','qi','wy','an','fr','th','bm','bn','hn','ct','win','fi','sr','cr']);
+const FW=new Set(['eq','bx','mg','sn','q','qi','wy','an','fr','th','bm','bn','hn','ct','win','fi','sr','cr']);
 const EV={
  q(m,M){const t=SAY[m.i];if(!t||!M)return;M.say={t,u:now()+4800};const d=Math.hypot(m.x-G.P.x,m.z-G.P.z);sfx('radio',.6);if(d>11)ui().toast(M.nm+'：'+t,m.i==2);if(m.i<3)G.ping={x:m.x,z:m.z,u:now()+(m.i==1?9000:22000),c:m.i==1?'#ff6a4a':M.c1,d:m.i!=1}},
  qi(m,M){if(M)M.qi=m.d;ui().hud()},eq(m,M){if(M)setEq(M,m.q)},
  wy(m,M){if(!M)return;M.way=m.a?{x:m.a[0],z:m.a[1]}:null;if(m.a)ui().toast(M.nm+'在地圖上標了一個地點')},
  tk(m){const S=G.S;for(const k in m.d){S.inv[k]=(S.inv[k]||0)-m.d[k];if(S.inv[k]<=0)delete S.inv[k]}ui().hud();ui().toast('隊友用掉了你身上的 C4')},
- w(m,M,l){applyW(m.d,l)},ev(m){Ev.recv(m)},wh(m){Wh.recv(m)},fi(m,M){Fi.recv(m,M)},
+ w(m,M,l){applyW(m.d,l)},ev(m){Ev.recv(m)},wh(m){Wh.recv(m)},fk(m,M){Fm.recv(m,M)},fs(m){Fk.heard(m)},fi(m,M){Fi.recv(m,M)},
  say(m){ui().toast(m.t,m.b)},ban(m){ui().banner(m.t,m.s,m.r);if(m.r)sfx('siren',.7)},sto(m){ui().story(m.t,m.x)},
  an(m,M){if(M&&m.n[0]=='@'){if(!M.dead)M.startRel(m.n.slice(1),m.d);return}if(M&&A.clips[m.n]&&!M.dead&&!(m.n=='Death01'))M.once(m.n,m.d,m.f);if(M&&/Attack|Hook|Cross|Regular/.test(m.n))sfx('swing1',.4,1,M.x,M.z)},
- fr(m,M){const s=m.w=='sentry'||m.w=='sgt',wp=s?null:String(m.w).split('|'),w=s?{range:16,s:m.w=='sgt'?'g_shotgun':'g_sentry',muz:0,pel:m.w=='sgt'?7:0}:gs(WEAPONS[wp[0]]?{id:wp[0],m:wp[1]||''}:null);if(!w||w.t=='melee')return;const dx=Math.sin(m.r),dz=Math.cos(m.r),mx=m.x+dx*(s?0:.35+w.muz),mz=m.z+dz*(s?0:.35+w.muz),my=s?1.1:m.c?1:1.36;if(w.cl!='xb')fx.muzzle(mx,my,mz,dx,dz,w.sil?.35:1);if(s)sfx(w.s,.55,rn(.95,1.05),m.x,m.z);else shotSnd(w,rn(.95,1.05),.8,m.x,m.z);if(!s&&M){M.recoil=1;M.blm=Math.min(2,M.blm+(w.rc||.1));M.kk?.hit(0,rn(-1,1),1.3+(w.rc||.1)*6.5);if(w.act){M.pmp=M.pmD=w.act=='bolt'?.62:.4;M.pmk=0}else eject(M,w)}if(w.nade)return;for(let i=0;i<(w.pel||1);i++){const a=m.r+rn(-1,1)*(w.pel?.12:.03),u=Math.sin(a),v=Math.cos(a);let e=Gd.los(m.x,m.z,u,v,w.range,1);for(const z of G.Z){if(z.dead)continue;const rx=z.x-m.x,rz=z.z-m.z,q=rx*u+rz*v;if(q>0&&q<e&&Math.abs(rx*v-rz*u)<z.rad+.1)e=q}fx.tracer(mx,my,mz,m.x+u*e,1.15,m.z+v*e)}},
- bx(m){Bs.recv(m)},
+ fr(m,M){const s=m.w=='sentry'||m.w=='sgt',wp=s?null:String(m.w).split('|'),w=s?{range:16,s:m.w=='sgt'?'g_shotgun':'g_sentry',muz:0,pel:m.w=='sgt'?7:0}:gs(WEAPONS[wp[0]]?{id:wp[0],m:wp[1]||''}:null);if(!w||w.t=='melee')return;const dx=Math.sin(m.r),dz=Math.cos(m.r),mx=m.x+dx*(s?0:.35+w.muz),mz=m.z+dz*(s?0:.35+w.muz),my=s?1.1:m.c?1:1.36;if(w.cl!='xb')fx.muzzle(mx,my,mz,dx,dz,w.sil?.35:1);if(s)sfx(w.s,.55,rn(.95,1.05),m.x,m.z);else shotSnd(w,rn(.95,1.05),.8,m.x,m.z);if(!s&&M&&!m.n){M.recoil=1;M.blm=Math.min(2,M.blm+(w.rc||.1));M.kk?.hit(0,rn(-1,1),1.3+(w.rc||.1)*6.5);if(w.act){M.pmp=M.pmD=w.act=='bolt'?.62:.4;M.pmk=0}else eject(M,w)}if(w.nade)return;for(let i=0;i<(w.pel||1);i++){const a=m.r+rn(-1,1)*(w.pel?.12:.03),u=Math.sin(a),v=Math.cos(a);let e=Gd.los(m.x,m.z,u,v,w.range,1);for(const z of G.Z){if(z.dead)continue;const rx=z.x-m.x,rz=z.z-m.z,q=rx*u+rz*v;if(q>0&&q<e&&Math.abs(rx*v-rz*u)<z.rad+.1)e=q}fx.tracer(mx,my,mz,m.x+u*e,1.15,m.z+v*e)}},
+ bx(m){Bs.recv(m)},shd(m,M){if(G.auth&&m.d){m.d.nm=M?.nm||'隊友';m.d.ow=M?.id;Ec.add(m.d)}},mg(m){Cm.recv(m)},
  sn(m){if(G.auth)Kit.stun(m.x,m.z,m.r,m.t)},
  th(m){const[x0,z0,tx,tz]=m.a;const o=prop(D.ITEMS[m.id].i);o.position.set(x0,1.5,z0);X.scene.add(o);G.proj.push({m:o,id:m.id,x0,z0,tx,tz,t:0,d:m.id=='a40'?.16+Math.hypot(tx-x0,tz-z0)*.028:.45+Math.hypot(tx-x0,tz-z0)*.05,h:m.id=='a40'?.25:undefined,ro:1})},
  bm(m){fx.boom(m.x,m.z,m.r);sfx('boom',.9,1,m.x,m.z);const P=G.P,q=Math.hypot(P.x-m.x,P.z-m.z);X.shake=Math.max(X.shake,.4*(1-Math.min(1,q/30)));if(q<m.r*.6)P.hurt(12,m.x,m.z,'boom')},
@@ -176,7 +183,7 @@ function drop(M){offCar(M);M.car=null;M.bye();const i=G.mates.indexOf(M);if(i>=0
 // ---- 倒下、扶起、在家醒來
 function down(){sfx('sting',.8);N.dn={t:45};document.querySelector('#down').hidden=false}
 function rise(q){if(!N.dn&&!G.P.dead)return;N.dn=null;document.querySelector('#down').hidden=true;const P=G.P,S=G.S;P.dead=false;P.one=null;P.inv=2.5;S.hp=Math.max(S.hp,35);for(const w of S.wounds){w.band=1;w.b=0}if(S.inf>=60)S.inf=55;S.food=Math.max(S.food,18);S.water=Math.max(S.water,18);S.st=50;ui().hud()}
-function respawn(){const P=G.P,S=G.S,it={...S.inv};for(const w of S.weps){const k=D.wkey(w);it[k]=(it[k]||0)+1;const am=WEAPONS[w.id].ammo;if(am&&w.mag)it[am]=(it[am]||0)+w.mag}if(Object.keys(it).length)g.dropAt(P.x,P.z,it).me=1;S.inv={};S.weps=[];S.cur=-1;P.setW();rise(true);S.inf=0;S.wounds=[];S.hp=60;S.en=Math.max(S.en,40);S.food=Math.max(S.food,40);S.water=Math.max(S.water,40);S.mood=Math.max(15,S.mood-20);const s=TN.start;P.x=s.x;P.z=s.z;P.vx=P.vz=0;ui().fade(true,'……');setTimeout(()=>ui().fade(false),900);ui().banner('在家裡醒來','身上的東西掉在倒下的地方')}
+function respawn(){const P=G.P,S=G.S,it={...S.inv},sw=Ec.shadow(S.diff==3);for(const w of S.weps){if(w===sw)continue;const k=D.wkey(w);it[k]=(it[k]||0)+1;const am=WEAPONS[w.id].ammo;if(am&&w.mag)it[am]=(it[am]||0)+w.mag}if(Object.keys(it).length)g.dropAt(P.x,P.z,it).me=1;S.inv={};S.weps=[];S.cur=-1;P.setW();rise(true);S.inf=0;S.wounds=[];S.hp=60;S.en=Math.max(S.en,40);S.food=Math.max(S.food,40);S.water=Math.max(S.water,40);S.mood=Math.max(15,S.mood-20);const s=TN.start;P.x=s.x;P.z=s.z;P.vx=P.vz=0;ui().fade(true,'……');setTimeout(()=>ui().fade(false),900);ui().banner('在家裡醒來',sw?`東西掉在倒下的地方，${WEAPONS[sw.id].n}被你的影子拿走了`:'身上的東西掉在倒下的地方')}
 
 // ---- 掛進主迴圈
 const tick=dt=>{N.at=now();if(N.host&&!G.title){const z=N.zz,h=String(N.sl||'');N.zz=sleepy();N.hd=held()?1:0;if(z!==N.zz||h!==String(N.sl||'')){if(G.sleep)ui().fade(true,N.zz?'睡覺中…':wtx());else if(N.zz)ui().toast('大部分的人睡了，時間快轉中')}}if(G.ride)G.P.ry=G.ride.r;if(N.dn){G.S.hp=0;const any=mates().length,up=mates().some(m=>!m.dead),t=!any?Math.min(N.dn.t,10):!up?Math.min(N.dn.t,8):N.dn.t;N.dn.t=t-dt;const e=document.querySelector('#down');e.children[1].textContent=Math.ceil(Math.max(0,N.dn.t));e.children[2].textContent=up?'等隊友過來扶你':'時間到會在家裡醒來';if(N.dn.t<=0)respawn()}

@@ -3,7 +3,7 @@
 轎車、休旅車、計程車、警車、救護車、消防車、貨車、曳引機：Kenney Car Kit（kenney.nl），CC0 1.0
 食物：styloo 3D Food、Kenney Food Kit、Kay Lousberg（kaylousberg.com）、Quaternius，CC0 1.0
 工具、材料與餐廳設備：Kay Lousberg（kaylousberg.com）、Kenney Survival Kit，CC0 1.0
-槍械與槍的配件：Quaternius Ultimate Guns、Animated Guns，CC0 1.0；部分配件、近戰武器與防具為本作自製
+槍械與槍的配件：Quaternius Ultimate Guns、Animated Guns，CC0 1.0；部分配件、近戰武器、防具、改車零件與倖存者身上的配件為本作自製
 可以自己做的家具：Kenney Furniture Kit，CC0 1.0；煉油廠的機器與管線：Kenney Factory Kit，CC0 1.0
 角色動作：Quaternius Universal Animation Library 1、2，CC0 1.0（已轉接到本作骨架）
 實拍材質：ambientCG（ambientcg.com），CC0 1.0；柏油、磁磚、磚牆、鐵皮為衍生製作

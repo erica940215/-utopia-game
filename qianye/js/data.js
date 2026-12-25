@@ -9,7 +9,7 @@ export const ITEMS={
  lettuce:{n:'高麗菜',w:.5,cat:'食物',food:11,water:4,rot:8,p:3,i:'lettucec'},spud:{n:'地瓜',w:.3,cat:'食物',food:12,rot:18,p:2,i:'beetc'},melon:{n:'西瓜',w:1.6,cat:'食物',food:16,water:30,mood:6,rot:10,p:8,i:'melonc'},wheat:{n:'小麥',w:.15,cat:'材料',p:1,i:'wbag'},
  fish:{n:'魚肉',w:.3,cat:'食物',food:10,raw:1,rot:1.5,p:8,i:'fmeat',fv:1},f_cru:{n:'鯽魚',w:.4,cat:'食物',food:9,raw:1,rot:1.5,p:8,i:'fcru',fv:1},f_til:{n:'吳郭魚',w:.7,cat:'食物',food:11,raw:1,rot:1.5,p:10,i:'ftil',fv:1},f_car:{n:'鯉魚',w:1.4,cat:'食物',food:14,raw:1,rot:1.5,p:16,i:'fcar',fv:2},f_bas:{n:'鱸魚',w:1.2,cat:'食物',food:14,raw:1,rot:1.5,p:20,i:'fbas',fv:2},f_tro:{n:'鱒魚',w:.8,cat:'食物',food:13,raw:1,rot:1.5,p:18,i:'ftro',fv:2},f_cat:{n:'鯰魚',w:1.8,cat:'食物',food:14,raw:1,rot:1.5,p:18,i:'fcat',fv:3},f_eel:{n:'鰻魚',w:.9,cat:'食物',food:15,raw:1,rot:1.5,p:30,i:'feel',fv:2},f_koi:{n:'錦鯉',w:1,cat:'食物',food:12,mood:-8,raw:1,rot:1.5,p:40,i:'fkoi',fv:1},f_big:{n:'大青魚',w:7,cat:'食物',food:20,raw:1,rot:2,p:60,i:'fbig',fv:9},
  gfish:{n:'烤魚',w:.3,cat:'食物',food:30,mood:9,rot:3,i:'fgr'},fsoup:{n:'鮮魚湯',w:.6,cat:'食物',food:42,water:22,mood:12,rot:3,i:'fsoup'},dfish:{n:'魚乾',w:.15,cat:'食物',food:18,mood:2,rot:60,p:9,i:'fdr'},gspud:{n:'烤地瓜',w:.3,cat:'食物',food:27,mood:8,rot:4,i:'spudc'},cabb:{n:'炒高麗菜',w:.4,cat:'食物',food:26,water:6,mood:7,rot:3,i:'cabst'},
- steak:{n:'煎牛排',w:.5,cat:'食物',food:48,mood:14,rot:4,i:'steak'}, stew:{n:'熱燉菜',w:.6,cat:'食物',food:50,water:18,mood:12,rot:4,i:'pot'}, gegg:{n:'雞蛋',w:.06,cat:'食物',food:7,raw:1,rot:12,p:4,i:'hegg'}, milk:{n:'牛奶',w:.6,cat:'食物',food:12,water:22,mood:2,rot:3,p:8,i:'milkb'}, smilk:{n:'羊奶',w:.6,cat:'食物',food:11,water:22,mood:2,rot:3,p:9,i:'smilkb'}, cmeat:{n:'雞肉',w:.4,cat:'食物',food:12,raw:1,rot:2,p:9,i:'mchk',mv:1}, pmeat:{n:'豬肉',w:.5,cat:'食物',food:14,raw:1,rot:2,p:12,i:'mpork',mv:1}, mmeat:{n:'羊肉',w:.5,cat:'食物',food:13,raw:1,rot:2,p:14,i:'mlamb',mv:1}, meat:{n:'生肉',w:.5,cat:'食物',food:12,raw:1,rot:2,i:'mpork'}, shroom:{n:'蘑菇',w:.1,cat:'食物',food:6,rot:5,p:5,i:'shrm'},
+ steak:{n:'煎牛排',w:.5,cat:'食物',food:48,mood:14,rot:4,i:'steak'}, hmeal:{n:'家常菜',w:.45,cat:'食物',food:34,water:12,mood:7,rot:3,i:'pot',ic:'stew'}, stew:{n:'熱燉菜',w:.6,cat:'食物',food:50,water:18,mood:12,rot:4,i:'pot'}, gegg:{n:'雞蛋',w:.06,cat:'食物',food:7,raw:1,rot:12,p:4,i:'hegg'}, milk:{n:'牛奶',w:.6,cat:'食物',food:12,water:22,mood:2,rot:3,p:8,i:'milkb'}, smilk:{n:'羊奶',w:.6,cat:'食物',food:11,water:22,mood:2,rot:3,p:9,i:'smilkb'}, cmeat:{n:'雞肉',w:.4,cat:'食物',food:12,raw:1,rot:2,p:9,i:'mchk',mv:1}, pmeat:{n:'豬肉',w:.5,cat:'食物',food:14,raw:1,rot:2,p:12,i:'mpork',mv:1}, mmeat:{n:'羊肉',w:.5,cat:'食物',food:13,raw:1,rot:2,p:14,i:'mlamb',mv:1}, meat:{n:'生肉',w:.5,cat:'食物',food:12,raw:1,rot:2,i:'mpork'}, shroom:{n:'蘑菇',w:.1,cat:'食物',food:6,rot:5,p:5,i:'shrm'},
  eggs:{n:'煎蛋',w:.15,cat:'食物',food:26,mood:8,rot:3,i:'doml'}, hmilk:{n:'熱牛奶',w:.6,cat:'食物',food:16,water:26,en:6,mood:12,rot:2,i:'dmilk'}, jerky:{n:'肉乾',w:.15,cat:'食物',food:24,mood:4,rot:60,p:10,i:'jerkm'},
  egg:{n:'馬鈴薯煎餅',w:.3,cat:'食物',food:32,mood:9,rot:4,i:'pancake'}, ramen:{n:'泡麵',w:.2,cat:'食物',food:26,water:8,mood:8,p:5,i:'ramen'},
  rawater:{n:'生水',w:.6,cat:'食物',water:26,raw:1,i:'bottle'}, water:{n:'瓶裝水',w:.6,cat:'食物',water:32,p:4,i:'bottle'}, empty:{n:'空瓶',w:.1,cat:'材料',p:1,i:'bottle2'}, soda:{n:'汽水',w:.5,cat:'食物',water:18,mood:6,p:5,i:'canopen'}, coffee:{n:'咖啡',w:.3,cat:'食物',water:10,en:22,mood:4,p:6,i:'coffee'}, wine:{n:'紅酒',w:1,cat:'食物',water:8,mood:26,alc:1,p:20,i:'wine'},
@@ -240,3 +240,40 @@ const PI_=Math.PI;Object.assign(ZT,{
  b_col:{n:'巨顎',hp:7000,spd:1.7,dmg:34,rate:1.9,v:['z5'],s:2.45,fat:1.28,arm:.5,boss:1,bid:'col',big:1,xp:150,att:'Sword_Attack',wear:[['HandR','bs_fist',-.74,1.32,.03,0,0,1.57,.8],['HandL','bs_fist',.74,1.32,.03,0,0,-1.57,.8],['Chest','bs_plate',0,1.28,.17,0,0,0,.95],['UpperArmL','bs_plate',.3,1.42,.0,1.57,0,1.57,.5],['UpperArmR','bs_plate',-.3,1.42,.0,1.57,0,-1.57,.5],['Chest','bs_spine',0,1.2,-.1,0,0,0,1.02],['Head','bs_jaw',0,1.5,.07,0,0,0,1.15],['UpperLegL','bs_plate',.12,.72,.09,0,0,0,.42]]},
 });
 Object.assign(FT,{pcrate:{n:'工業箱',m:'x_case',s:.78,c:'plant',cap:60}, pdrum:{n:'工具推車',m:'crate',c:'tools',cap:60}, vlt:{n:'廠長的保險庫',m:'x_vault',c:'vault',cap:140,vault:1}});
+
+// ---- 改車。s 裝在哪 ml 乘上去的 ad 加上去的 on 裝了就有的功能
+export const CSLOT={front:'車頭',roof:'車頂',bed:'後段',eng:'引擎',tank:'油箱',tire:'輪胎',body:'車身'};
+{const C=(n,s,w,p,d,o={})=>({n,w,p,cat:'車件',i:o.i,car:{s,d,ml:o.ml||{},ad:o.ad||{},on:o.on||'',no:o.no||'',only:o.only||''}});
+Object.assign(ITEMS,{
+ cp_bar:C('防撞桿','front',7,160,'撞殭屍比較痛，車頭不容易壞',{i:'cp_bar',ml:{rm:1.3,rs:.5,v:.99}}),
+ cp_plow:C('車頭鏟子','front',14,0,'一路鏟過去，撞殭屍幾乎不傷車，也能推開擋路的車',{i:'cp_plow',ml:{rm:1.7,rs:.12,v:.95,kq:.35,m:1.2}}),
+ cp_spike:C('尖刺車頭','front',9,0,'撞下去傷害最高，但是車頭還是會壞',{i:'cp_spike',ml:{rm:2.6,rs:.65,v:.98}}),
+ cp_rack:C('車頂架','roof',7,120,'後車廂多放 50 公斤',{i:'cp_rack',ad:{c:50},ml:{v:.98}}),
+ cp_lbar:C('車頂探照燈','roof',4,140,'晚上照得更遠更寬',{i:'cp_lbar',on:'lb'}),
+ cp_mg:C('車頂機槍','roof',15,0,'開車時也能射擊，自動對準最近的。用步槍彈',{i:'cp_mgi',on:'mg',ml:{v:.97}}),
+ cp_tent:C('車頂帳篷','roof',9,180,'停好車就能睡覺',{i:'cp_tent',on:'tent',ml:{v:.96}}),
+ cp_camp:C('露營廂','bed',18,0,'車上有床和爐子，能睡覺、煮東西，再多放 40 公斤',{i:'cp_camp',on:'camp',ad:{c:40},ml:{v:.92,a:.88,f:1.1,m:1.15},only:'pickup flat van deliv ambul suv suv2 truck'}),
+ cp_box:C('後段工具箱','bed',10,130,'後車廂多放 80 公斤',{i:'cp_box',ad:{c:80},ml:{v:.97},only:'pickup flat van deliv ambul suv suv2 truck'}),
+ cp_turbo:C('渦輪引擎','eng',6,380,'跑得更快、起步更猛，比較耗油也比較吵',{i:'cp_turbo',ml:{v:1.13,a:1.32,f:1.2,nz:1.2}}),
+ cp_quiet:C('消音排氣管','eng',4,150,'引擎聲只傳一半遠，比較不會引來殭屍',{i:'cp_quiet',ml:{nz:.45,v:.99}}),
+ cp_eco:C('省油化油器','eng',2,120,'同樣的油多跑一半的路',{i:'cp_eco',ml:{f:.65,a:.97}}),
+ cp_tank:C('加大油箱','tank',8,150,'油箱變兩倍大',{i:'cp_tank',ml:{tk:2,v:.99}}),
+ cp_off:C('越野胎','tire',8,240,'草地、泥地也跑得快，雨天不打滑',{i:'cp_off',on:'grip',ad:{off:.3},no:'tractor'}),
+ cp_hub:C('輪轂尖刺','tire',5,0,'開車時會割傷貼在車邊的殭屍',{i:'cp_hub',on:'hub',no:'tractor'}),
+ cp_plate:C('裝甲鋼板','body',14,0,'車子受到的傷害少四成',{i:'cp_plate',on:'plate',ml:{v:.94,a:.93,m:1.15},ad:{ar:.4},no:'tractor'}),
+ cp_net:C('車窗鐵網','body',5,60,'車窗不會被打破，牠們抓不到你',{i:'cp_net',on:'net',no:'tractor'}),
+});
+RECIPES.push(
+ {id:'cp_bar',q:1,n:'防撞桿',c:{metal:6},k:'改車',lv:['mech',1]},{id:'cp_plow',q:1,n:'車頭鏟子',c:{metal:12,parts:2},k:'改車',lv:['mech',3]},{id:'cp_spike',q:1,n:'尖刺車頭',c:{metal:8,nails:20},k:'改車',lv:['mech',2]},
+ {id:'cp_rack',q:1,n:'車頂架',c:{metal:5,rope:1},k:'改車',lv:['mech',1]},{id:'cp_lbar',q:1,n:'車頂探照燈',c:{parts:4,metal:2,wire:1},k:'改車',lv:['mech',1]},{id:'cp_tent',q:1,n:'車頂帳篷',c:{cloth:12,metal:3,rope:2},k:'改車',lv:['carp',1]},{id:'cp_mg',q:1,n:'車頂機槍',c:{metal:12,parts:10,wire:3,core:1},k:'改車',lv:['mech',4]},
+ {id:'cp_box',q:1,n:'後段工具箱',c:{wood:6,metal:4},k:'改車',lv:['carp',1]},{id:'cp_camp',q:1,n:'露營廂',c:{wood:16,metal:8,cloth:8,parts:3},k:'改車',lv:['carp',3]},
+ {id:'cp_quiet',q:1,n:'消音排氣管',c:{metal:4,cloth:2,parts:1},k:'改車',lv:['mech',2]},{id:'cp_eco',q:1,n:'省油化油器',c:{parts:4,wire:1},k:'改車',lv:['mech',2]},{id:'cp_turbo',q:1,n:'渦輪引擎',c:{engine:1,metal:4,parts:3},k:'改車',lv:['mech',4]},
+ {id:'cp_tank',q:1,n:'加大油箱',c:{jerry:2,metal:3},k:'改車',lv:['mech',1]},{id:'cp_off',q:1,n:'越野胎',c:{metal:6,wire:2,tape:2},k:'改車',lv:['mech',2]},{id:'cp_hub',q:1,n:'輪轂尖刺',c:{metal:5,nails:15},k:'改車',lv:['mech',2]},
+ {id:'cp_plate',q:1,n:'裝甲鋼板',c:{metal:14,nails:10},k:'改車',lv:['mech',3]},{id:'cp_net',q:1,n:'車窗鐵網',c:{metal:3,wire:4},k:'改車',lv:['mech',1]});
+const A=(t,...L)=>LOOT[t]?.t.push(...L);
+A('trunk',['cp_quiet',.16,1,1],['cp_lbar',.16,1,1],['cp_net',.18,1,1]);A('tools',['cp_eco',.13,1,1],['cp_tank',.13,1,1],['cp_turbo',.07,1,1],['cp_off',.1,1,1],['cp_rack',.08,1,1]);A('mini',['cp_mg',.5,1,1],['cp_turbo',.6,1,1],['cp_plate',.5,1,1]);A('vault',['cp_mg',1,1,1]);A('plant',['cp_plow',.25,1,1],['cp_turbo',.2,1,1],['cp_plate',.2,1,1],['cp_hub',.2,1,1]);
+}
+export const CPS=Object.keys(ITEMS).filter(k=>ITEMS[k].car);
+export const cpOk=(m,k)=>{const c=ITEMS[k].car;if(/^(pickupa|trucka)$/.test(m)&&(c.s=='front'||c.s=='body'||c.s=='bed'))return false;if(m=='tractor'&&c.s=='roof')return false;return !(c.no&&c.no.split(' ').includes(m))&&!(c.only&&!c.only.split(' ').includes(m))};
+// 上一輪的自己
+ZT.echo={n:'上一輪的你',hp:400,spd:1.75,dmg:15,rate:1.15,v:['hero'],s:1.03,boss:1,bid:'echo',xp:20,att:'Punch_Cross'};

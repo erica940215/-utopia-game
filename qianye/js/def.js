@@ -5,6 +5,7 @@ import {bldAt} from './stream.js';
 import * as O from './ops.js';
 import * as D from './data.js';
 import * as Wh from './wh.js';
+import * as Fm from './fam.js';
 const {ZT,WEAPONS,BUILD}=D,HP=[.8,1,1.25,.5];
 export const ext=b=>b.ops.filter(o=>o.ext&&o.k!='gap');
 // 下一波（多人時人越多，屍群也越大）
@@ -15,9 +16,9 @@ export const hold=(o,f)=>o.gone||o.hp<=0?0:o.hp/(f.dps*(o.gar?5:3));
 export function guns(){const S=G.S,A={};const own={};for(const w of S.weps)own[w.id]=1;for(const f of TN.home.fur)if(!f.gone)for(const k in S.cont[f.id]||{})if(k.startsWith('w:'))own[k.split(':')[1]]=1;for(const b of G.B){const c=S.cont[b.fid||(b.t=='crate'?'B'+b.id:'')];for(const k in c||{})if(k.startsWith('w:'))own[k.split(':')[1]]=1}
  let dps=0,am=0,rd=0,id=null;const by={};for(const k in own){const w=WEAPONS[k];if(w?.t!='gun')continue;const n=(S.inv[w.ammo]||0)+Wh.total(w.ammo)+S.weps.reduce((s,e)=>s+(e.id==k?e.mag||0:0),0);if(!n)continue;const one=w.dmg*(w.pel?w.pel*.7:1)*(1+.08*perk('gun')+.03*lvl('gun')),d=one/(w.rate+w.rel/w.mag);const q=by[w.ammo];if(!q||one>q.one)by[w.ammo]={one,n};if(d>dps){dps=d;id=k}}for(const a in by){am+=by[a].one*by[a].n;rd+=by[a].n}return{dps,am,rd,id}}
 export function traps(b){let d=0,n=0,w=0;for(const q of G.B){if(q.hp<=0||Math.hypot(Math.max(0,b.x0-q.x,q.x-b.x1),Math.max(0,b.z0-q.z,q.z-b.z1))>14||bldAt(q.x,q.z)===b)continue;const t=BUILD[q.t];if(!t)continue;if(t.trap=='mine'){d+=300;n++}else if(t.trap=='fire'){d+=400;n++}else if(t.dps&&(!t.power||G.powered)){d+=Math.min(900,t.dps*14*(q.lv?1+.45*(q.lv-1):1));n++}else if(q.t=='sentry'){d+=900;n++}else if(q.t=='sgt'){d+=O.has('a12')?700:0;n++}else if(q.t=='flmt'){d+=q.fu>0||O.has('fuel')?900:0;n++}else if(q.t=='bear'){d+=q.us?0:110;n++}else if(t.block&&(q.t=='sandbag'||q.t=='wallw'||q.t=='wallm')){w+=q.hp;n++}}return{d,n,w}}
-export function feat(b,h){const f=foe(h),L=ext(b).map(o=>({o,t:hold(o,f)})),ts=L.map(e=>e.t),mn=Math.min(...ts),av=ts.reduce((s,v)=>s+v,0)/ts.length,g=guns(),t=traps(b);return{f,L,mn,av,g,t}}
+export function feat(b,h){const f=foe(h),L=ext(b).map(o=>({o,t:hold(o,f)})),ts=L.map(e=>e.t),mn=Math.min(...ts),av=ts.reduce((s,v)=>s+v,0)/ts.length,g=guns(),t=traps(b);return{f,L,mn,av,g,t,k:Fm.power()}}
 // ---- 換成好懂的數字。係數是拿四百多場屍群模擬對出來的：模擬裡 K/N=1 時約八成撐得住，60% 約一半一半。真人操作會有失誤，所以打八五折再顯示
-const cap=(F,T)=>{const m=G.mates.filter(m=>m.on).length,gd=F.g.dps,ga=F.g.am;const fire=(1/(1/(.2116*gd*(T+.94)+1)+1/(1.77*ga+1)))*(1+.6*m);return 915*(1+.8*m)+fire+.152*F.t.d+.05*F.t.w};
+const cap=(F,T)=>{const m=G.mates.filter(m=>m.on).length,gd=F.g.dps,ga=F.g.am;const fire=(1/(1/(.2116*gd*(T+.94)+1)+1/(1.77*ga+1)))*(1+.6*m);return 915*(1+.8*m)+fire+.152*F.t.d+.05*F.t.w+(F.k?.v||0)};
 const need=F=>F.f.hp*Math.pow(F.f.dps/SM[G.S.diff]/6,.669);
 const span=ts=>.5*Math.min(...ts)+.5*ts.reduce((s,v)=>s+v,0)/ts.length;
 let R=null,rT=-1;

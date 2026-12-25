@@ -53,10 +53,16 @@ const wcan=()=>G.S.flags.wcan||0;
 export const hasCan=()=>G.S.inv.watering>0;
 export function fillAct(q,cost){if(!hasCan()||wcan()>=CAN)return;q(`裝滿水桶（${wcan()}/${CAN}）`,()=>g.busy(1.2,'裝水',()=>{if(cost&&!cost())return;G.S.flags.wcan=CAN;sfx('water',.8);say(`水桶裝滿了，可以澆 ${CAN} 塊`)}))}
 const round=(b,f,r=4.4)=>G.B.filter(q=>bed(q)&&q.hp>0&&Math.hypot(q.x-b.x,q.z-b.z)<r&&f(q)).sort((a,c)=>Math.hypot(a.x-b.x,a.z-b.z)-Math.hypot(c.x-b.x,c.z-b.z));
-const dryB=b=>b.crop&&!ripe(b)&&!(b.wet>4);
+export const dryB=b=>b.crop&&!ripe(b)&&!(b.wet>4);
 function water(b){const S=G.S,L=round(b,dryB);if(!L.length)return say('都澆過了');const tap=g.waterOn()&&bldAt(b.x,b.z);let n=hasCan()&&wcan()>0?wcan():0;const bot=n?0:(S.inv.rawater||0)+(S.inv.water||0);if(tap)n=99;if(!n&&!bot)return say(hasCan()?'水桶空了。到水龍頭、集雨桶或水邊裝滿':'要有水。帶水桶去裝，或用瓶裝水',1);const T_=L.slice(0,n||Math.min(1,bot));
  g.busy(.9+.35*T_.length,T_.length>1?`澆水（${T_.length} 塊）`:'澆水',()=>{for(const q of T_){q.wet=HOLD[q.t];q.dr=0;show(q);for(let i=0;i<5;i++)puff(q.x+rn(-.8,.8),.5,q.z+rn(-.8,.8),{vy:-.6,c:0xbfd8e0,a:.4,s0:.12,s1:.06,life:.45,g:4})}if(!tap){if(hasCan()&&wcan()>0)S.flags.wcan=Math.max(0,wcan()-T_.length);else{O.take(S.inv.rawater>0?'rawater':'water');O.give('empty')}}sfx('water',.7);gain('farm',3*T_.length);G.ui.hud()},{anim:'Farm_Watering'})}
-function harvest(b){const L=round(b,ripe);g.busy(.9+.4*L.length,L.length>1?`收成（${L.length} 塊）`:'收成',()=>{const got={};for(const q of L){if(!ripe(q))continue;const c=CROPS[q.crop];let n=c.y+(q.t=='plot'?1:0)+Math.floor(lvl('farm')*.5)+(q.fz?1:0);if(q.bg)n=Math.ceil(n*.5);if(q.dr>60)n=Math.ceil(n*.6);Ck.rolls(got,q.crop,n,q.bg?.03:.09+(q.fz?.13:0)+.022*lvl('farm')-(q.dr>30?.06:0));if(!c.re&&Math.random()<.8)got['s_'+q.crop]=(got['s_'+q.crop]||0)+(Math.random()<.35?2:1);if(c.re)q.grow=c.days-c.re;else{q.crop=null;q.grow=0}q.fz=0;q.bg=0;q.dr=0;show(q);gain('farm',12)}for(const k in got)O.give(k,got[k]);sfx('pack',.7);if(Ck.best(got))sfx('ok2',.5);say('收成 '+Ck.list(got));G.ui.hud()},{anim:'Farm_Harvest'})}
+// 收一塊：放進 got。家人幫忙收的時候也用這個
+export function reap(q,got,lv=lvl('farm')){if(!ripe(q))return false;const c=CROPS[q.crop];let n=c.y+(q.t=='plot'?1:0)+Math.floor(lv*.5)+(q.fz?1:0);if(q.bg)n=Math.ceil(n*.5);if(q.dr>60)n=Math.ceil(n*.6);Ck.rolls(got,q.crop,n,q.bg?.03:.09+(q.fz?.13:0)+.022*lv-(q.dr>30?.06:0));if(!c.re&&Math.random()<.8)got['s_'+q.crop]=(got['s_'+q.crop]||0)+(Math.random()<.35?2:1);if(c.re)q.grow=c.days-c.re;else{q.crop=null;q.grow=0}q.fz=0;q.bg=0;q.dr=0;show(q);return true}
+export const isRipe=ripe;
+export const wet1=q=>{q.wet=HOLD[q.t];q.dr=0;show(q)};
+export const debug1=q=>{q.bg=0;show(q)};
+export const sow1=(q,crop)=>{q.crop=crop;q.grow=0;q.bg=0;q.fz=0;q.dr=0;show(q)};
+function harvest(b){const L=round(b,ripe);g.busy(.9+.4*L.length,L.length>1?`收成（${L.length} 塊）`:'收成',()=>{const got={};for(const q of L)if(reap(q,got))gain('farm',12);for(const k in got)O.give(k,got[k]);sfx('pack',.7);if(Ck.best(got))sfx('ok2',.5);say('收成 '+Ck.list(got));G.ui.hud()},{anim:'Farm_Harvest'})}
 export function sow(b,k){const L=round(b,q=>!q.crop&&q.t==b.t);const n=Math.min(L.length,O.cnt(k),b._all?99:1);g.busy(.8+.35*n,'播種',()=>{let m=0;for(const q of L.slice(0,n)){if(q.crop||!O.has(k))continue;O.pay({[k]:1});q.crop=ITEMS[k].seed;q.grow=0;q.bg=0;q.fz=0;q.dr=0;show(q);m++;gain('farm',2)}G.S.flags.lsd=k;sfx('gstep1',.8);say(`種下${CROPS[ITEMS[k].seed].n}${m>1?` ×${m} 塊`:''}。記得澆水`);G.ui.hud()},{anim:'Farm_PlantSeed'})}
 // 菜圃和種植箱能做的事
 export function acts(b,q){const S=G.S,c=CROPS[b.crop];

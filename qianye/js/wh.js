@@ -8,7 +8,7 @@ import * as g from './game.js';
 import {sfx} from './sfx.js';
 // 類別和順序。整理時照這個順序放，會壞的先搶冰箱
 export const GR={fresh:'生鮮',med:'藥品',gun:'武器彈藥',tool:'工具',food:'乾糧',drink:'飲水',book:'書',wear:'裝備',misc:'雜物',mat:'材料'};
-export function group(k){const i=O.itm(k);if(i.wp||i.cat=='彈藥'||i.cat=='投擲'||i.cat=='配件')return'gun';if(i.cat=='食物')return i.rot?'fresh':(i.water||0)>(i.food||0)?'drink':'food';return{醫療:'med',工具:'tool',材料:k=='empty'?'drink':'mat',裝備:'wear',書:'book'}[i.cat]||'misc'}
+export function group(k){const i=O.itm(k);if(i.wp||i.cat=='彈藥'||i.cat=='投擲'||i.cat=='配件')return'gun';if(i.cat=='車件')return'tool';if(i.cat=='食物')return i.rot?'fresh':(i.water||0)>(i.food||0)?'drink':'food';return{醫療:'med',工具:'tool',材料:k=='empty'?'drink':'mat',裝備:'wear',書:'book'}[i.cat]||'misc'}
 // 每種家具負責哪一類
 const ROLE={fridge:'fresh',cooler:'fresh',kd:'food',kc2:'food',kup:'food',ktable:'food',cbox:'food',vegb:'food',vegb2:'food',vegb3:'food',ksink:'drink',shelfn:'drink',bsink:'med',medcab:'med',night:'med',locker:'gun',lockera:'gun',lockers:'gun',gsafe:'gun',acrate:'gun',grack:'gun',wbench:'tool',fshelf:'tool',shelf:'mat',tcrate:'mat',scrate:'mat',wardrobe:'wear',dresser:'wear',books:'book',desk:'misc',desk2:'misc',tvst:'misc',tvst2:'misc',radio:'misc',altar:'misc'};
 // 沒地方放才會用到：床底、沙發、烤箱、洗衣機、垃圾桶
@@ -66,10 +66,17 @@ export function start(mode){const S=G.S,P=G.P,ui=G.ui;if(G.drv)return g.say('先
 // 試算：放不下的會剩多少。會用掉 L 的 free
 function trial(L,it){const T={};for(const k of byG(it)){const r=place(L,k,it[k],0);if(r>0)T[k]=r}return T}
 
+// ---- 住在家裡的人自己拿、自己放（只在房主那邊執行）
+export function pull(k,n=1){let m=0;const L=spots().filter(s=>s.c[k]>0&&!busyC(s)).sort((a,b)=>(a.cold?1:0)-(b.cold?1:0)||a.c[k]-b.c[k]);for(const s of L){const q=Math.min(n-m,s.c[k]);if(q<=0)break;s.c[k]-=q;if(s.c[k]<=0)delete s.c[k];if(s.f)s.f._g=null;m+=q}if(m)G.src=null;return m}
+export function stow(it){const L=free(spots().filter(s=>!busyC(s))),lost={};for(const k of byG(it)){const r=place(L,k,it[k],1);if(r>0)lost[k]=r}clean(L);return lost}
+// 家裡所有東西加總
+export function sum(){const o={};for(const s of spots())for(const k in s.c)if(s.c[k]>0)o[k]=(o[k]||0)+s.c[k];return o}
+
 // ---- 給畫面看的數字
 export function stock(){const L=spots(),o={};let used=0,cap=0;for(const s of L){cap+=s.cap;used+=O.wt(s.c);for(const k in s.c){if(!(s.c[k]>0))continue;const e=o[k]||(o[k]={n:0,at:[]});e.n+=s.c[k];const a=e.at.find(a=>a[0]==s.n);if(a)a[1]+=s.c[k];else e.at.push([s.n,s.c[k]])}}return{o,used,cap,L}}
 export function total(k){let n=0;for(const f of TN.home?.fur||[])if(!f.gone)n+=G.S.cont[f.id]?.[k]||0;for(const b of G.B)if(b.t=='crate'||b.fid)n+=G.S.cont[b.fid||'B'+b.id]?.[k]||0;return n}
-export function days(st){let f=0,w=0;for(const k in st.o){const i=ITEMS[k];if(!i||i.cat!='食物')continue;f+=(i.food||0)*st.o[k].n;w+=(i.water||0)*st.o[k].n}const k=[.8,1,1.15,.65][G.S.diff]*1440*.85*(1+G.mates.length);return[f/(.042*k),w/(.056*k)]}
+export let mouths=()=>0;export const setMouths=f=>mouths=f;
+export function days(st){let f=0,w=0;for(const k in st.o){const i=ITEMS[k];if(!i||i.cat!='食物')continue;f+=(i.food||0)*st.o[k].n;w+=(i.water||0)*st.o[k].n}const k=[.8,1,1.15,.65][G.S.diff]*1440*.85*(1+G.mates.length+mouths());return[f/(.042*k),w/(.056*k)]}
 // 沒有放在通電的冰箱裡、會壞的東西
 export function spoil(st){const o={};for(const s of st.L){if(s.cold&&g.powered(s.x,s.z))continue;for(const k in s.c)if(ITEMS[k]?.rot)o[k]=(o[k]||0)+s.c[k]}return Object.entries(o).sort((a,b)=>ITEMS[a[0]].rot-ITEMS[b[0]].rot)}
 export function take(k,n){let m=0;const w=O.itm(k).w||.001;const L=spots().filter(s=>s.c[k]>0).sort((a,b)=>(a.cold?1:0)-(b.cold?1:0)||a.c[k]-b.c[k]);n=Math.min(n,Math.floor((O.bagCap()*1.5-O.bagW())/w+1e-6));for(const s of L){const q=Math.min(n-m,s.c[k]);if(q<=0)break;s.c[k]-=q;m+=q}if(m)O.give(k,m);clean(L);return m}
