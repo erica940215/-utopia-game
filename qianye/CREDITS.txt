@@ -8,7 +8,7 @@
 角色動作：Quaternius Universal Animation Library 1、2，CC0 1.0（已轉接到本作骨架）
 實拍材質：ambientCG（ambientcg.com），CC0 1.0；柏油、磁磚、磚牆、鐵皮為衍生製作
 介面與撞擊音效：Kenney（kenney.nl），CC0 1.0
-小鎮、建築、下水道、感染老鼠、部分家具、防禦工事、雞、雞舍、畜欄、料理、槍聲、殭屍聲、動物叫聲、廣播人聲、喇叭聲、配樂：本作自製
+小鎮、建築、下水道、感染老鼠、廢車場據點、收藏架、報紙、部分家具、防禦工事、雞、雞舍、畜欄、料理、槍聲、殭屍聲、動物叫聲、廣播人聲、喇叭聲、配樂：本作自製
 3D 引擎：three.js 0.170，MIT
 字型：Noto Sans TC（Adobe／Google，SIL OFL 1.1）與 Saira Condensed（Omnibus-Type，SIL OFL 1.1）的子集，改名為 Qianye TC、Qianye Num
 多人連線：@supabase/realtime-js，MIT，Copyright (c) 2020 Supabase；phoenix，MIT，Copyright (c) 2014 Chris McCord

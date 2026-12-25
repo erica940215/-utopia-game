@@ -62,9 +62,9 @@ export function tick(dt){const S=G.S;if(!S)return;if(was!==S){was=S;clear()}if(c
  roll();S.bcn=S.min+rn(9,17)*60}
 export function traps(){const S=G.S;for(const m of S.mk){if(m.k!='trap'||m.tg||m.o)continue;const p=people().filter(p=>!p.dead).sort((a,b)=>Math.hypot(a.x-m.x,a.z-m.z)-Math.hypot(b.x-m.x,b.z-m.z))[0];if(!p||Math.hypot(p.x-m.x,p.z-m.z)>(p.car?9:6.2))continue;spring(m)}
  for(let i=S.mk.length-1;i>=0;i--){const m=S.mk[i];if((m.k=='trap'||m.k=='camp')&&(S.min-m.t>2600&&minD(m.x,m.z)>60||m.o&&minD(m.x,m.z)>70)){delete S.cont['m'+m.id];S.mk.splice(i,1)}}}
-function spring(m){const S=G.S,k=[.65,1,1.3,.4][S.diff],n=Math.round((rn(7,10)+late()*.35)*k);Ev.set(m,{tg:1,sn:1,kn:1});Ev.loot_(m,[['armory',.8],['ward',.8],['kitchen',.7],['ammo',.4]],1,{can:2});for(let i=0;i<n;i++){const p=L.spot(m.x,m.z,15,25,true);if(p)G.mz.push({x:p[0],z:p[1],t:Math.random()<.22?'runner':'walker',tx:m.x+rn(-1,1),tz:m.z+rn(-1,1),tm:60})}L.noise(m.x,m.z,40,'horn');Ev.fire_({k:'trap',x:m.x,z:m.z});g.wban('這是陷阱！','箱子上的喇叭把附近的殭屍都叫過來了',true);S.log.push([S.day,`${near(m)}的廣播是陷阱，有人用錄音把人騙過去。`]);const b=(S.bc||[]).find(b=>b.m===m.id);if(b){b.st=4;b.o='是陷阱'}for(const p of people())if(p===G.P)S.mood=Math.max(0,S.mood-6)}
+function spring(m){const S=G.S,k=[.65,1,1.3,.4][S.diff],n=Math.round((rn(7,10)+late()*.35)*k);Ev.set(m,{tg:1,sn:1,kn:1});Ev.loot_(m,[['armory',.8],['ward',.8],['kitchen',.7],['ammo',.4]],1,{can:2});for(let i=0;i<n;i++){const p=L.spot(m.x,m.z,15,25,true);if(p)G.mz.push({x:p[0],z:p[1],t:Math.random()<.22?'runner':'walker',tx:m.x+rn(-1,1),tz:m.z+rn(-1,1),tm:60})}L.noise(m.x,m.z,40,'horn');Ev.fire_({k:'trap',x:m.x,z:m.z});G.hooks.nw?.('trap',{w:near(m)});g.wban('這是陷阱！','箱子上的喇叭把附近的殭屍都叫過來了',true);S.log.push([S.day,`${near(m)}的廣播是陷阱，有人用錄音把人騙過去。`]);const b=(S.bc||[]).find(b=>b.m===m.id);if(b){b.st=4;b.o='是陷阱'}for(const p of people())if(p===G.P)S.mood=Math.max(0,S.mood-6)}
 // 到了現場、救到人之後，紀錄寫上結果
-export function outcome(id,o){const b=(G.S.bc||[]).find(b=>b.m===id);if(b&&b.st!==4){b.st=4;b.o=o}}
+export function outcome(id,o){const b=(G.S.bc||[]).find(b=>b.m===id);if(b&&b.st!==4){b.st=4;b.o=o;if(b.k=='help'||b.k=='surv')G.hooks.nw?.('rescue');if(b.k=='late')G.hooks.nw?.('camp')}}
 
 // ---- 你的回應。隊友按的交給房主
 const run=m=>{if(G.auth)exec(m);else G.ev({e:'bc',m})};

@@ -1,7 +1,7 @@
 // 釣魚：拋竿、等魚、提竿、拉線。每個水域的魚不一樣，早晚、下雨也不一樣
 import {A,T,prop} from './assets.js';
 import {X,fx} from './gfx.js';
-import {G,rn,pick,lvl,gain,clamp,angd} from './actors.js';
+import {G,rn,pick,lvl,gain,clamp,angd,shm} from './actors.js';
 import {ITEMS} from './data.js';
 import * as O from './ops.js';
 import * as g from './game.js';
@@ -27,7 +27,7 @@ const FK=l=>'fsh'+l.id,taken=l=>{const v=G.S.flags[FK(l)]||0;return Math.floor(v
 const stock=l=>clamp(1-taken(l)/CAPN[l.k],.14,1);
 function odds(l){const h=hour(),d=h>4.5&&h<8||h>16.5&&h<20,n=h>=20||h<=4.5,b=F?.bait||'none',o=[];for(const k in FI){const f=FI[k];let w=f[l.k]||0;if(!w)continue;if(f.t){const ok=f.t.includes('d')&&d||f.t.includes('n')&&n||f.t.includes('r')&&G.S.rain;w*=ok?2.1:.55}if(b=='lure')w*=HUNT.has(k)?2:.35;if(b=='corn'||b=='bread')w*=HUNT.has(k)?.25:1.3;if(k=='f_big')w*=1+lvl('fish')*.16;o.push([k,w])}return o}
 const draw=o=>{let r=Math.random()*o.reduce((s,e)=>s+e[1],0);for(const e of o){r-=e[1];if(r<=0)return e[0]}return o[0][0]};
-const waitT=l=>{const h=hour(),k=(h>4.5&&h<8||h>16.5&&h<20?1.4:h>11&&h<14?.8:1)*(G.S.rain?1.2:1)*(1+.07*lvl('fish'))*BAIT[F.bait][0]*stock(l);return clamp(rn(7,15)/k,3,40)};
+const waitT=l=>{const h=hour(),k=(h>4.5&&h<8||h>16.5&&h<20?1.4:h>11&&h<14?.8:1)*(G.S.rain?1.2:1)*(1+.07*lvl('fish'))*BAIT[F.bait][0]*stock(l)/shm('bite');return clamp(rn(7,15)/k,3,40)};
 
 // ---- 畫面上的竿、線、浮標。自己和隊友共用
 class View{constructor(ch){this.ch=ch;this.rod=prop('rod4');this.bob=prop('bobber');const n=this.n=14,g_=new T.BufferGeometry();g_.setAttribute('position',new T.BufferAttribute(new Float32Array(n*3),3));this.line=new T.Line(g_,new T.LineBasicMaterial({color:0xe8ece6,transparent:true,opacity:.6}));this.line.frustumCulled=false;X.scene.add(this.rod,this.bob,this.line);this.pt=.7;this.q=new T.Quaternion()}
@@ -48,7 +48,7 @@ function hook(){const o=odds(F.l);const lv=lvl('fish'),r=Math.random();F.junk=nu
 function lose(t,s,brk){spend();if(brk&&F.bait=='lure'&&Math.random()<.6)O.take('lure');F.st='done';F.res=[t,s];sfx('back',.5);gain('fish',2);send(1);ui()}
 function land(){const S=G.S,f=FI[F.id];spend();F.st='done';Wt.splash(F.bx,F.bz,1.2);sfx('water',.6,1,F.bx,F.bz);sfx('ok2',.55);const fk=FK(F.l);
  if(F.junk){let t;if(F.junk=='note'){O.give('note');O.give('empty');t=['釣到一個瓶子','裡面塞著一張紙條，到背包打開看']}else if(F.junk=='box'){const it=O.roll(pick(['armory','tools','ward','drawer']),Math.random(),1);delete it.note;for(const k in it)O.give(k,it[k]);t=['釣到一個生鏽的鐵盒',Object.entries(it).map(([k,n])=>`${O.itm(k).n} ×${n}`).join('、')||'裡面是空的']}else{O.give(F.junk);t=['釣到'+ITEMS[F.junk].n,'不是魚，不過還有用']}F.res=t;gain('fish',5)}
- else{/* 魚的品質：大條的、線沒繃過頭的、時段對的比較容易出好貨 */const Q=F.q=Ck.roll(.09+.02*lvl('fish')+.14*(F.kg-f.kg[0])/(f.kg[1]-f.kg[0])+(F.hi>.92?0:.07)+(F.bait=='lure'?.03:0));O.give(Ck.qk(F.id,Q));if(Q)sfx('ok2',.6);const big=F.kg>f.kg[0]+(f.kg[1]-f.kg[0])*.62;if(big)O.give('fish',Math.ceil(ITEMS[F.id].fv/2));S.flags[fk]=S.day*100+taken(F.l)+1;const R=G.M.fish||(G.M.fish={}),r=R[F.id]||(R[F.id]=[0,0]);const first=!r[0],rec=F.kg>r[1];r[0]++;r[1]=Math.max(r[1],+F.kg.toFixed(2));g.saveMeta();S.mood=Math.min(100,S.mood+(F.id=='f_big'?12:3+(rec&&!first?3:0)));gain('fish',7+f.p*16);F.res=[`${ITEMS[Ck.qk(F.id,F.q)].n}　${F.kg.toFixed(F.kg<1?2:1)} 公斤`,F.q&&!first?`${F.q>1?'極品':'優質'}！入菜效果更強`:first?'第一次釣到這種魚':rec?'破了自己的紀錄！':big?'很肥，多切出一些魚肉':`這裡今天釣了 ${taken(F.l)} 條`];F.win=1;if(first||rec&&F.kg>3)sfx('win',.4);if(taken(F.l)==CAPN[F.l.k]-2)say('這裡的魚變少了，明天再來，或換個地方')}
+ else{/* 魚的品質：大條的、線沒繃過頭的、時段對的比較容易出好貨 */const Q=F.q=Ck.roll(.09+.02*lvl('fish')+.14*(F.kg-f.kg[0])/(f.kg[1]-f.kg[0])+(F.hi>.92?0:.07)+(F.bait=='lure'?.03:0));O.give(Ck.qk(F.id,Q));if(Q)sfx('ok2',.6);const big=F.kg>f.kg[0]+(f.kg[1]-f.kg[0])*.62;if(big)O.give('fish',Math.ceil(ITEMS[F.id].fv/2));S.flags[fk]=S.day*100+taken(F.l)+1;const R=G.M.fish||(G.M.fish={}),r=R[F.id]||(R[F.id]=[0,0]);const first=!r[0],rec=F.kg>r[1];r[0]++;r[1]=Math.max(r[1],+F.kg.toFixed(2));g.saveMeta();G.hooks.nw?.('fish',{n:ITEMS[F.id].n,kg:F.kg,r:rec&&!first&&F.kg>1});S.mood=Math.min(100,S.mood+(F.id=='f_big'?12:3+(rec&&!first?3:0)));gain('fish',7+f.p*16);F.res=[`${ITEMS[Ck.qk(F.id,F.q)].n}　${F.kg.toFixed(F.kg<1?2:1)} 公斤`,F.q&&!first?`${F.q>1?'極品':'優質'}！入菜效果更強`:first?'第一次釣到這種魚':rec?'破了自己的紀錄！':big?'很肥，多切出一些魚肉':`這裡今天釣了 ${taken(F.l)} 條`];F.win=1;if(first||rec&&F.kg>3)sfx('win',.4);if(taken(F.l)==CAPN[F.l.k]-2)say('這裡的魚變少了，明天再來，或換個地方')}
  send(1);G.ui.hud();ui()}
 export function tick(dt){const P=G.P;for(const[M,m]of MV){if(!M.on||!m.s||M.car){m.v.kill();MV.delete(M)}else{m.t+=dt;const u=Math.min(1,m.t/.85);m.v.update(dt,M.ry,M.x+(m.x-M.x)*u,u<1?1.5*(1-u)+Math.sin(u*3.14)*1.6:Wt.WL+(m.s>=2?-.1:0)+Math.sin(m.t*2)*.012,M.z+(m.z-M.z)*u,m.s==3?1.05:.62,m.s==3?.03:0,m.s==3?.05:.45)}}
  if(back&&!F){X.az+=angd(X.az,back.az)*Math.min(1,dt*6);if((back.t-=dt)<0)back=null}if(F?.port&&F.k<1.8)X.az+=angd(X.az,F.a+Math.PI)*Math.min(1,dt*4);
@@ -63,7 +63,7 @@ export function tick(dt){const P=G.P;for(const[M,m]of MV){if(!M.on||!m.s||M.car)
  if(F&&F.fish){F.ft-=dt;const m=F.fish;m.position.set(P.x+Math.sin(F.a)*.75,1.15+Math.sin(F.k*5)*.03,P.z+Math.cos(F.a)*.75);m.rotation.set(-1.25+Math.sin(F.k*22)*.12*Math.max(0,F.ft-1),F.a+1.2,0,'YXZ');if(F.ft<=0||F.st!='done'){m.removeFromParent();F.fish=null}}
  if(!F)return;if(F.st=='reel'){pt=.75+F.ten*.42;sh=F.sg>0?.03:F.ten>.75?.015:0;sag=.35*(1-F.ten)}F.by=by;view.update(dt,P.ry,F.bx,by,F.bz,pt,sh,sag);bars()}
 function reel(dt,by){const lv=lvl('fish'),p=F.p;F.st2-=dt;if(F.sg>0){F.sg-=dt;if(F.sg<=0){F.st2=rn(.9,2)+(1-p);ui()}}else if(F.st2<=0&&!F.junk){F.sg=rn(.5,.8)+p*rn(.3,.8);F.sd=pick([-1,1]);Wt.splash(F.bx,F.bz,.5+p);sfx('water',.35,1.2,F.bx,F.bz);ui()}
- const s=F.sg>0;F.ten+=(held?(s?.62+.95*p:.13+.24*p)*(1-.035*lv):s?-.35:-.72)*dt;F.ten=clamp(F.ten,0,1.05);F.hi=Math.max(F.hi||0,F.ten);F.d+=(held?(s?.03*p-.05:-(.23-.1*p)*(1+.045*lv)):s?.1*p+.02:.025)*dt;F.d=Math.min(1,F.d);
+ const s=F.sg>0;F.ten+=(held?(s?.62+.95*p:.13+.24*p)*shm('ten')*(1-.035*lv):s?-.35:-.72)*dt;F.ten=clamp(F.ten,0,1.05);F.hi=Math.max(F.hi||0,F.ten);F.d+=(held?(s?.03*p-.05:-(.23-.1*p)*(1+.045*lv)):s?.1*p+.02:.025)*dt;F.d=Math.min(1,F.d);
  const P=G.P,L=1.7+F.d*4.6;const w=F.a+(F.sw=(F.sw||0)+((s?F.sd*.5:0)-(F.sw||0))*Math.min(1,dt*3));let x=P.x+Math.sin(w)*L,z=P.z+Math.cos(w)*L;if(!Wt.wet(x,z)){x=P.x+Math.sin(F.a)*Math.max(L,2.2);z=P.z+Math.cos(F.a)*Math.max(L,2.2)}F.bx+=(x-F.bx)*Math.min(1,dt*6);F.bz+=(z-F.bz)*Math.min(1,dt*6);if(Math.random()<dt*(s?14:5))Wt.ripple(F.bx,F.bz,s?1:.5,.5);if(held&&(F.ck=(F.ck||0)-dt)<0){F.ck=.11;sfx('click',.16,1.6)}
  if(F.ten>=1){F.hot+=dt;if(F.hot>.28+.02*lv)return lose('線斷了！','魚用力的時候放開，等牠停下來再拉',1),by}else F.hot=Math.max(0,F.hot-dt);
  if(F.ten<=.01){F.slk+=dt;if(F.slk>2.4)return lose('魚脫鉤了','線不能一直鬆著'),by}else F.slk=0;if(F.d<=.03)land();return by-.08}

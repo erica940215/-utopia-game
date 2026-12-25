@@ -1,7 +1,7 @@
 // 首領：四個地方各有一隻小首領，地圖南邊的第九煉油廠有一隻大的。每一隻的打法都不一樣
 import {A,T,U,prop as mesh} from './assets.js';
 import {X,fx,puff} from './gfx.js';
-import {G,Zombie,rn,pick,clamp,angd,blast,burn,people,nearP,minD,eqv,eqh,gain,lvl} from './actors.js';
+import {G,Zombie,rn,pick,clamp,angd,blast,burn,people,nearP,minD,eqv,eqh,gain,lvl,shm} from './actors.js';
 import {TN,Gd,seed,rr,prop,pad,addFur} from './town.js';
 import {ZT,ITEMS} from './data.js';
 import {bldAt} from './stream.js';
@@ -78,7 +78,7 @@ const RG={};const ring=()=>RG.r||(RG.r=(()=>{const g=new T.RingGeometry(.93,1,40
 const mt=(c,a)=>new T.MeshBasicMaterial({color:c,transparent:true,opacity:a,depthWrite:false,blending:T.AdditiveBlending});
 function tele(x,z,r,t,o={}){const m=new T.Group(),c=o.c||0xff3a20;if(o.len){const a=new T.Mesh(bar(),mt(c,.2)),b=new T.Mesh(bar(),mt(c,.34));a.scale.set(r*2,1,o.len);b.scale.set(r*2,1,.01);m.add(a,b);m.rotation.y=o.a;m.userData.len=o.len}else{const a=new T.Mesh(ring(),mt(c,.85)),b=new T.Mesh(disc(),mt(c,.26));a.scale.setScalar(r);b.scale.setScalar(.01);m.add(a,b)}m.position.set(x,.09,z);X.scene.add(m);st.tele.push({m,x,z,r,t,T:t,o})}
 // 打在自己身上的傷害。每個人只算自己的
-const me=(x,z,r,d,o={})=>{const P=G.P;if(P.dead)return false;const q=Math.hypot(P.x-x,P.z-z);if(q>r)return false;if(P.car){P.car.hp=Math.max(1,P.car.hp-d*.35);X.shake=.4;return true}if(o.los&&Gd.los(x,z,(P.x-x)/(q||1),(P.z-z)/(q||1),q,1)<q-.5)return false;const df=[.8,1,1.2,.5][G.S.diff];let a=0;for(const k in G.S.eq)if(G.S.eq[k])a+=ITEMS[G.S.eq[k]].arm||0;P.inv=0;P.hurt(d*df*(1-Math.min(.6,a*.65)),x,z,'boss');if(o.kn&&!P.dead){P.stand();P.vx+=(P.x-x)/(q||1)*o.kn;P.vz+=(P.z-z)/(q||1)*o.kn;P.kbT=.32;P.kbx=(P.x-x)/(q||1)*o.kn;P.kbz=(P.z-z)/(q||1)*o.kn;if(o.kn>5)P.once('Hit_Knockback',.55,true)}if(o.w&&Math.random()<o.w)g.wound('cut');return true};
+const me=(x,z,r,d,o={})=>{const P=G.P;if(P.dead)return false;const q=Math.hypot(P.x-x,P.z-z);if(q>r)return false;if(P.car){P.car.hp=Math.max(1,P.car.hp-d*.35);X.shake=.4;return true}if(o.los&&Gd.los(x,z,(P.x-x)/(q||1),(P.z-z)/(q||1),q,1)<q-.5)return false;const df=[.8,1,1.2,.5][G.S.diff];let a=0;for(const k in G.S.eq)if(G.S.eq[k])a+=ITEMS[G.S.eq[k]].arm||0;P.inv=0;P.hurt(d*df*(1-Math.min(.6,a*.65)),x,z,o.s||'boss');if(o.kn&&!P.dead){P.stand();P.vx+=(P.x-x)/(q||1)*o.kn;P.vz+=(P.z-z)/(q||1)*o.kn;P.kbT=.32;P.kbx=(P.x-x)/(q||1)*o.kn;P.kbz=(P.z-z)/(q||1)*o.kn;if(o.kn>5)P.once('Hit_Knockback',.55,true)}if(o.w&&Math.random()<o.w)g.wound('cut');return true};
 export const later=(t,fn)=>st.q.push({t,fn});
 export const send=(k,o)=>{const m={e:'bx',k,...o};if(G.net)G.ev(m);recv(m)};
 const F2=v=>+v.toFixed(2);
@@ -93,7 +93,7 @@ export function recv(m){const z=m.i!=null?G.Z.find(z=>z.id===m.i):null,x=m.x,zz=
  case'line':tele(x,zz,m.r,m.t,{len:m.len,a:m.a});break;
  case'scream':tele(x,zz,m.r,m.t,{c:0xc85aff,fn(){sfx('scrm',1,1,x,zz);X.shake=Math.max(X.shake,Math.hypot(G.P.x-x,G.P.z-zz)<20?.35:0);for(let k=0;k<3;k++)puff(x,1.6,zz,{c:0xb05aff,a:.4,s0:.5,s1:m.r*1.4,life:.45+k*.14,add:true});const P=G.P,d=Math.hypot(P.x-x,P.z-zz);if(d<m.r&&!P.car){P.inv=0;P.hurt(m.d,x,zz,'boss');G.S.st=Math.max(0,G.S.st-45);P.slowT=2.4;if(!P.dead)g.say('耳朵嗡嗡作響，腳步變重了',1)}}});break;
  case'roar':sfx(m.big?'roar1':'roar2',1,1,x,zz);X.shake=Math.max(X.shake,Math.hypot(G.P.x-x,G.P.z-zz)<30?.5:0);puff(x,2.4,zz,{c:0xb03a2a,a:.4,s0:.6,s1:9,life:.7});break;
- case'hit':/* 衝撞、撲擊直接碰到人 */me(x,zz,m.r,m.d,{kn:m.kn||6,w:m.w??.3});break;
+ case'hit':/* 衝撞、撲擊直接碰到人 */me(x,zz,m.r,m.d,{kn:m.kn||6,w:m.w??.3,s:m.s});break;
  case'crash':sfx('metal1',1,.7,x,zz);sfx('slam',.7,1.1,x,zz);fx.dust(x,zz,14);fx.spark(x,1,zz,12);X.shake=Math.max(X.shake,Math.hypot(G.P.x-x,G.P.z-zz)<22?.5:0);break;
  case'jump':if(z){z.jp={x0:m.x0,z0:m.z0,x,z:zz,t:0,T:m.t,h:m.h||2.2}}tele(x,zz,m.r,m.t,{fn(){sfx('flesh2',.9,.8,x,zz);fx.dust(x,zz,8);me(x,zz,m.r,m.d,{kn:4.5,w:.35})}});break;
  case'vent':for(const q of GS)if(Math.hypot(q.x-x,q.z-zz)<400)gas(rn(PL.ax-16,PL.ax+16),rn(PL.az-13,PL.az+13),3.2,13);sfx('hiss',1,.8,PL.ax,PL.az);break;
@@ -138,7 +138,8 @@ G.hooks.bai=(z,dt,pd,dx,dz,P)=>{const t=z.t,id=t.bid;if(id=='echo')return G.hook
  return false};
 function call(z,n,ks){for(let i=0;i<n;i++){const p=L.spot(z.x,z.z,7,17,false);if(!p||minD(p[0],p[1])<4)continue;const e=Zombie.get(pick(ks),p[0],p[1],{mode:2});e.lost=-20;G.Z.push(e);fx.dust(p[0],p[1],5)}}
 // 首領身上的特殊防禦。回傳傷害倍率
-G.hooks.bdm=(z,dx,dz)=>{const t=z.t,f=dx*Math.sin(z.ry)+dz*Math.cos(z.ry);if(z.weak)return t.big?1.7:1.6;if(t.shield&&(dx||dz)&&f<-.25&&z.S!='stun'){fx.spark(z.x+Math.sin(z.ry)*.8,1.2,z.z+Math.cos(z.ry)*.8,3);if(Math.random()<.5)sfx('metal3',.4,rn(.9,1.2),z.x,z.z);return .28}if(t.big&&(dx||dz))return f>.35?1.75:.85;return 1};
+G.hooks.bdm=(z,dx,dz)=>shm('boss')*bdm_(z,dx,dz);
+const bdm_=(z,dx,dz)=>{const t=z.t,f=dx*Math.sin(z.ry)+dz*Math.cos(z.ry);if(z.weak)return t.big?1.7:1.6;if(t.shield&&(dx||dz)&&f<-.25&&z.S!='stun'){fx.spark(z.x+Math.sin(z.ry)*.8,1.2,z.z+Math.cos(z.ry)*.8,3);if(Math.random()<.5)sfx('metal3',.4,rn(.9,1.2),z.x,z.z);return .28}if(t.big&&(dx||dz))return f>.35?1.75:.85;return 1};
 // 尖叫前打得夠重可以打斷
 G.hooks.bhit=(z,d)=>{if(z.brk_&&z.S=='cast'){z.bd=(z.bd||0)+d;if(z.bd>z.max*.07){z.bd=0;z.brk_=0;z.S='stun';z.sT_=1.8;z.weak=1;for(const t of st.tele)if(Math.hypot(t.x-z.x,t.z-z.z)<1)t.t=t.kill=0;send('an',{i:z.id,an:['Hit_Knockback',.8]});g.wsay('打斷牠的尖叫了！')}}};
 
@@ -149,7 +150,7 @@ G.hooks.ray=(ox,oz,dx,dz,end,dmg)=>{for(const b of st.brl){if(b.off)continue;con
 G.hooks.bblast=(x,z,r)=>{for(const b of st.brl)if(!b.off&&Math.hypot(b.x-x,b.z-z)<r+.4)later(.16,()=>boom(b))};
 
 // ---- 倒下：掉東西、開保險庫
-G.hooks.bkill=z=>{if(z.t.bid=='echo')return G.hooks.eckill(z);const S=G.S,d=by(z.t.bid),n=(S.flags['bn'+d.id]||0)+1;S.flags['bk'+d.id]=S.day;S.flags['bn'+d.id]=n;st.al.delete(d.id);delete st.hp[d.id];const it=O.roll('mini','bd'+d.id+n+S.day,d.big?1.25:1);it.core=(it.core||0)+(d.big?3:1);if(d.big){it.trophy=1;it.tag=(it.tag||0)+8;it.serum=1}else if(!S.flags.rgate&&!O.has('keyc'))it.keyc=1;if(d.id=='doc')it.serum=1;if(d.id=='cap')it['w:baton:180']=1;g.dropAt(z.x+rn(-.6,.6),z.z+rn(-.6,.6),it);
+G.hooks.bkill=z=>{if(z.t.bid=='echo')return G.hooks.eckill(z);G.hooks.nw?.('boss',{n:z.t.n});const S=G.S,d=by(z.t.bid),n=(S.flags['bn'+d.id]||0)+1;S.flags['bk'+d.id]=S.day;S.flags['bn'+d.id]=n;st.al.delete(d.id);delete st.hp[d.id];const it=O.roll('mini','bd'+d.id+n+S.day,d.big?1.25:1);it.core=(it.core||0)+(d.big?3:1);if(!d.big)it['tr_'+d.id]=1;if(d.big){it.trophy=1;it.tag=(it.tag||0)+8;it.serum=1}else if(!S.flags.rgate&&!O.has('keyc'))it.keyc=1;if(d.id=='doc')it.serum=1;if(d.id=='cap')it['w:baton:180']=1;g.dropAt(z.x+rn(-.6,.6),z.z+rn(-.6,.6),it);
  if(d.big)for(const f of TN.fur.values())if(f.t=='vlt'){delete S.cont[f.id];f._g=null;S.rg[f.id]=n-1}G.M.pts+=d.big?10:2;g.saveMeta();if(G.net)G.ev({e:'bx',k:'dead',id:d.id,x:F2(z.x),z:F2(z.z),n});fall({id:d.id,x:z.x,z:z.z});S.log.push([S.day,`打倒了${d.w}的${z.t.n}。`]);g.save()};
 function fall(m){const d=by(m.id);if(!d)return;st.mus=0;music(G.nt>.6?'m_night':'m_day');sfx('win',.8);g.ui_.banner(ZT['b_'+d.id].n+'倒下了',d.big?'保險庫的鎖開了。去西邊牆角看看':'身上掉了東西',false);G.S.mood=Math.min(100,G.S.mood+(d.big?30:12));if(!G.auth){G.M.pts+=d.big?10:2;g.saveMeta()}for(const f of TN.fur.values())if(f.t=='vlt')f._g=null}
 
