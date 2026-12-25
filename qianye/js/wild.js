@@ -2,7 +2,7 @@
 import {A,T,animal} from './assets.js';
 import {X,fx,puff} from './gfx.js';
 import {G,rn,pick,clamp,angd,gain,lvl,mates} from './actors.js';
-import {TN,Gd,onRoad,blockAt,W,H} from './town.js';
+import {TN,Gd,onRoad,blockAt,W,H,gw} from './town.js';
 import {bldAt} from './stream.js';
 import * as O from './ops.js';
 import * as Ck from './cook.js';
@@ -16,9 +16,11 @@ const R0=s=>()=>{s.v=(s.v*16807)%2147483647;return(s.v-1)/2147483646};
 const frst=(x,z)=>String(blockAt(x,z)||' ')[0]=='f'&&!(Math.abs(x-488)<30&&Math.abs(z-96)<30);
 const open=(x,z,r=.7)=>!Gd.blocked(x,z)&&!bldAt(x,z)&&!onRoad(x,z)&&!Wt.lakeAt(x,z,1.2)&&[[r,0],[-r,0],[0,r],[0,-r]].every(([a,b])=>!Gd.blocked(x+a,z+b));
 // ---- 長在野外的東西。小鎮生成完才加在最後面，編號不會變
-export function gen(){const r=R0({v:77123}),L=[['herb4','herb',64,1.05],['shroom4','shroom',46,1.1],['sberry4','berry',20,.8]];for(const[m,it,n,s]of L)for(let k=0,t=0;k<n&&t<4000;t++){const x=6+r()*(W-12),z=6+r()*(H-12);const lk=it=='herb'&&k%3==0?Wt.lakeAt(x,z,9):null;if(!(lk||frst(x,z))||!open(x,z,.5)||TN.props.some(p=>p.wild&&Math.hypot(p.x-x,p.z-z)<5))continue;TN.props.push({i:TN.props.length,m,x,z,r:r()*6.28,s:s*(.85+.3*r()),y:0,tint:null,k:1,wild:1,it,veg:1});k++}
+// 東區的野草、蘑菇和鹿：接在後面
+export function gen2(){const S=[...SP];gen(640);SP.unshift(...S);SP.forEach((s,i)=>s.i=i)}
+export function gen(X0=0){const r=R0({v:77123+X0}),L=[['herb4','herb',X0?34:64,1.05],['shroom4','shroom',X0?20:46,1.1],['sberry4','berry',X0?10:20,.8]];for(const[m,it,n,s]of L)for(let k=0,t=0;k<n&&t<4000;t++){const x=X0+6+r()*(gw()-X0-12),z=6+r()*(H-12);const lk=it=='herb'&&k%3==0?Wt.lakeAt(x,z,9):null;if(!(lk||frst(x,z))||!open(x,z,.5)||TN.props.some(p=>p.wild&&Math.hypot(p.x-x,p.z-z)<5))continue;TN.props.push({i:TN.props.length,m,x,z,r:r()*6.28,s:s*(.85+.3*r()),y:0,tint:null,k:1,wild:1,it,veg:1});k++}
  // 鹿群住的地方
- SP.length=0;const q=R0({v:5511});for(let t=0;SP.length<9&&t<6000;t++){const x=14+q()*(W-28),z=14+q()*(H-28);if(!frst(x,z)||!open(x,z,1.5)||SP.some(s=>Math.hypot(s.x-x,s.z-z)<62)||[[14,0],[-14,0],[0,14],[0,-14]].some(([a,b])=>onRoad(x+a,z+b)))continue;const n=2+(q()*3|0),i=SP.length;SP.push({i,x,z,n,st:q()<.55})}}
+ SP.length=0;const q=R0({v:5511+X0});for(let t=0;SP.length<(X0?4:9)&&t<6000;t++){const x=X0+14+q()*(gw()-X0-28),z=14+q()*(H-28);if(!frst(x,z)||!open(x,z,1.5)||SP.some(s=>Math.hypot(s.x-x,s.z-z)<62)||[[14,0],[-14,0],[0,14],[0,-14]].some(([a,b])=>onRoad(x+a,z+b)))continue;const n=2+(q()*3|0),i=SP.length;SP.push({i,x,z,n,st:q()<.55})}}
 const SP=[];export const spots=()=>SP;
 const BACK=6; // 打到的鹿幾天後又有新的
 const alive=(i,j)=>{const v=G.S.px?.['w'+i+'_'+j];return!v||G.S.day-v>=BACK};

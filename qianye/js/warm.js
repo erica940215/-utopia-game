@@ -1,11 +1,12 @@
 // 開場先把著色器、貼圖、延後建立的模型都準備好。不然第一次看到某樣東西時，畫面會停一下
-import {A,T,animal,beast} from './assets.js';
+import {A,T,animal,beast,paintMat} from './assets.js';
 import {X,cutProp,isPhone} from './gfx.js';
 import {gmat,GRC,readyMats} from './stream.js';
 import {bankMat} from './water.js';
 import {mats as sewer} from './sewer.js';
 import {samples as cellar} from './base.js';
 import {crackMat} from './rebuild.js';
+import {mats as homeMk} from './homemk.js';
 import {Zombie} from './actors.js';
 let G_=null;const done=new Set();
 // 每一種「材質 × 畫法」放一個小樣本：之後真的用到時，瀏覽器直接拿編好的來用
@@ -14,8 +15,8 @@ function samples(){if(G_)return G_;readyMats();const g=G_=new T.Group();const P=
  const add=(geo,m,k='')=>{let q;if(k.includes('i')){q=new T.InstancedMesh(geo,m,1);q.setMatrixAt(0,M4);if(k.includes('c'))q.setColorAt(0,W)}else if(k.includes('l'))q=new T.LineSegments(geo,m);else{q=new T.Mesh(geo,m);if(geo===V)q.scale.setScalar(.01)}q.castShadow=k.includes('s');q.receiveShadow=true;q.frustumCulled=false;g.add(q);return q};
  const S=o=>new T.MeshStandardMaterial(o),B=o=>new T.MeshBasicMaterial(o),D=T.DoubleSide,tr={transparent:true,depthWrite:false};
  // 頂點色的東西：道具、角色、草、作物、樹葉
- const dep=t=>new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking,map:t,alphaTest:.45,side:D});cutProp();crackMat();
- for(const k of['','i','ic'])add(V,A.mats.prop,k+'s');for(const k of['grass','crop','cutp'])for(const i of['','i'])add(V,A.mats[k],i+'s');
+ const dep=t=>new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking,map:t,alphaTest:.45,side:D});cutProp();crackMat();homeMk();
+ for(const k of['','i','ic'])add(V,A.mats.prop,k+'s');add(V,paintMat('blk'),'s');for(const k of['grass','crop','cutp'])for(const i of['','i'])add(V,A.mats[k],i+'s');
  for(const k in A.mats)if(k.startsWith('leaf_'))for(const i of['','i'])add(P,A.mats[k],i+'s').customDepthMaterial=dep(A.mats[k].map);
  for(const f of[()=>animal('deer'),()=>beast('cow')])try{const q=f();q.root.scale.setScalar(.01);g.add(q.root)}catch{}
  // 地面、牆面、招牌

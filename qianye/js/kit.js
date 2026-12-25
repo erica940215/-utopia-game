@@ -1,7 +1,8 @@
 // 新道具：醫療、投擲物、保養、弩箭回收、夜視鏡、命中提示
+import * as Ff from './ff.js';
 import {A,T,prop} from './assets.js';
 import {X,fx,puff} from './gfx.js';
-import {G,lvl,bf,rn,clamp,blast,eqh,gain,angd,shoot,setSmoke,setStep} from './actors.js';
+import {G,lvl,bf,rn,clamp,blast,eqh,gain,angd,shoot,setSmoke,setStep,KN} from './actors.js';
 import {ITEMS,WEAPONS,gs} from './data.js';
 import {Gd} from './town.js';
 import {bldAt} from './stream.js';
@@ -10,7 +11,8 @@ import {dressGun} from './rig.js';
 import * as O from './ops.js';
 import * as L from './life.js';
 import * as g from './game.js';
-export const THROW=['gren','pipeb','molo','tkn','flashb','smokeb','flare','bait'];
+const TUNE={harm:[1,1.12,1.26,1.5,1.26,1.12,1],mbox:[1.5,1.26,1.68,1.5,1.26,1,1.12,1.26,1]},TKS={harm:'很久沒聽到音樂了',mbox:'發條轉完了，最後一個音拖得很長',album:'照片裡的人在海邊。不知道他們現在在哪',plush:'布偶不會說話，但也不會走掉',snowg:'小房子裡下雪了，裡面的人什麼都不知道',ctrl:'破了自己的紀錄',cards:'一個人玩接龍，差一張就解開'};
+export const THROW=['gren','pipeb','molo','tkn','shur','cryo','tnt','flashb','smokeb','flare','bait'];
 export const pickThrow=()=>{const S=G.S;return S.thr&&S.inv[S.thr]>0?S.thr:THROW.find(k=>S.inv[k]>0)||null};
 // 回傳 true 表示這個道具由這裡處理
 export function use(k,eat){const S=G.S,ui=G.ui,say=g.say,hp=n=>S.hp=Math.min(g.maxHp(),S.hp+n);
@@ -19,6 +21,10 @@ export function use(k,eat){const S=G.S,ui=G.ui,say=g.say,hp=n=>S.hp=Math.min(g.m
  if(k=='cureS'){if(!(S.inf>0))return say('你沒有被感染。這是要打在殭屍身上的'),true;eat(1.2,'幫自己打解藥',()=>{O.take(k);S.inf=0;hp(20);say('身體裡那個聲音不見了');sfx('cure',.6);ui.hud()});return true}
  if(k=='morph'){eat(.9,'注射嗎啡',()=>{O.take(k);S.pain=Math.max(S.pain,720);hp(25);S.mood=Math.min(100,S.mood+6);say('疼痛慢慢退了');sfx('ok2',.6);ui.hud()});return true}
  if(k=='adren'){eat(.6,'注射腎上腺素',()=>{O.take(k);S.adr=90;S.st=100;S.en=Math.min(100,S.en+20);say('心跳得很快！九十秒內不會累');sfx('ok2',.7);ui.hud()});return true}
+ if(k=='inhal'){eat(.7,'用吸入器',()=>{O.take(k);S.st=100;S.adr=Math.max(S.adr||0,60);say('呼吸順多了');sfx('ok2',.5);ui.hud()});return true}
+ if(k=='icepk'){eat(1.4,'冰敷',()=>{O.take(k);S.pain=Math.max(S.pain,240);hp(6);say('腫的地方消下去一點');sfx('cloth',.6);ui.hud()});return true}
+ if(k=='sleepp'){eat(.8,'吃安眠藥',()=>{O.take(k);S.slp=S.min+480;say('眼皮開始變重。趁現在去睡');sfx('ok',.5);ui.hud()});return true}
+ if(ITEMS[k].tk){const T_=S.tkT||(S.tkT={}),it=ITEMS[k];if(S.min-(T_[k]??-1e9)<it.tk)return say(`剛剛才玩過，再等 ${Math.ceil((it.tk-(S.min-T_[k]))/60)} 小時會比較有感覺`),true;ui.close();g.busy(3,it.n=='口琴'?'吹口琴':it.n=='相簿'?'翻相簿':'拿著'+it.n+'發呆',()=>{T_[k]=S.min;S.mood=Math.min(100,S.mood+it.mood);TUNE[k]?.forEach((f,i)=>setTimeout(()=>sfx(k=='mbox'?'ring':'coin',.35,f),i*(k=='mbox'?230:190)));G.hooks.tune?.(k);say(TKS[k]||'心情好了一點');ui.hud()},{anim:'Interact'});return true}
  if(k=='saline'){ui.close();g.busy(2.4,'打點滴',()=>{O.take(k);S.water=Math.min(100,S.water+40);S.sal=(S.sal||0)+45;gain('aid',6);say('體力慢慢回來了');ui.hud()},{anim:'Fixing_Kneeling'});return true}
  if(k=='medk'){ui.close();g.busy(3.4,'處理所有傷口',()=>{O.take(k);for(const w of S.wounds){w.band=1;w.cl=1;w.sep=0;w.t*=.6}hp(60);gain('aid',16);say('傷口都處理好了');sfx('ok2',.6);ui.hud()},{anim:'Fixing_Kneeling'});return true}
  if(k=='repk'){const w=S.weps[S.cur],x=w&&WEAPONS[w.id];if(!x||x.t!='melee'||!x.dur)return say('先把要保養的近戰武器拿在手上',1),true;if(w.id=='torch')return say('火把燒完就沒了，沒辦法保養',1),true;if(w.dur>=x.dur*.95)return say(`${x.n}還很好，不用保養`),true;ui.close();g.busy(2.6,'保養'+x.n,()=>{O.take(k);w.dur=Math.min(x.dur,w.dur+x.dur*.6);gain('mech',6);say(`${x.n}保養好了`);sfx('metal2',.6);ui.hud()},{anim:'Fixing_Kneeling'});return true}
@@ -30,18 +36,20 @@ G.smk=[];const FL=[],PB=[],BO=[];
 export function land(p){const x=p.tx,z=p.tz;
  if(p.id=='smokeb'){sfx('hiss',.9,1,x,z);G.smk.push({x,z,r:1.2,R:4.4,t:14});return true}
  if(p.id=='flashb'){sfx('fbang',1,1,x,z);X.muz.position.set(x,1.6,z);X.muz.intensity=260;for(let i=0;i<10;i++)puff(x+rn(-.3,.3),.8,z+rn(-.3,.3),{vx:rn(-3,3),vy:rn(0,3),vz:rn(-3,3),c:0xffffff,a:4,s0:.8,s1:.1,life:.22,add:true});if(Math.hypot(G.P.x-x,G.P.z-z)<4)G.flashT=1;if(!p.ro){stun(x,z,6.5,4);if(G.net)G.ev({e:'sn',x:+x.toFixed(1),z:+z.toFixed(1),r:6.5,t:4});G.nz(x,z,40,'boom')}return true}
- if(p.id=='tkn'){if(p.ro)return true;const z=zAt(p.tx,p.tz,1.15);if(z){const q=z.mode<2?1.6:1,cr=Math.random()<.15;z.damage(66*q*(1+.05*lvl('melee')+.08*bf('str'))*(cr?2:1),(z.x-p.x0)/9,(z.z-p.z0)/9,1.2,cr);sfx('flesh'+(1+(Math.random()*3|0)),.7,1.1,x,z.z);if(!p.ro)G.hooks.hitm(z,cr);gain('melee',1.4)}else{sfx('metal1',.35,1.6,x,p.tz);fx.spark(x,.6,p.tz,2)}if(Math.random()<.82)G.hooks.bolt(x+rn(-.3,.3),p.tz+rn(-.3,.3),'tkn');return true}
+ if(p.id=='cryo'){sfx('hiss',1,.8,x,z);sfx('glass1',.6,1.4,x,z);for(let i=0;i<26;i++){const a=rn(0,6.28),r=rn(.3,3.4);puff(x+Math.sin(a)*r,rn(.2,1.2),z+Math.cos(a)*r,{vx:Math.sin(a)*1.4,vy:.3,vz:Math.cos(a)*1.4,c:0xcdeeff,a:.7,s0:.5,s1:1.7,life:rn(1.2,2.2)})}if(!p.ro){freeze(x,z,3.8,8);if(G.net)G.ev({e:'fz',x:+x.toFixed(1),z:+z.toFixed(1)});G.nz(x,z,12,'glass')}return true}
+ if(KN.has(p.id)){if(p.ro)return true;const z=zAt(p.tx,p.tz,1.15);if(!z&&Ff.on())Ff.at(p.tx,p.tz,.9,66,p.x0,p.z0);if(z){const q=z.mode<2?1.6:1,cr=Math.random()<.15;z.damage((p.id=='shur'?48:66)*q*(1+.05*lvl('melee')+.08*bf('str'))*(cr?2:1),(z.x-p.x0)/9,(z.z-p.z0)/9,1.2,cr);sfx('flesh'+(1+(Math.random()*3|0)),.7,1.1,x,z.z);if(!p.ro)G.hooks.hitm(z,cr);gain('melee',1.4)}else{sfx('metal1',.35,1.6,x,p.tz);fx.spark(x,.6,p.tz,2)}if(Math.random()<.82)G.hooks.bolt(x+rn(-.3,.3),p.tz+rn(-.3,.3),p.id);return true}
  if(p.id=='flare'){if(p.dm&&!p.ro){const e=zAt(p.tx,p.tz,1.3);if(e){e.damage(p.dm,(e.x-p.x0)/9,(e.z-p.z0)/9,1.6);e.afx?.({b:6});G.hooks.hitm(e,0)}}const m=prop('flares');m.position.set(x,.06,z);m.rotation.y=rn(0,6);X.scene.add(m);const l={x,y:1.1,z,i:46,r:16,c:0xff5a3a,always:1,flick:1,core:1};G.lamps.push(l);FL.push({x,z,t:32,k:0,m,l,ro:p.ro});sfx('hiss',.7,1.2,x,z);return true}
  if(p.id=='pipeb'){const m=prop('pipeb');m.position.set(x,.05,z);X.scene.add(m);PB.push({x,z,t:2.6,k:0,m,ro:p.ro});return true}
- if(p.id=='a40'&&p.ro)return true;
+ if((p.id=='a40'||p.id=='rocket')&&p.ro)return true;
  return p.ro}
+export function freeze(x,z,r,t){for(const e of G.Z){if(e.dead||Math.hypot(e.x-x,e.z-z)>r+e.rad)continue;e.frz=t*(e.t.boss?.3:1);e.m.userData.flash.value=.2;if(!e.net){e.st=Math.max(e.st,e.frz);e.pend=0;e.sn=Math.max(e.sn||0,e.frz)}}}
 export function stun(x,z,r,t){for(const e of G.Z)if(!e.dead&&!e.net&&Math.hypot(e.x-x,e.z-z)<r&&Gd.los(x,z,(e.x-x)/(Math.hypot(e.x-x,e.z-z)||1),(e.z-z)/(Math.hypot(e.x-x,e.z-z)||1),Math.hypot(e.x-x,e.z-z),1)>=Math.hypot(e.x-x,e.z-z)-.6){e.st=Math.max(e.st,e.t.boss?t*.35:t);e.pend=0;e.sn=e.st;if(e.mode<2)e.wake(x,z,6)}}
 // 煙霧裡看不到
 export const smoked=(x0,z0,x1,z1)=>{for(const s of G.smk){const r=s.r*.8,dx=x1-x0,dz=z1-z0,l=dx*dx+dz*dz||1,t=clamp(((s.x-x0)*dx+(s.z-z0)*dz)/l,0,1);if(Math.hypot(x0+dx*t-s.x,z0+dz*t-s.z)<r)return true}return false};
 setSmoke(smoked);
 // ---- 弩箭：沒斷的可以撿回來
 const zAt=(x,z,r)=>{let b=null;for(const e of G.Z){if(e.dead)continue;const d=Math.hypot(e.x-x,e.z-z)-e.rad*.5;if(d<r){r=d;b=e}}return b};
-const BM_={bolt:['boltp',.32,-1.1,.9],arrow:['arrow1',.62,-1.1,1],harp:['harp1',.74,-1.05,1],tkn:['tknife',.2,2.7,1.1]};
+const BM_={bolt:['boltp',.32,-1.1,.9],arrow:['arrow1',.62,-1.1,1],harp:['harp1',.74,-1.05,1],tkn:['tknife',.2,2.7,1.1],shur:['i_shur',.03,0,.8]};
 G.hooks.bolt=(x,z,k='bolt')=>{if(BO.length>30){BO[0].m.removeFromParent();BO.shift()}const[n,y,r,s]=BM_[k]||BM_.bolt,m=prop(n);m.scale.set(s,s,s);m.position.set(x,y+G.gy(x,z),z);m.rotation.set(0,rn(0,6),r+rn(-.12,.12));X.scene.add(m);BO.push({x,z,m,k,t:0})};
 // ---- 命中提示
 G.hooks.hitm=(z,hd)=>{const d=z.dead||z.hp<=0;G.hm={x:z.x,y:1.5*(z.s||1),z:z.z,t:d?.34:.2,k:d?2:hd?1:0};sfx(d?'killm':'hitm',d?.4:.28,hd?1.25:1)};

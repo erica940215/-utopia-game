@@ -14,6 +14,7 @@ import {ITEMS,WEAPONS,BUILD,FT,CROPS,SEAT,LAY} from './data.js';
 import * as g from './game.js';
 import {sfx} from './sfx.js';
 import {X,fx} from './gfx.js';
+import {T} from './assets.js';
 import * as Ev from './events.js';
 import * as Wh from './wh.js';
 import * as Farm from './farm.js';
@@ -35,22 +36,32 @@ import * as Mk from './market.js';
 import * as Hy from './homey.js';
 import * as Cu from './cure.js';
 import * as Rb from './rebuild.js';
+import * as Ea from './east.js';
+import * as Sy from './story.js';
 const say=(t,b)=>G.say(t,b);const S_=()=>G.S;
 const near=(b)=>{const P=G.P;const nx=clamp(P.x,b.x-b.hw,b.x+b.hw),nz=clamp(P.z,b.z-b.hd,b.z+b.hd);return[Math.hypot(P.x-nx,P.z-nz),nx,nz]};
 const see=(x,z,slack=.35)=>{const P=G.P,d=Math.hypot(x-P.x,z-P.z);return d<.25||Gd.los(P.x,P.z,(x-P.x)/d,(z-P.z)/d,d)>=d-slack};
-export function find(){const P=G.P,S=G.S,c=[];if(S.rd){let t=null;Rd.acts((d,x,z,b,f)=>t=f());return t}const add=(d,x,z,bias,mk)=>{const a=d<.05?0:Math.abs(angd(X.tp?X.az+Math.PI:P.ry,Math.atan2(x-P.x,z-P.z)));c.push([d+a*.42+bias,mk])};const here=bldAt(P.x,P.z);
- Gd.near(P.x,P.z,1.95,q=>{if(q.f&&!q.f.gone){const[d,x,z]=near(q.f);if(d<1.02&&see(x,z,.12)){const e=FT[q.f.t];if(!e.wt||e.phone||e.radio||e.map||e.cap||e.sit||e.sleep||e.cook||e.water||e.tv||e.craft||e.light||e.plant||d<.5)add(d,x,z,(e.cap&&!e.sleep&&!e.sit&&!e.cook&&!e.water&&!e.craft&&!e.radio&&S.cont[q.f.id]&&!Object.keys(S.cont[q.f.id]).length&&!q.f.b?.own?.4:0)+(e.phone&&S.phase=="prep"&&!S.flags.loan?-.9:e.phone||e.radio||e.map?-.12:e.cap||e.sit||e.sleep||e.cook||e.pump||e.water||e.toilet||e.tv||e.craft||e.pray||q.f.core?0:.8),()=>furT(q.f))}}
-  if(q.op){const o=q.op;const d=Math.hypot(P.x-o.x,P.z-o.z);if(d<1.3+(o.w>2?.7:0)+(o.k=='win'&&here===o.b?.6:0)&&see(o.x,o.z,.5))add(d*(o.k=='win'?.8:.65),o.x,o.z,o.k=='win'?.3:G.Z.some(z=>!z.dead&&z.mode==2&&z.pd<12)?-.7:-.15,()=>opT(o))}
+export function find(){const P=G.P,S=G.S,c=[];if(S.rd){let t=null;Rd.acts((d,x,z,b,f)=>t=f());return t}const add=(d,x,z,bias,mk,bx)=>{const a=d<.05?0:Math.abs(angd(X.tp?X.az+Math.PI:P.ry,Math.atan2(x-P.x,z-P.z)));c.push([d+a*.42+bias,mk,bx,x,z,bias])};const fbx=(f,h)=>({x:f.x,z:f.z,hw:f.hw||.3,hd:f.hd||.3,y0:f.y||0,h:(f.y||0)+(h||f.h||.9)});const here=bldAt(P.x,P.z);
+ Gd.near(P.x,P.z,1.95,q=>{if(q.f&&!q.f.gone){const[d,x,z]=near(q.f);if(d<1.02&&see(x,z,.12)){const e=FT[q.f.t];if(!e.wt||e.phone||e.radio||e.map||e.cap||e.sit||e.sleep||e.cook||e.water||e.tv||e.craft||e.light||e.plant||d<.5)add(d,x,z,(e.cap&&!e.sleep&&!e.sit&&!e.cook&&!e.water&&!e.craft&&!e.radio&&S.cont[q.f.id]&&!Object.keys(S.cont[q.f.id]).length&&!q.f.b?.own?.4:0)+(e.phone&&S.phase=="prep"&&!S.flags.loan?-.9:e.phone||e.radio||e.map?-.12:e.cap||e.sit||e.sleep||e.cook||e.pump||e.water||e.toilet||e.tv||e.craft||e.pray||q.f.core?0:.8),()=>furT(q.f),fbx(q.f))}}
+  if(q.op){const o=q.op;const d=Math.hypot(P.x-o.x,P.z-o.z);if(d<1.3+(o.w>2?.7:0)+(o.k=='win'&&here===o.b?.6:0)&&see(o.x,o.z,.5))add(d*(o.k=='win'?.8:.65),o.x,o.z,o.k=='win'?.3:G.Z.some(z=>!z.dead&&z.mode==2&&z.pd<12)?-.7:-.15,()=>opT(o),{x:o.x,z:o.z,hw:o.ax?(o.w||1)/2:.12,hd:o.ax?.12:(o.w||1)/2,y0:o.k=='win'?.9:0,h:o.k=='win'?2:2.15})}
   if(q.fence&&!q.fence.dead&&!q.fence.open){const f=q.fence;const[d,x,z]=near({x:f.x,z:f.z,hw:q.hw,hd:q.hd});if(d<.75&&see(x,z))add(d,x,z,.35,()=>fenceT(f))}});
- if(here)for(const f of here.fur)if(!f.gone&&FT[f.t].top){const[d,x,z]=near(f);if(d<1&&see(x,z,.3))add(d,x,z,.4,()=>furT(f))}
- for(const b of G.B){if(b.d.till){const d=Math.hypot(b.x-P.x,b.z-P.z);if(d<1.75)add(d*.45,b.x,b.z,Farm.urgent(b)?.12:.75,()=>bldT(b));continue}const[d,x,z]=near(b);if(d<1.02&&see(x,z))add(d,x,z,b.d.block?0:.35,()=>b.t=='fur'?furT({id:b.fid,t:b.ft,x:b.x,z:b.z,r:b.r*Math.PI/2,hw:b.hw,hd:b.hd,h:b.d.h},b):bldT(b))}
- for(const k of G.cars){if(k.ai||Math.abs(k.x-P.x)>5||Math.abs(k.z-P.z)>5)continue;const d=carDist(P,k);if(d<1.15&&see(k.x,k.z,1.4))add(d,k.x,k.z,.1,()=>carT(k))}
+ if(here)for(const f of here.fur)if(!f.gone&&FT[f.t].top){const[d,x,z]=near(f);if(d<1&&see(x,z,.3))add(d,x,z,.4,()=>furT(f),fbx(f))}
+ for(const b of G.B){if(b.d.till){const d=Math.hypot(b.x-P.x,b.z-P.z);if(d<1.75)add(d*.45,b.x,b.z,Farm.urgent(b)?.12:.75,()=>bldT(b));continue}const[d,x,z]=near(b);if(d<1.02&&see(x,z))add(d,x,z,b.d.block?0:.35,()=>b.t=='fur'?furT({id:b.fid,t:b.ft,x:b.x,z:b.z,r:b.r*Math.PI/2,hw:b.hw,hd:b.hd,h:b.d.h},b):bldT(b),fbx(b,b.d.h))}
+ for(const k of G.cars){if(k.ai||Math.abs(k.x-P.x)>5||Math.abs(k.z-P.z)>5)continue;const d=carDist(P,k);if(d<1.15&&see(k.x,k.z,1.4))add(d,k.x,k.z,.1,()=>carT(k),{x:k.x,z:k.z,hw:Math.max(k.hw,Math.abs(Math.sin(k.r))*k.hl),hd:Math.max(k.hw,Math.abs(Math.cos(k.r))*k.hl),y0:0,h:1.5})}
  for(const z of G.Z)if(z.dead&&z.dt>.8&&Math.hypot(z.x-P.x,z.z-P.z)<1.35&&!z.sr)add(Math.hypot(z.x-P.x,z.z-P.z),z.x,z.z,.3,()=>corpseT(z));
  for(const d of S.drops)if(Math.hypot(d.x-P.x,d.z-P.z)<1.3)add(Math.hypot(d.x-P.x,d.z-P.z)*.6,d.x,d.z,-.1,()=>({x:d.x,z:d.z,y:.4,n:'地上的東西',acts:[{n:'查看',do:()=>G.ui.open('cont',{id:'d'+d.id,n:'地上',cap:999,drop:d})}]}));
  for(const n of G.npc)if(Math.hypot(n.x-P.x,n.z-P.z)<1.6)add(Math.hypot(n.x-P.x,n.z-P.z),n.x,n.z,.5,()=>({x:n.x,z:n.z,y:1.9,n:n.dn?'昏倒的人':'鎮民',acts:[{n:n.dn?'查看':'交談',do:()=>n.talk()}]}));
- Nw.acts(add);Rv.acts(add);Sw.acts(add);Ev.acts(add);Bs.acts(add);Ec.acts(add);Fk.acts(add);Dg.acts(add);Hs.acts(add);Farm.wild(add);Fi.acts(add);Lv.find(add);Td.find(add);Ci.acts(add);Mk.acts(add);Cu.find(add);Cu.acts(add);Wi.acts(add);Rd.whis(add);Rb.acts(add);
+ Nw.acts(add);Rv.acts(add);Sw.acts(add);Ev.acts(add);Bs.acts(add);Ec.acts(add);Fk.acts(add);Dg.acts(add);Hs.acts(add);Farm.wild(add);Fi.acts(add);Lv.find(add);Td.find(add);Ci.acts(add);Mk.acts(add);Cu.find(add);Cu.acts(add);Sy.acts(add);Wi.acts(add);Rd.whis(add);Rb.acts(add);
  for(const M of G.mates)if(M.on&&M.dead&&!M.car){const d=Math.hypot(M.x-P.x,M.z-P.z);if(d<1.7)add(d*.3-1.2,M.x,M.z,0,()=>({x:M.x,z:M.z,y:.6,n:M.nm,acts:[{n:'扶起來',do:()=>g.busy(3,'扶起'+M.nm,()=>{if(M.dead){G.ev({e:'rv',to:M.id});gain('aid',12);sfx('cloth',.8)}},{anim:'Fixing_Kneeling'}),off:null}]}))}
- if(!c.length)return null;c.sort((a,b)=>a[0]-b[0]);const T_=[];for(const e of c.slice(0,5)){const t=e[1]();if(t&&t.acts.length&&T_.length<3)T_.push(t)}if(!T_.length)return null;T_[0].others=T_.slice(1);return T_[0]}
+ if(!c.length)return null;c.sort((a,b)=>a[0]-b[0]);
+ // 準心（第三人稱）或滑鼠（俯視）指到誰就選誰；都沒指到才選最近、最正面的
+ const R=ptr();if(R&&c.length>1){for(const e of c)e[6]=e[0]*.4+aimAt(R,e[2]||{x:e[3],z:e[4],hw:.3,hd:.3,y0:0,h:1.1});c.sort((a,b)=>a[6]-b[6])}
+ const T_=[];for(const e of c.slice(0,7)){const t=e[1]();if(t&&t.acts.length&&T_.length<4){t.bx=e[2]||null;T_.push(t)}}if(!T_.length)return null;T_[0].others=T_.slice(1);return T_[0]}
+const RY={o:new T.Vector3(),d:new T.Vector3()};
+function ptr(){const I=G.input,cam=X.cam;if(X.tp){RY.o.copy(cam.position);cam.getWorldDirection(RY.d);return RY}if(!I.mouse||G.ui.touch||I.sx==null)return null;RY.o.copy(cam.position);RY.d.set(I.sx/X.W*2-1,1-I.sy/X.H*2,.5).unproject(cam).sub(RY.o).normalize();return RY}
+// 視線和一個方塊的關係：打中是負的（越近越前面），沒打中就看差幾度
+function aimAt(R,b){const p=.05,lo=[b.x-b.hw-p,b.y0,b.z-b.hd-p],hi=[b.x+b.hw+p,b.h+p,b.z+b.hd+p],o=[R.o.x,R.o.y,R.o.z],d=[R.d.x,R.d.y,R.d.z];let t0=0,t1=1e9;for(let i=0;i<3;i++){if(Math.abs(d[i])<1e-6){if(o[i]<lo[i]||o[i]>hi[i])t1=-1;continue}let a=(lo[i]-o[i])/d[i],c=(hi[i]-o[i])/d[i];if(a>c)[a,c]=[c,a];t0=Math.max(t0,a);t1=Math.min(t1,c)}if(t1>=t0)return -1.3+t0*.03-(b.hw*b.hd<.12?.12:0);
+ let m=9;for(const y of[b.y0+.15,(b.y0+b.h)/2,b.h]){const x=clamp(o[0]+d[0]*2,lo[0],hi[0]),z=clamp(o[2]+d[2]*2,lo[2],hi[2]);for(const[u,v]of[[b.x,b.z],[x,z]]){const q=[u-o[0],y-o[1],v-o[2]],k=q[0]*d[0]+q[1]*d[1]+q[2]*d[2];if(k<=.1)continue;m=Math.min(m,Math.atan2(Math.hypot(q[0]-d[0]*k,Math.hypot(q[1]-d[1]*k,q[2]-d[2]*k)),k))}}return Math.min(2.4,m*3.2)}
 
 // ---- 容器
 // 搜索技能：第一次翻開時，有機會多拿到一些
@@ -77,7 +88,7 @@ function furT(f,m){const d=FT[f.t],S=G.S,P=G.P,b=f.b||bldAt(f.x,f.z),L_=[],prep=
  if(d.tv&&!pub)q('看電視',()=>tv(f),pw?null:'沒電');if(d.pc&&!pub)q('用電腦',()=>pc(),pw?null:'沒電');
  if((d.light||d.lamp)&&b&&!pub)q(S.off[b.id]?'開燈':'關燈',()=>lights(b));
  if(d.mir)q('照鏡子',()=>G.ui.open('health'));if(d.plant)q('澆花',()=>{if(S.flags['pl'+f.id]==S.day)return say('土還是濕的');if(!g.waterOn()&&!(S.inv.water>0))return say('沒有水',1);if(!g.waterOn()){O.take('water');O.give('empty')}S.flags['pl'+f.id]=S.day;S.mood=Math.min(100,S.mood+4);gain('farm',2);sfx('water',.5);say('葉子好像比較有精神了')});
- if(d.pray)q('禱告',()=>g.busy(3,'禱告',()=>{if(S.flags.pray!=S.day){S.flags.pray=S.day;S.mood=Math.min(100,S.mood+14)}say('教堂裡很安靜')},{anim:'Idle_Loop'}));
+ if(d.pray)q(d.pray>1?'上香':'禱告',()=>g.busy(3,d.pray>1?'上香':'禱告',()=>{if(S.flags.pray!=S.day){S.flags.pray=S.day;S.mood=Math.min(100,S.mood+14)}say(d.pray>1?'香煙慢慢往上飄，心裡安定了一點':'教堂裡很安靜')},{anim:'Idle_Loop'}));if(d.play&&!pub)Ea.play(d,f,q,pw);
  if(d.tank&&m)Hy.tank(m,q);if(d.lab)Cu.labActs(q);
  if(d.disp&&m){const n=Sh.items(m).length;q(n?'看收藏':'擺東西上去',()=>Sh.look(m))}
  if(d.deco)q('看一看',()=>{const k='dc'+f.t;say(d.deco>5?'是你把牠打倒的。':'看著看著，心情好一點');if(S.flags[k]!=S.day){S.flags[k]=S.day;S.mood=Math.min(100,S.mood+d.deco)}});if(d.tgt)q('練習射擊（6 發）',()=>{const w=P.weapon();if(w.t!='gun')return say('先把槍拿在手上',1);if(!(S.inv[w.ammo]>=6))return say('子彈不夠',1);if(g.nearDanger(24))return say('附近有殭屍，先別練',1);g.busy(3.2,'練習射擊',()=>{O.take(w.ammo,6);gain('gun',5);say('手感好多了')},{anim:'Pistol_Idle_Loop',tick:dt=>{P.prT=(P.prT||0)-dt;if(P.prT<0){P.prT=.5;shotSnd(w,rn(.95,1.05));G.nz(P.x,P.z,w.noise,'gun')}}})});
@@ -129,7 +140,7 @@ function carT(c){const S=G.S,P=G.P,L_=[],prep=!g.live();const q=(n,do_,off)=>L_.
  if(c.fuel>12/c.d.tk&&!c.lock)q('抽油',()=>g.busy(3,'抽油',()=>{O.pay({jerry:1});O.give('fuel');c.fuel=Math.max(0,c.fuel-30/c.d.tk);sfx('water',.7);C.saveCar(c)}),O.has('jerry')?c.fuel<30/c.d.tk?'剩下的油不夠一桶':null:'要有空油桶');
  if(c.hp<96)q(`修理（車況 ${c.hp|0}%）`,()=>{const e=O.has('engine');g.busy(4.2-.22*lvl('mech'),'修車',()=>{O.pay(e?{engine:1}:{metal:2});c.hp=lvl('mech')>=10?100:Math.min(100,c.hp+(e?45:14)+4*lvl('mech'));c.glass=Math.max(c.glass,1);sfx('metal3',.8);gain('mech',e?14:8);say(`車況 ${c.hp|0}%`);C.saveCar(c);g.tickMin(20)},{anim:'Fixing_Kneeling'})},!O.tool('wrench')?'要有扳手':O.has('engine')||O.has('metal',2)?null:'要 1 引擎零件，或 2 廢金屬');
  return{x:c.x,z:c.z,y:1.7,n:c.own?'你的皮卡':c.d.n,acts:L_}}
-export function hotwire(){const c=G.drv,S=G.S;if(!c)return;if(c.key){if(c.fuel<=0)return say('油箱是空的',1);if(c.hp<=0)return say('引擎壞了',1);c.on=!c.on;sfx(c.on?'engine':'click',.6,1.2);return}if(!O.tool('sdriver')&&lvl('mech')<2)return say('接線要螺絲起子（或機械 2 級）',1);G.P.busy=null;g.busy(3.4-.22*lvl('mech'),'接線發動',()=>{if(!G.drv)return;if(Math.random()<.5+.1*lvl('mech')){c.key=2;gain('mech',12);if(c.fuel>0&&c.hp>0){c.on=true;sfx('engine',.7,1.2)}say('發動了！');C.saveCar(c)}else{gain('mech',4);say('火花一閃，沒接上。再試一次',1);G.nz(c.x,c.z,8,'step');if(c.alarm&&Math.random()<.5)C.alarm(c)}G.ui.carUI()},{hold:1})}
+export function hotwire(){const c=G.drv,S=G.S;if(!c)return;if(c.key){if(c.fuel<=0)return say('油箱是空的',1);if(c.hp<=0)return say('引擎壞了',1);c.on=!c.on;sfx(c.on?'crank':'click',.7);return}if(!O.tool('sdriver')&&lvl('mech')<2)return say('接線要螺絲起子（或機械 2 級）',1);G.P.busy=null;g.busy(3.4-.22*lvl('mech'),'接線發動',()=>{if(!G.drv)return;if(Math.random()<.5+.1*lvl('mech')){c.key=2;gain('mech',12);if(c.fuel>0&&c.hp>0){c.on=true;sfx('crank',.8)}say('發動了！');C.saveCar(c)}else{gain('mech',4);say('火花一閃，沒接上。再試一次',1);G.nz(c.x,c.z,8,'step');if(c.alarm&&Math.random()<.5)C.alarm(c)}G.ui.carUI()},{hold:1})}
 
 // ---- 自己蓋的東西
 function bldT(b){const S=G.S,L_=[],d=b.d;const q=(n,do_,off)=>L_.push({n,do:do_,off:off||null});
