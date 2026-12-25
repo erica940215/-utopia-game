@@ -41,7 +41,7 @@ export const bfTxt=(k,l)=>{const b=BF[k],v=b[2]*l;return`${b[1]} ${b[3][0]}${v}$
 // 料理的名字：d.種類.主料.配料.品質.效果一.效果二.幾小時.飽足.水分.心情
 export const DT={soup:['fsoup',(a,b)=>a+b+'湯'],cream:['d_cream',(a,b)=>a+b+'濃湯'],pie:['egg',(a,b)=>(a=='麵'||a=='小麥'?b||'原味':a+(b=='麵'||b=='小麥'?'':b))+'煎餅'],fruit:['d_fruit',(a,b)=>a+b+'盤'],stew:['stew',(a,b)=>b?a+'燉'+b:'燉'+a],fish:['gfish',(a,b)=>'烤'+a+b],meat:['d_meat',(a,b)=>'烤'+a+b],egg:['eggs',(a,b)=>b?b+'炒蛋':'荷包蛋'],stir:['cabb',(a,b)=>'炒'+a+b]};
 const sn=k=>k?SN[k]||ITEMS[k]?.n||'':'';
-function dish(k){const p=k.split('.'),t=DT[p[1]];if(!t||p.length<11)return;const q=Math.min(2,+p[4]||0),ef=[p[5],p[6]].filter(Boolean).map(e=>[e.slice(0,3),+e.slice(3)]).filter(e=>BF[e[0]]&&e[1]>0);return{n:QN[q]+t[1](sn(p[2]),sn(p[3])),w:.45,cat:'食物',food:+p[8]||0,water:+p[9]||0,mood:+p[10]||0,rot:3+q,ql:q,ic:t[0],i:'pot',ef,h:+p[7]||0,dish:1}}
+function dish(k){const p=k.split('.'),t=DT[p[1]];if(!t||p.length<11)return;const q=Math.min(2,+p[4]||0),ef=[p[5],p[6]].filter(Boolean).map(e=>[e.slice(0,3),+e.slice(3)]).filter(e=>BF[e[0]]&&e[1]>0);return{n:QN[q]+t[1](sn(p[2]),sn(p[3])),w:.45,cat:'食物',food:+p[8]||0,water:+p[9]||0,mood:+p[10]||0,rot:3+q,ql:q,ic:t[0],i:'pot',ef,h:+p[7]||0,dish:1,hot:1,hp:Math.max(2,Math.round((+p[8]||0)*.16))+q*2}}
 function calc(k){const m=/^(.+)_([12])$/.exec(k);if(m&&QB.has(m[1])){const b=ITEMS[m[1]],q=+m[2],f=QF[q];return{...b,n:QN[q]+b.n,ql:q,q:0,base:m[1],ic:m[1],food:b.food&&Math.round(b.food*f),water:b.water&&Math.round(b.water*f),mood:Math.max(0,b.mood||0)+q*3,p:Math.round((b.p||1)*(1+q))}}return k.startsWith('d.')?dish(k):undefined}
 Object.setPrototypeOf(ITEMS,new Proxy({},{get(t,k){if(typeof k!='string')return t[k];const v=k.length<90&&(k.includes('_')||k[1]=='.')?calc(k):undefined;if(v)Object.defineProperty(ITEMS,k,{value:v});return v??t[k]}}));
 // 只用在圖示的模型
@@ -238,7 +238,7 @@ Object.assign(WEAPONS,{
  cbow:{n:'複合弓',t:'gun',cl:'bow',qt:1,arw:'arrow',arp:.78,dmg:104,rate:.4,range:28,mag:1,ammo:'arrow',spr:.012,rel:1,s:'g_bow',rc:.12,rl:'bow',pierce:2,sil:1,w:1.8,p:640,m:'cboww',fly:'arrow2',bow:'cbow',g:[0,-.01],f:[-.14,.05],muz:.25,noise:3,tip:'比獵弓準也更有力，能穿過兩隻'},
  slshot:{n:'彈弓',t:'gun',cl:'bow',qt:1,dmg:22,rate:.3,range:14,mag:1,ammo:'ball',spr:.04,rel:.55,s:'g_sling',rc:.05,rl:'sling',sil:1,w:.3,p:18,m:'slingw',fly:'ball1',bow:'slshot',g:[0,-.05],f:[-.09,.13],muz:.1,noise:2,tip:'很便宜，沒有聲音，打不痛'},
  nailg:{n:'釘槍',t:'gun',cl:'nail',qt:1,dmg:15,rate:.12,range:9,mag:40,ammo:'nails',spr:.085,rel:1.7,s:'g_nail',auto:1,rc:.05,rl:'mag',w:2.4,p:150,m:'nailgw',fly:'nail1',g:[-.05,.055],muz:.19,noise:13,tip:'吃蓋東西用的釘子，聲音不大，打不遠'},
- flamet:{n:'噴火器',t:'gun',cl:'fl',qt:1,fl:1,dmg:7,rate:.07,range:6.4,mag:60,ammo:'fgas',spr:.1,rel:3,s:'flame',auto:1,rc:.02,rl:'mag',w:9,slow:.9,p:1400,m:'flamew',g:[-.17,.08],f:[.126,.14],muz:.5,noise:20,tip:'前面一整片都燒到，離開火焰還會繼續燒'},
+ flamet:{n:'噴火器',t:'gun',cl:'fl',qt:1,fl:1,dmg:7,rate:.07,range:8,mag:60,ammo:'fgas',spr:.1,rel:3,s:'flame',auto:1,rc:.02,rl:'mag',w:9,slow:.9,p:1400,m:'flamew',g:[-.17,.08],f:[.126,.14],muz:.5,noise:20,tip:'前面一整片都燒到，離開火焰還會繼續燒'},
  pipeg:{n:'土製獵槍',t:'gun',cl:'sg',dmg:17,pel:8,rate:.5,range:9,mag:1,ammo:'a12',spr:.17,rel:1.6,s:'g_shotgun',kick:1.2,rc:1,rl:'break',w:2,p:70,m:'pipegw',g:[-.185,.055],f:[.1,.12],muz:.46,noise:50,tip:'自己做得出來的槍，一次只能裝一發'},
  flareg:{n:'信號槍',t:'gun',cl:'fg',dmg:55,rate:.6,range:20,mag:1,ammo:'flare',spr:.02,rel:1.5,s:'g_gl',rc:.35,rl:'break',nade:'flare',w:.9,p:140,m:'flaregw',g:[-.085,.035],muz:.15,noise:26,tip:'打中會燒起來，落點亮半分鐘，會把殭屍引過去'},
  harpg:{n:'魚叉槍',t:'gun',cl:'xb',qt:1,arw:'harp',arp:.95,dmg:150,rate:.6,range:19,mag:1,ammo:'harp',spr:.014,rel:2.2,s:'g_xbow',rc:.25,rl:'xbow',pierce:4,sil:1,w:2.4,p:280,m:'harpgw',fly:'harp1',g:[-.21,.05],f:[.1,.125],muz:.6,noise:5,tip:'一次貫穿四隻，魚叉幾乎都撿得回來'},
@@ -418,3 +418,38 @@ Object.assign(BUILD,{wallst:{n:'石牆',d:'比鐵皮牆更耐打。石塊來自�
 // 改建用的工具：五金行一定有，其他放工具的地方偶爾找得到
 LOOT.hard.t.push(['w:hammerw',1.6,1,1]);LOOT.tools.t.push(['w:hammerw',.8,1,1]);LOOT.garage.t.push(['w:hammerw',.8,1,1]);LOOT.ware?.t.push(['w:hammerw',.6,1,1]);
 WEAPONS.hammerw.d='很重，一下就把牠們打退。敲得破牆';WEAPONS.pickax.d='一下最重，但很慢。可以挖地下室';WEAPONS.shovel.d='能打，也能挖地、挖地下室';
+// ================= 3.1 補血與用藥 =================
+Object.assign(ITEMS,{
+ bandaid:{n:'OK 繃',w:.02,cat:'醫療',p:4,i:'bndaid'},salve:{n:'藥草膏',w:.1,cat:'醫療',p:26,i:'salvej'},
+ htea:{n:'藥草茶',w:.3,cat:'食物',water:22,mood:6,hp:12,rot:3,i:'ftea',ic:'tea'}});
+// 處理一處傷口的方法：t 幾秒 band 止血包好 cl 消毒 q 癒合時間剩幾成 hp 補多少 small 只能用在小傷 limb 只能用在手腳
+export const TREAT={bandage:{a:'包紮',t:1.6,band:1,hp:4},bandaid:{a:'貼 OK 繃',t:.8,band:1,hp:5,small:1},salve:{a:'敷藥草膏',t:1.7,band:1,cl:1,q:.8,hp:10},alcohol:{a:'消毒',t:1.4,cl:1},aid:{a:'用急救箱',t:2.3,band:1,cl:1,q:.6,hp:30},suture:{a:'縫合',t:3.2,band:1,cl:1,q:.42,hp:8},splint:{a:'上夾板',t:1.6,spl:1,q:.55,limb:1}};
+// 藥品效果：一次寫清楚，背包、身體狀況、教學都用同一份
+for(const[k,d]of Object.entries({
+ bandage:'包紮一處傷口：馬上止血，癒合快將近三倍，生命 +4',
+ bandaid:'貼住一處抓傷或割傷：馬上止血，生命 +5。撕裂傷和咬傷貼不住',
+ salve:'敷一處傷口：止血、消毒，癒合時間少兩成，生命 +10。沒有傷口也能用',
+ alcohol:'消毒一處傷口：發炎會好，之後也不會再發炎',
+ aid:'一處傷口止血、消毒，癒合時間少四成，生命 +30。沒有傷口時生命 +45',
+ suture:'最嚴重的一處傷口：止血、消毒，癒合時間只剩四成，生命 +8',
+ splint:'固定一處手或腳的撕裂傷、割傷、咬傷：癒合時間只剩一半，走路和揮砍幾乎不受影響',
+ tourn:'全身還在流的血馬上止住。只是應急，之後還是要包紮',
+ medk:'全身每一處傷口都止血、消毒，癒合時間少四成，生命 +60',
+ pills:'止痛八小時：受傷造成的變慢、變弱減半，心情也不會因為傷口一直掉。心情 +3',
+ morph:'生命 +25，心情 +6。止痛十二小時：受傷造成的變慢、變弱減半',
+ antib:'感染退 14 點，接下來 15 小時惡化速度剩一成。所有傷口的發炎馬上好。不能根治感染',
+ serum:'感染完全消失，生命 +30。很少見，醫院、生技大樓和首領身上才有',
+ vita:'一天內比較不會感染和發炎，機率少三成',
+ saline:'水分 +40，接下來 30 秒慢慢恢復 45 生命',
+ adren:'90 秒內體力用不完、跑得快 14%，精神 +20。藥效退了會累，精神 -12',
+ cureS:'打在倒地、被套住或還沒發現你的殭屍身上，他會變回原來的人。自己用：感染完全消失，生命 +20',
+ smokes:'體力 -20。要有打火機',
+ herb:'可以直接嚼。兩把加一塊布能做藥草膏，加水能煮藥草茶。森林和水邊有野生的，也是做解藥的材料'}))if(ITEMS[k])ITEMS[k].d=d;
+ITEMS.herb.hp=3;
+COOK.push({id:'htea',q:2,n:'藥草茶 ×2',c:{herb:1,water:1}});KM_.htea='飲料';
+RECIPES.push({id:'salve',q:1,n:'藥草膏',c:{herb:2,cloth:1},k:'醫療',anywhere:1});
+// 自己煮的熱食會補一點生命；乾糧、放很久的東西不會
+const hotHp=f=>Math.max(2,Math.round(f*.16));
+for(const r of COOK){const i=ITEMS[r.id];if(!i||i.cat!='食物'||i.raw||(i.food||0)<14||i.rot>6||!i.rot)continue;i.hot=1;i.hp=hotHp(i.food)}
+for(const k of['steak','hmeal','stew','eggs','egg'])if(ITEMS[k]){ITEMS[k].hot=1;ITEMS[k].hp=hotHp(ITEMS[k].food)}
+LOOT.bath.t.push(['bandaid',4,1,3],['salve',.5,1,1]);LOOT.drawer.t.push(['bandaid',1.3,1,2]);LOOT.desk.t.push(['bandaid',1,1,2]);LOOT.corpse.t.push(['bandaid',.8,1,1]);LOOT.mart.t.push(['bandaid',1.6,2,4]);LOOT.pharm.t.push(['bandaid',4,2,6],['salve',2.4,1,3]);LOOT.ward.t.push(['bandaid',2,1,3],['salve',1.2,1,2]);LOOT.trunk?.t.push(['bandaid',1,1,2]);

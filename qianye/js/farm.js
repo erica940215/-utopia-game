@@ -49,7 +49,7 @@ export const attach=b=>{b.pl=new T.Group();b.pl.position.y=b.t=='planter'?.44:b.
 // ---- 每小時長一點。乾掉就停，有蟲長得慢
 export function hour(h){const S=G.S,B=G.B.filter(b=>bed(b)&&b.hp>0);if(h==5)sprinkle(B);hives(h);
  for(const b of B){if(S.rain&&g.live())b.wet=Math.max(b.wet||0,8);const was=b.wet>0;
-  if(b.crop){const c=CROPS[b.crop];if(was){b.grow=+Math.min(c.days,(b.grow||0)+(b.fz?1.5:1)*(b.bg?.35:1)*(1+.03*lvl('farm'))*(c.tr&&S.rain?1.15:1)/24).toFixed(3);b.dr=0}else b.dr=(b.dr||0)+1;if(h==6&&!ripe(b)&&!b.bg&&(b.grow||0)>.3){const sc=G.B.some(q=>q.t=='scare'&&q.hp>0&&Math.hypot(q.x-b.x,q.z-b.z)<9);if(Math.random()<(sc?.02:.13)*(1-.05*lvl('farm'))){b.bg=1;if(home(b))say(`${c.n}長蟲了，靠過去可以抓掉`,1)}}}
+  if(b.crop){const c=CROPS[b.crop];if(was){b.grow=+Math.min(c.days,(b.grow||0)+(b.fz?1.5:1)*(b.bg?.35:1)*(1+.03*lvl('farm'))*(c.tr&&S.rain?1.15:1)/24).toFixed(3);b.dr=0}else b.dr=(b.dr||0)+1;if(h==6&&!ripe(b)&&!b.bg&&(b.grow||0)>.3){const sc=G.B.some(q=>q.t=='scare'&&q.hp>0&&Math.hypot(q.x-b.x,q.z-b.z)<9);if(Math.random()<(sc?.02:.13)*(lvl('farm')>=6?0:1-.05*lvl('farm'))){b.bg=1;if(home(b))say(`${c.n}長蟲了，靠過去可以抓掉`,1)}}}
   if(was)b.wet=Math.max(0,b.wet-1);const st=b.crop?Math.min(4,1+Math.floor((b.grow||0)/CROPS[b.crop].days*3.01)):0;if(st!==(b._s||0)||(b.wet>0?1:0)!==b._w||b.bg)show(b)}
  for(const b of G.B)if(b.t=='compost'&&b.hp>0&&b.og>0){const q=Math.min(b.og,.1);b.og=+(b.og-q).toFixed(2);b.gp=+((b.gp||0)+q).toFixed(2);if(b.gp>=.5-1e-6){b.gp=+(b.gp-.5).toFixed(2);b.fn=(b.fn||0)+1}}}
 const home=b=>Math.hypot(b.x-G.P.x,b.z-G.P.z)<60;
@@ -75,7 +75,7 @@ export const dryB=b=>b.crop&&!ripe(b)&&!(b.wet>4);
 function water(b){const S=G.S,L=round(b,dryB);if(!L.length)return say('都澆過了');const tap=g.waterOn()&&bldAt(b.x,b.z);let n=hasCan()&&wcan()>0?wcan():0;const bot=n?0:(S.inv.rawater||0)+(S.inv.water||0);if(tap)n=99;if(!n&&!bot)return say(hasCan()?'水桶空了。到水龍頭、集雨桶或水邊裝滿':'要有水。帶水桶去裝，或用瓶裝水',1);const T_=L.slice(0,n||Math.min(1,bot));
  g.busy(.9+.35*T_.length,T_.length>1?`澆水（${T_.length} 塊）`:'澆水',()=>{for(const q of T_){q.wet=HOLD[q.t];q.dr=0;show(q);for(let i=0;i<5;i++)puff(q.x+rn(-.8,.8),.5,q.z+rn(-.8,.8),{vy:-.6,c:0xbfd8e0,a:.4,s0:.12,s1:.06,life:.45,g:4})}if(!tap){if(hasCan()&&wcan()>0)S.flags.wcan=Math.max(0,wcan()-T_.length);else{O.take(S.inv.rawater>0?'rawater':'water');O.give('empty')}}sfx('water',.7);gain('farm',3*T_.length);G.ui.hud()},{anim:'Farm_Watering'})}
 // 收一塊：放進 got。家人幫忙收的時候也用這個
-export function reap(q,got,lv=lvl('farm')){if(!ripe(q))return false;const c=CROPS[q.crop];let n=c.y+(q.t!='planter'?1:0)+Math.floor(lv*.5)+(q.fz?1:0)+(bees(q)?1+(c.y>6?1:0):0);if(q.bg)n=Math.ceil(n*.5);if(q.dr>60)n=Math.ceil(n*.6);Ck.rolls(got,it_(q.crop),n,q.bg?.03:.09+(q.fz?.13:0)+.022*lv-(q.dr>30?.06:0));if(!c.re&&Math.random()<.8)got['s_'+q.crop]=(got['s_'+q.crop]||0)+(Math.random()<.35?2:1);if(c.re)q.grow=c.days-c.re;else{q.crop=null;q.grow=0}q.fz=0;q.bg=0;q.dr=0;show(q);return true}
+export function reap(q,got,lv=lvl('farm')){if(!ripe(q))return false;const c=CROPS[q.crop];let n=c.y+(q.t!='planter'?1:0)+Math.floor(lv*.5)+(lv>=10?2:0)+(q.fz?1:0)+(bees(q)?1+(c.y>6?1:0):0);if(q.bg)n=Math.ceil(n*.5);if(q.dr>60)n=Math.ceil(n*.6);Ck.rolls(got,it_(q.crop),n,q.bg?.03:.09+(q.fz?.13:0)+.022*lv-(q.dr>30?.06:0));if(!c.re&&(lv>=3||Math.random()<.8))got['s_'+q.crop]=(got['s_'+q.crop]||0)+(Math.random()<(lv>=3?.6:.35)?2:1);if(c.re)q.grow=c.days-c.re;else{q.crop=null;q.grow=0}q.fz=0;q.bg=0;q.dr=0;show(q);return true}
 export const isRipe=ripe;
 export const wet1=q=>{q.wet=HOLD[q.t];q.dr=0;show(q)};
 export const debug1=q=>{q.bg=0;show(q)};

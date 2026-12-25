@@ -35,7 +35,7 @@ const ord=Object.keys(GR),byG=o=>Object.keys(o).filter(k=>o[k]>0).sort((a,b)=>or
 const clean=L=>{for(const s of L){for(const k in s.c)if(!(s.c[k]>0))delete s.c[k];if(s.f)s.f._g=null}G.src=null;dirty(TN.home);if(Bm.hb())dirty(Bm.hb().u);G.ui.hud()};
 
 // ---- 哪些東西留在身上。設定跟著這台裝置走，每一輪都有效
-const DEF={bandage:3,alcohol:3,flash:99,lighter:99,lockpick:99,molo:99,gren:99,bait:99};
+const DEF={bandage:3,bandaid:3,salve:3,alcohol:3,flash:99,lighter:99,lockpick:99,molo:99,gren:99,bait:99};
 const kp=()=>G.M.keep||(G.M.keep={...DEF});
 export const keepOf=k=>kp()[k]||0;
 export function cycleKeep(k){const K=kp(),v=K[k]||0;const n=ITEMS[k].one?(v?0:99):v==0?3:v<99?99:0;if(n)K[k]=n;else delete K[k];g.saveMeta();return n}

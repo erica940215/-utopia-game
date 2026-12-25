@@ -3,10 +3,10 @@
 import {G} from './actors.js';
 import * as g from './game.js';
 import {KEYS} from './net.js';
-const URL_='https://pujvupwghochfklrgvtq.supabase.co/rest/v1/rpc/',K='qyfx-acc',SV=29,SLOTS=['solo','co'];
+const URL_='https://pujvupwghochfklrgvtq.supabase.co/rest/v1/rpc/',K='qyfx-acc',SV=30,SLOTS=['solo','co'];
 export const SITE='https://erica940215.github.io/-utopia-game/qianye/';
 // 這幾項是裝置自己的設定，不跟著帳號走
-const DEV=['vs','vm','q','fps','sf','ui','bs','ba','uz'];
+const DEV=['vs','vm','q','fps','sf','ui','bs','ba','uz','kb'];
 // Claude 的網頁連不到外面，只能用存檔碼
 export const can=!self.claude;
 let A=null,keyN=0,q=Promise.resolve(),nq=0,tried=-1e9,ver=0;const dirty={},last={};
