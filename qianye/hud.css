@@ -83,7 +83,7 @@
 #dip{position:fixed;inset:0;z-index:8;background:#050604;opacity:0;pointer-events:none}#dip.on{animation:dip .5s ease-out}@keyframes dip{0%,18%{opacity:1}100%{opacity:0}}
 
 /* 第三人稱：滑鼠鎖在畫面裡 */
-.tpv #gl{cursor:none}#lkh{position:absolute;left:50%;top:42%;transform:translateX(-50%);background:#14160fdd;padding:9px 18px;border-radius:7px;font-weight:800;white-space:nowrap}
+.tpv.hidc #gl{cursor:none}#lkh{position:absolute;left:50%;top:42%;transform:translateX(-50%);background:#14160fdd;padding:9px 18px;border-radius:7px;font-weight:800;white-space:nowrap}
 
 /* 3.0 介面大小：調整時的小卡片 */
 #panel section{zoom:var(--pz,1)}

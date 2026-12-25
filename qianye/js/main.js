@@ -120,7 +120,8 @@ function walkTo(dt){const b=G.build,q=b?.go;if(!q)return;if(Math.hypot(I.mx,I.mz
 // 有望遠鏡，鏡頭可以拉得更遠
 const zMax=()=>G.S?.inv.binoc>0?2.6:1.9;
 const K={};const off=()=>G.title||G.paused;
-addEventListener('keydown',e=>{if(e.code=='AltLeft'&&X.tp&&!off()){e.preventDefault();alt=true}},true);addEventListener('keyup',e=>{if(e.code=='AltLeft'){e.preventDefault();alt=false}},true);addEventListener('blur',()=>{alt=false});
+// 按住 Alt：游標出現，可以點按鈕、小地圖；放開就回到轉視角。左右兩個 Alt 都可以
+const isAlt=e=>e.code=='AltLeft'||e.code=='AltRight';addEventListener('keydown',e=>{if(!isAlt(e))return;/* 不然瀏覽器或視窗會跳去選單 */e.preventDefault();if(X.tp&&!off()&&!alt){alt=true;I.fire=I.ads=false;hidC(false)}},true);addEventListener('keyup',e=>{if(isAlt(e)){e.preventDefault();alt=false}},true);addEventListener('blur',()=>{alt=false});
 const typing=e=>/INPUT|TEXTAREA/.test(e.target.tagName||'')&&e.target.type!='range';
 addEventListener('keydown',e=>{if(typing(e)){if(e.code=='Escape')ui.close();return}if(e.repeat)return;K[e.code]=1;unlock();const P=G.P;if(e.code=='Escape'){if(Fi.on())return Fi.stop();if(ui.moreOpen())ui.hideMore();else if(G.build&&!G.carry)ui.endBuild();else if(!$('#panel').hidden)ui.close();else if(!G.title)ui.open('gear');return}if(e.code=='Tab'||e.code=='Space')e.preventDefault();if(off()){if(['Tab','KeyM','KeyB','KeyK','KeyE','KeyI'].includes(e.code)&&!G.title)ui.close();return}
  if(Fi.on()){if(e.code=='Space'||e.code=='KeyE')return Fi.press(true);if(e.code=='KeyQ')return Fi.swapBait();if(e.code=='KeyF'||e.code=='KeyX')return Fi.stop()}
@@ -131,18 +132,18 @@ addEventListener('keydown',e=>{if(typing(e)){if(e.code=='Escape')ui.close();retu
 addEventListener('keyup',e=>{K[e.code]=0;if(e.code=='Space'||e.code=='KeyE')Fi.press(false)});addEventListener('blur',()=>{for(const k in K)K[k]=0;I.fire=I.ads=false;I.mx=I.mz=0});
 const cv=$('#gl');cv.addEventListener('contextmenu',e=>e.preventDefault());let rot=null,rd=0;
 // ---- 第三人稱：把滑鼠鎖在畫面裡，移動滑鼠就是轉視角
-let lk=false,lA=0,nolk=false,had=false,bye=false,alt=false,tries=0,lT=0,lF=0,wl=false;const live=()=>X.tp&&!off()&&!G.over&&!alt&&(I.mouse||!ui.touch);
+let lk=false,lA=0,nolk=false,had=false,bye=false,alt=false,tries=0,lT=0,lF=0,wl=false;/* 只有真的在用滑鼠轉視角時才把游標藏起來 */let hc=false;const hidC=v=>{if(v!==hc){hc=v;document.body.classList.toggle('hidc',v)}};const live=()=>X.tp&&!off()&&!G.over&&!alt&&(I.mouse||!ui.touch);
 const turn=(a,b)=>{if(Math.abs(a)>600||Math.abs(b)>600)return;const k=.0016*Cam.sens();Cam.look(a*k,b*k*(G.M.iy?-1:1))};
 async function lock(click){if(lk||nolk||!cv.requestPointerLock)return;lT=performance.now();const f=e=>{const m=String(e?.message||'');if(/sandbox/i.test(m)||click&&!had&&++lF>1)nolk=true};try{await cv.requestPointerLock({unadjustedMovement:true})}catch(e){if(e?.name=='NotSupportedError')try{await cv.requestPointerLock()}catch(q){f(q)}else f(e)}}
 function unlock_(){if(lk){bye=true;document.exitPointerLock()}}
 document.addEventListener('pointerlockchange',()=>{lk=document.pointerLockElement===cv;if(lk){had=true;lF=0;lA=performance.now();if(!live())unlock_()}else{I.fire=I.ads=false;const w=live()&&!bye;bye=false;if(w)ui.open('gear')}});
 addEventListener('mousemove',e=>{if(lk&&live()&&performance.now()-lA>70){rd+=Math.abs(e.movementX)+Math.abs(e.movementY);turn(e.movementX,e.movementY)}});
-const hint=$('#lkh');function lkTick(dt){const w=live();if(w!==wl){wl=w;tries=0;lT=0}if(!w)unlock_();else if(!lk&&!nolk&&I.mouse&&tries<3&&performance.now()-lT>650){tries++;lock()}const h=!(w&&!lk&&!nolk&&I.mouse&&tries>1);if(hint.hidden!==h)hint.hidden=h;
+const hint=$('#lkh');function lkTick(dt){const w=live();hidC(w&&I.mouse&&(lk||nolk));if(w!==wl){wl=w;tries=0;lT=0}if(!w)unlock_();else if(!lk&&!nolk&&I.mouse&&tries<3&&performance.now()-lT>650){tries++;lock()}const h=!(w&&!lk&&!nolk&&I.mouse&&tries>1);if(hint.hidden!==h)hint.hidden=h;
  /* 有些網頁框架不准鎖滑鼠：改成移動就轉，碰到邊邊會繼續轉 */if(w&&nolk&&I.mouse){const x=I.sx/innerWidth,y=I.sy/innerHeight,s=dt*2.6*(G.M.ms||1),q=(v,a)=>v<a?v/a-1:v>1-a?1-(1-v)/a:0;const a=q(x,.09),b=q(y,.07);if(a||b)Cam.look(a*s,b*s*.5)}}
 addEventListener('pointermove',e=>{if(e.pointerType!='mouse')return;I.mouse=true;if(X.tp){if(!lk&&nolk&&live()){const a=e.clientX-I.sx,b=e.clientY-I.sy;rd+=Math.abs(a)+Math.abs(b);turn(a*1.3,b*1.3)}I.sx=e.clientX;I.sy=e.clientY;return}I.sx=e.clientX;I.sy=e.clientY;if(rot!=null){rd+=Math.abs(e.clientX-rot);X.az-=(e.clientX-rot)*.006;rot=e.clientX}});
 // 滑鼠用 mousedown：按住右鍵時再按左鍵，pointerdown 不會再來一次
 let tcT=-1e9;addEventListener('pointerdown',e=>{if(e.pointerType!='mouse')tcT=performance.now()},true);const fake=()=>performance.now()-tcT<900;
-cv.addEventListener('mousedown',e=>{unlock();if(fake())return;if(X.tp&&!off()&&!lk&&!nolk){lock(1);if(!nolk)return}if(e.button==2){rot=e.clientX;rd=0;I.ads=true}else if(e.button==0&&!off()){if(ui.moreOpen())ui.hideMore();if(Fi.on())Fi.press(true);else if(G.build)putAt();else I.fire=true}});addEventListener('mouseup',e=>{if(!fake()){/* 擺家具時點一下右鍵也能轉 */if(rot!=null&&rd<(X.tp?14:5)&&e.button==2&&G.build&&!off())ui.turnB();if(e.button==2||!X.tp){rot=null;I.ads=false}if(e.button!=2||!X.tp)I.fire=false}});
+cv.addEventListener('mousedown',e=>{unlock();if(fake()||X.tp&&alt)return;if(X.tp&&!off()&&!lk&&!nolk){lock(1);if(!nolk)return}if(e.button==2){rot=e.clientX;rd=0;I.ads=true}else if(e.button==0&&!off()){if(ui.moreOpen())ui.hideMore();if(Fi.on())Fi.press(true);else if(G.build)putAt();else I.fire=true}});addEventListener('mouseup',e=>{if(!fake()){/* 擺家具時點一下右鍵也能轉 */if(rot!=null&&rd<(X.tp?14:5)&&e.button==2&&G.build&&!off())ui.turnB();if(e.button==2||!X.tp){rot=null;I.ads=false}if(e.button!=2||!X.tp)I.fire=false}});
 addEventListener('wheel',e=>{if(off())return;X.zoom=Math.min(zMax(),Math.max(.6,X.zoom*(1+Math.sign(e.deltaY)*.08)))},{passive:true});
 // ---- 觸控：左半邊搖桿、右半邊轉鏡頭、雙指縮放
 const st=$('#stick'),kn=st.firstElementChild;let js=null;const tp=new Map();let pin=0;
