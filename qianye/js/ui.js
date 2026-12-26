@@ -299,7 +299,7 @@ const box_=()=>{const S=G.S;if(!arg)return null;if(arg.f||arg.id[0]=='B'){const 
 // 從地上撿起來的時候說一聲放到哪裡
 function got(k,m){if(!arg?.drop||!(m>0))return;const i=O.itm(k);let t=`撿起 ${i.n}${m>1?` ×${m}`:''}`;if(i.wp){hud();const w=G.S.weps.at(-1),n=w?Hb.bar().indexOf(Hb.wref(w)):-1;t+=n>=0?`，在物品欄第 ${n+1} 格`:'，物品欄滿了，放在背包'}else t+='，放進背包';toast(t)}
 function move(from,to,k,n,cap,mine){// 依容量決定能搬幾個
- const w=O.itm(k).w;const free=mine?hard()-O.bagW():cap-O.wt(to);const m=Math.min(n,Math.floor(free/w+1e-6));if(m<=0){toast(mine?'背不動了':'放不下了',1);return 0}from[k]-=m;if(from[k]<=0)delete from[k];if(mine){O.give(k,m);got(k,m)}else to[k]=(to[k]||0)+m;return m}
+ const w=O.itm(k).w;const free=mine?hard()-O.bagW():cap-O.wt(to);const m=Math.min(n,Math.floor(free/w+1e-6));if(!(m>0)){toast(mine?'背不動了':'放不下了',1);return 0}from[k]-=m;if(from[k]<=0)delete from[k];if(mine){O.give(k,m);got(k,m)}else to[k]=(to[k]||0)+m;return m}
 function setMods(w,L){w.m=D.packMods(L);if(!w.m)delete w.m;const x=D.gs(w),o=(w.mag||0)-x.mag;if(o>0){w.mag=x.mag;O.give(x.ammo,o)}G.src=null;G.P.setW();G.P.rel=0;sfx('magin',.7);sfx('slide',.5);re();hud()}
 let wq=0;function act_(a){unlock();const [c,x,y,z]=a.split(':');
  // 還在對進度時先等一下，不然會接到舊的那份

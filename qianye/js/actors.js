@@ -46,7 +46,7 @@ export function carPush(p,r,c){const dx=p.x-c.x,dz=p.z-c.z;if(dx*dx+dz*dz>16)ret
 // 近戰的揮法，照武器輪流出
 const SL=['Sword_Regular_A','Sword_Regular_B'],HV=['TreeChopping_Loop','Sword_Attack'],MA={fist:['Punch_Cross','Punch_Jab','Melee_Hook'],knife:['Punch_Cross','Sword_Regular_A','Sword_Regular_B'],cleaver:['TreeChopping_Loop','Sword_Regular_B'],katana:SL,machete:SL,axe:HV,hammerw:HV,pickax:HV,shovel:HV,guitar:['Sword_Attack','TreeChopping_Loop'],spear:['Punch_Cross'],baton:['Sword_Regular_A','Sword_Regular_B','TreeChopping_Loop'],taser:['Punch_Cross','Sword_Regular_A'],chainw:SL,flail:HV,sickle:SL,scythe:SL,golf:['Sword_Regular_B','Sword_Attack'],knuck:['Punch_Cross','Punch_Jab','Melee_Hook','Punch_Jab'],torch:SL,shieldw:['Shield_Dash'],pitch:['Punch_Cross'],x:['Sword_Attack','Sword_Regular_A','Sword_Regular_B']};
 export const KN=new Set(['tkn','shur']);const pmd=w=>w.act=='bolt'?.62:w.act=='lever'?.48:.4;
-const O_take=k=>{const S=G.S;if(--S.inv[k]<=0)delete S.inv[k]};
+const O_take=k=>{const S=G.S;if(!(S.inv[k]>1))delete S.inv[k];else S.inv[k]--};
 // 槍聲：裝了消音器就是悶悶的一聲
 export function shotSnd(w,r,v=1,x,z){if(w.sil&&!w.qt)sfx('g_sil',(w.auto?.42:.55)*v,(w.cl=='sr'?.8:w.cl=='ar'||w.cl=='lmg'?.9:w.cl=='smg'?1.1:1.05)*r,x,z);else sfx(w.boom?'g_heavy':w.s,(w.auto?.5:.7)*v,r*(w.cl=='lmg'?.9:1),x,z)}
 export const ROLL={t:.6,cd:10,v:4.6};
@@ -119,7 +119,7 @@ export class Player{constructor(){const k=this.k=character('hero');this.root=k.r
   const ind=bldAt(this.x,this.z);this.root.position.set(this.x,(ind?.05:.01+G.gy(this.x,this.z))-(this.dip||0)+this.y+(R_?G.hooks.rideY():this.sit?(this.sit.y||0)*(this.sit.t||0):0),this.z);this.root.rotation.y=this.ry;this.root.updateMatrixWorld(true);if(R_&&!this.dead)G.hooks.ridep(k.B,this.ry);
   if(mv>.6&&!R_){this.step+=mv*dt;if(this.step>(mv>4?1.9:1.35)){this.step=0;const st=G.hooks.floor?.(this.x,this.z,ind)||'gstep',fv=(mv>4?.4:.22)*(this.crouch?.3:1);if(!this.wade){sfx(st,fv,rn(.92,1.08));if(!ind&&G.wet>.25)sfx('pstep',fv*.55*Math.min(1,G.wet),rn(.9,1.1))}if(mv>4&&!ind)fx.dust(this.x,this.z,1)}}
   this.pose(drawn,gun,w)}
- loaded(){const S=G.S,e=this.wep(),w=this.weapon();if(w.t!='gun')return;const n=Math.min(w.mag-(e.mag||0),S.inv[w.ammo]||0,w.rl=='shell'?1:999);e.mag=(e.mag||0)+n;S.inv[w.ammo]-=n;if(S.inv[w.ammo]<=0)delete S.inv[w.ammo];G.hooks.hud?.();if(w.rl=='shell'){if(e.mag<w.mag&&S.inv[w.ammo]>0)this.relGo(w);else if(w.act=='pump'){this.pmp=this.pmD=.4;this.pmk=1}}}
+ loaded(){const S=G.S,e=this.wep(),w=this.weapon();if(w.t!='gun')return;const n=Math.min(w.mag-(e.mag||0),S.inv[w.ammo]||0,w.rl=='shell'?1:999);/* 換彈到一半，子彈被丟掉或換了另一把槍 */if(!(n>0))return;e.mag=(e.mag||0)+n;S.inv[w.ammo]-=n;if(S.inv[w.ammo]<=0)delete S.inv[w.ammo];G.hooks.hud?.();if(w.rl=='shell'){if(e.mag<w.mag&&S.inv[w.ammo]>0)this.relGo(w);else if(w.act=='pump'){this.pmp=this.pmD=.4;this.pmk=1}}}
  // 坐在車上也要繼續倒數，不然包紮到一半會永遠卡住。自己開車、車又在動就中斷
  tickBusy(dt){const b=this.busy;if(!b)return;if(G.drv&&Math.hypot(G.drv.vx,G.drv.vz)>3){this.halt();return G.say('車在動，停下來再弄',1)}b.t-=dt;G.hooks.busy?.(1-b.t/b.d);b.tick?.(dt);if(this.busy===b&&b.t<=0){const f=b.fn;this.busy=null;G.hooks.busy?.(null);f()}}
  halt(){const b=this.busy;if(!b)return;b.no?.();this.busy=null;G.hooks.busy?.(null)}

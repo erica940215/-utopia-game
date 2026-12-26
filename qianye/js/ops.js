@@ -15,11 +15,14 @@ export const hash=s=>{let h=2166136261;for(let i=0;i<s.length;i++)h=Math.imul(h^
 export const rng=s=>{let a=(hash(String(s))^Math.imul(G.S.seed||1,2654435761))>>>0;return()=>{a=(a+0x6D2B79F5)|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}};
 // ---- 物品
 export const itm=k=>{if(k.startsWith('w:')){const[,id,d,m]=k.split(':'),w=WEAPONS[id],e=m?{id,m}:null;return{n:w.n+(m?'（改）':''),w:e?gs(e).w:w.w,cat:'武器',p:(w.p||0)+(e?modsOf(e).reduce((s,i)=>s+(MODS[i].p||0),0):0),ic:'w_'+id,wp:id,dur:d?+d:null,m:m||'',one:1}}const i=ITEMS[k];return{...i,ic:i?.ic||k}};
-export const wt=o=>{let s=0;for(const k in o)s+=itm(k).w*o[k];return s};
+export const wt=o=>{let s=0;for(const k in o){const w=itm(k).w*o[k];if(w===w)s+=w}return s};
+// 數量壞掉的（不是正常的數字）清掉，不然重量會變成 NaN，什麼都拿不起來
+export const clean=o=>{for(const k in o)if(!(o[k]>0&&o[k]<1e9))delete o[k];return o};
+export function heal(S){clean(S.inv);for(const k in S.cont||{})if(S.cont[k])clean(S.cont[k]);else delete S.cont[k];for(const w of S.weps||[]){if(!(w.mag>0))w.mag=0;if(!(w.dur>0))w.dur=0}}
 export const bagW=()=>wt(G.S.inv)+G.S.weps.reduce((s,w)=>s+gs(w).w,0)+Object.values(G.S.eq).reduce((s,k)=>s+(k?ITEMS[k].w*.4:0),0);
 export const bagCap=()=>16+(G.S.ld?.[0]=='donkey'?45:0)+2*bf('cap')+4*perk('pack')+.7*lvl('fit')+Object.values(G.S.eq).reduce((s,k)=>s+(k&&ITEMS[k].cap||0),0);
-export function give(k,n=1){const S=G.S;if(k.startsWith('w:')){const i=itm(k),w=WEAPONS[i.wp];for(let j=0;j<n;j++)S.weps.push({id:i.wp,dur:i.dur!=null?(w.dur?Math.max(1,i.dur):i.dur):(w.dur?Math.round(w.dur*rn(.55,1)):0),mag:0,...(i.m?{m:i.m}:{})});if(S.cur<0&&!S.hb){S.cur=S.weps.length-1;G.P?.setW()}return}S.inv[k]=(S.inv[k]||0)+n}
-export function take(k,n=1){const S=G.S;S.inv[k]=(S.inv[k]||0)-n;if(S.inv[k]<=0)delete S.inv[k]}
+export function give(k,n=1){const S=G.S;if(!(n>0))return;if(k.startsWith('w:')){const i=itm(k),w=WEAPONS[i.wp];for(let j=0;j<n;j++)S.weps.push({id:i.wp,dur:i.dur!=null?(w.dur?Math.max(1,i.dur):i.dur):(w.dur?Math.round(w.dur*rn(.55,1)):0),mag:0,...(i.m?{m:i.m}:{})});if(S.cur<0&&!S.hb){S.cur=S.weps.length-1;G.P?.setW()}return}S.inv[k]=(S.inv[k]||0)+n}
+export function take(k,n=1){const S=G.S;if(!(n>0))return;S.inv[k]=(S.inv[k]||0)-n;if(!(S.inv[k]>0))delete S.inv[k]}
 // ---- 容器
 // 槍和槍彈比較少見：新兵、老兵、最後一人、輕鬆。商店架上的槍不變，只有子彈變少；首領的獎勵不變
 const GK=[.84,.72,.62,.94],AQ=[1.03,.94,.86,1.09],SCR=new Map();for(const t in LOOT)for(const e of LOOT[t].t)SCR.set(e[0],e[0].startsWith('w:')?FIRE(e[0].slice(2))?1:0:AMR.has(e[0])?2:0);
