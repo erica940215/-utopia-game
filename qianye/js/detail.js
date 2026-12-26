@@ -11,49 +11,50 @@ const K=T.ShaderChunk;
 K.lights_pars_begin='uniform float uDt[1];uniform sampler2D uNz;\nfloat nz(vec2 p){return texture2D(uNz,p*.00390625).r;}float nq(vec2 p,vec2 a,vec2 b){return textureGrad(uNz,p*.00390625,a*.00390625,b*.00390625).r;}\n'+K.lights_pars_begin;
 // 由高度差推出表面起伏
 const FN=`
-vec3 dtB(vec3 N,float h,float k){vec3 a=dFdx(-vViewPosition),b=dFdy(-vViewPosition),r=cross(b,N),s=cross(N,a);float d=dot(a,r);vec3 g=sign(d)*(dFdx(h)*r+dFdy(h)*s);return normalize(abs(d)*N-g*k);}
-vec3 dtC(vec3 N,float hx,float hy,float k){vec3 a=dFdx(-vViewPosition),b=dFdy(-vViewPosition),r=cross(b,N),s=cross(N,a);float d=dot(a,r);return normalize(abs(d)*N-sign(d)*(hx*r+hy*s)*k);}
+/* 長度是零的時候直接用原本的法線：不然有些顯示卡會算出「不是數字」，再被泛光放大成一整塊黑 */
+vec3 sn(vec3 v,vec3 d){float l=dot(v,v);return l>1e-18&&l<1e18?v*inversesqrt(l):d;}
+vec3 dtC(vec3 N,vec3 a,vec3 b,float hx,float hy,float k){a*=1000.;b*=1000.;vec3 r=cross(b,N),s=cross(N,a);float d=dot(a,r);return sn(abs(d)*N-(d<0.?-1000.:1000.)*(hx*r+hy*s)*k,N);}
 `;
 K.lights_pars_begin+=FN;
 // ---- 貼圖材質：牆、地板、路面、屋頂
 K.normal_fragment_maps+=`
 #ifdef SDET
-if(uDt[0]>.5){float ds=length(vViewPosition);vec3 wp=cameraPosition-vViewPosition*mat3(viewMatrix),gn=normalize(nonPerturbedNormal*mat3(viewMatrix));float up=abs(gn.y),lu=dot(diffuseColor.rgb,vec3(.3,.59,.11)),h=0.;
+if(uDt[0]>.5){float ds=length(vViewPosition);vec3 wp=cameraPosition-vViewPosition*mat3(viewMatrix),gn=nonPerturbedNormal*mat3(viewMatrix),vA=dFdx(-vViewPosition),vB=dFdy(-vViewPosition),wA=vA*mat3(viewMatrix),wB=vB*mat3(viewMatrix);float up=abs(gn.y),lu=dot(diffuseColor.rgb,vec3(.3,.59,.11)),h=0.;
  float kd=1.-smoothstep(10.,26.,ds),kn=1.-smoothstep(2.5,8.,ds);
- if(up>.6){vec2 q=wp.xz;float a=nz(q*.42),b=nz(q*1.9+7.),c=nz(q*6.3+3.),f=nz(q*37.);
+ if(up>.6){vec2 q=wp.xz,gx=wA.xz,gy=wB.xz;float a=nq(q*.42,gx*.42,gy*.42),b=nq(q*1.9+7.,gx*1.9,gy*1.9),c=nq(q*6.3+3.,gx*6.3,gy*6.3),f=nq(q*37.,gx*37.,gy*37.);
   diffuseColor.rgb*=mix(.78,1.16,a*.55+b*.3+c*.15)*mix(1.,.9+.2*f,kn);
   /* 走過的地方磨得比較亮，角落積灰 */
-  float w=smoothstep(.45,.8,nz(q*.9+21.));roughnessFactor=clamp(roughnessFactor*mix(1.06,.72,w*(1.-c*.5))+(.5-lu)*.16,.18,1.);
+  float w=smoothstep(.45,.8,nq(q*.9+21.,gx*.9,gy*.9));roughnessFactor=clamp(roughnessFactor*mix(1.06,.72,w*(1.-c*.5))+(.5-lu)*.16,.18,1.);
 #ifdef SOUT
   /* 戶外：裂縫裡的泥土、油漬、落塵 */
-  float ol=smoothstep(.74,.9,nz(q*.63+40.)*.6+nz(q*2.7+12.)*.4);diffuseColor.rgb*=1.-ol*.34;roughnessFactor=mix(roughnessFactor,.55,ol*.6);
-  float mu=smoothstep(.55,.85,nz(q*.23+90.)*.6+c*.4);diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.86,.78,.64),mu*.55);
+  float ol=smoothstep(.74,.9,nq(q*.63+40.,gx*.63,gy*.63)*.6+nq(q*2.7+12.,gx*2.7,gy*2.7)*.4);diffuseColor.rgb*=1.-ol*.34;roughnessFactor=mix(roughnessFactor,.55,ol*.6);
+  float mu=smoothstep(.55,.85,nq(q*.23+90.,gx*.23,gy*.23)*.6+c*.4);diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.86,.78,.64),mu*.55);
 #else
-  float sc=smoothstep(.87,.93,nz(vec2(q.x*1.3+q.y*.4,q.y*16.)))*step(.55,b);diffuseColor.rgb*=1.-sc*.16*kd;
+  float sc=smoothstep(.87,.93,nq(vec2(q.x*1.3+q.y*.4,q.y*16.),gx*vec2(1.3,16.),gy*vec2(1.3,16.)))*step(.55,b);diffuseColor.rgb*=1.-sc*.16*kd;
 #endif
   h=c*.5+f*.4;}
- else{vec2 q=vec2(abs(gn.x)>abs(gn.z)?wp.z:wp.x,wp.y);float a=nz(q*.55),b=nz(q*vec2(2.3,1.7)+5.),f=nz(q*29.),y=wp.y;
+ else{bool zz=abs(gn.x)>abs(gn.z);vec2 q=vec2(zz?wp.z:wp.x,wp.y),gx=vec2(zz?wA.z:wA.x,wA.y),gy=vec2(zz?wB.z:wB.x,wB.y);float a=nq(q*.55,gx*.55,gy*.55),b=nq(q*vec2(2.3,1.7)+5.,gx*vec2(2.3,1.7),gy*vec2(2.3,1.7)),f=nq(q*29.,gx*29.,gy*29.),y=wp.y;
 #ifdef SOUT
   diffuseColor.rgb*=mix(.8,1.13,a*.6+b*.4)*mix(1.,.92+.16*f,kn);
   /* 牆腳濺上來的泥水 */
-  float g=smoothstep(.75,.0,y-(b-.5)*.7)*smoothstep(-.05,.02,y);diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.5,.45,.36),g*.7);
+  float g=(1.-smoothstep(.0,.75,y-(b-.5)*.7))*smoothstep(-.05,.02,y);diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.5,.45,.36),g*.7);
   /* 雨水流過的直條痕跡、屋簷下的黑漬 */
-  float st=nz(vec2(q.x*5.2,q.y*.33+3.)),sk=smoothstep(.58,.9,st)*smoothstep(.3,.75,a+.2);diffuseColor.rgb*=1.-sk*.3;
+  float st=nq(vec2(q.x*5.2,q.y*.33+3.),gx*vec2(5.2,.33),gy*vec2(5.2,.33)),sk=smoothstep(.58,.9,st)*smoothstep(.3,.75,a+.2);diffuseColor.rgb*=1.-sk*.3;
   float tp=smoothstep(1.9,2.75,y+(st-.5)*1.1)*(1.-smoothstep(2.75,3.1,y));diffuseColor.rgb*=1.-tp*.2;
   roughnessFactor=clamp(roughnessFactor+(.5-lu)*.12-sk*.1,.2,1.);
 #else
   /* 室內牆面：手摸過的地方發黃，牆角比較暗 */
   diffuseColor.rgb*=mix(.93,1.05,a*.6+b*.4)*mix(1.,.965+.07*f,kn);
-  float g=smoothstep(.28,.0,y-(b-.5)*.2)*smoothstep(-.05,.02,y);diffuseColor.rgb*=1.-g*.2;
-  float hd=smoothstep(.5,.0,abs(y-1.15))*smoothstep(.62,.85,b*.7+a*.3);diffuseColor.rgb*=mix(vec3(1.),vec3(.93,.88,.78),hd*.6);
-  float ck=nz(q*vec2(3.1,2.7)+nz(q*7.)*.9);ck=1.-smoothstep(.0,.018,abs(ck-.5));diffuseColor.rgb*=1.-ck*.16*smoothstep(.6,.8,a)*kd;
+  float g=(1.-smoothstep(.0,.28,y-(b-.5)*.2))*smoothstep(-.05,.02,y);diffuseColor.rgb*=1.-g*.2;
+  float hd=(1.-smoothstep(.0,.5,abs(y-1.15)))*smoothstep(.62,.85,b*.7+a*.3);diffuseColor.rgb*=mix(vec3(1.),vec3(.93,.88,.78),hd*.6);
+  float ck=nq(q*vec2(3.1,2.7)+nq(q*7.,gx*7.,gy*7.)*.9,gx*vec2(3.1,2.7),gy*vec2(3.1,2.7));ck=1.-smoothstep(.0,.018,abs(ck-.5));diffuseColor.rgb*=1.-ck*.16*smoothstep(.6,.8,a)*kd;
 #endif
-  h=f*.5+nz(q*8.)*.5;}
- if(uDt[0]>1.5&&ds<12.)normal=dtB(normal,h*.0036,1.-smoothstep(5.,12.,ds));
+  h=f*.5+nq(q*8.,gx*8.,gy*8.)*.5;}
+ float hx=dFdx(h),hy=dFdy(h);if(uDt[0]>1.5&&ds<12.)normal=dtC(normal,vA,vB,hx*.0036,hy*.0036,1.-smoothstep(5.,12.,ds));
 }
 #endif
 #ifdef VDET
-if(uDt[0]>.5){float ds=length(vViewPosition),kd=1.-smoothstep(12.,26.,ds),kn=1.-smoothstep(3.,8.,ds);if(kd>.01){vec3 n=abs(vNo),c=vCol.rgb,p=vPo;vec2 q=n.y>n.x&&n.y>n.z?p.xz:n.x>n.z?p.zy:p.xy;bool top=n.y>n.x&&n.y>n.z;vec3 dx=dFdx(p),dy=dFdy(p);vec2 gx=top?dx.xz:n.x>n.z?dx.zy:dx.xy,gy=top?dy.xz:n.x>n.z?dy.zy:dy.xy;float ro=vMR.x,me=vMR.y*255.,bs=0.,lu=dot(c,vec3(.3,.59,.11));vec2 bf=vec2(46.);
+if(uDt[0]>.5){vec3 vA=dFdx(-vViewPosition),vB=dFdy(-vViewPosition),dx=dFdx(vPo),dy=dFdy(vPo);float ds=length(vViewPosition),kd=1.-smoothstep(12.,26.,ds),kn=1.-smoothstep(3.,8.,ds);if(kd>.01){vec3 n=abs(vNo),c=vCol.rgb,p=vPo;vec2 q=n.y>n.x&&n.y>n.z?p.xz:n.x>n.z?p.zy:p.xy;bool top=n.y>n.x&&n.y>n.z;vec2 gx=top?dx.xz:n.x>n.z?dx.zy:dx.xy,gy=top?dy.xz:n.x>n.z?dy.zy:dy.xy;float ro=vMR.x,me=vMR.y*255.,bs=0.,lu=dot(c,vec3(.3,.59,.11));vec2 bf=vec2(46.);
  float big=nq(q*2.7+p.zx*.3,gx*2.7,gy*2.7),md=nq(q*13.+3.,gx*13.,gy*13.);
 #ifdef VCHAR
  /* 布料：織紋和髒污；皮膚：毛孔和血色 */
@@ -90,7 +91,13 @@ if(uDt[0]>.5){float ds=length(vViewPosition),kd=1.-smoothstep(12.,26.,ds),kn=1.-
  if(vPo.y>-.06&&vPo.y<1.1){float du=(1.-smoothstep(.02,.95,vPo.y))*smoothstep(.2,.75,big*.6+md*.4)*(top?.18:1.);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.13,.108,.078),du*(cl==5||cl==4?.24:.4)*kd);roughnessFactor=mix(roughnessFactor,.95,du*.5);}
 #endif
  /* 起伏：同一個投影面上多取兩點算斜率，換面的地方才不會有雜點 */
- if(uDt[0]>1.5&&ds<9.&&bs>0.){vec2 a=gx*bf,b=gy*bf,u=q*bf;float h=nq(u,a,b);normal=dtC(normal,(nq(u+a,a,b)-h)*bs,(nq(u+b,a,b)-h)*bs,1.-smoothstep(3.5,9.,ds));}
+ if(uDt[0]>1.5&&ds<9.&&bs>0.){vec2 a=gx*bf,b=gy*bf,u=q*bf;float h=nq(u,a,b);normal=dtC(normal,vA,vB,(nq(u+a,a,b)-h)*bs,(nq(u+b,a,b)-h)*bs,1.-smoothstep(3.5,9.,ds));}
 }}
 #endif
 `;
+// 最後一道：這個點如果算壞了就用暗一點的底色，太亮的壓住，不讓它進後製
+K.common+=`
+bvec3 nf(vec3 v){return equal(floatBitsToUint(v)&uvec3(0x7F800000u),uvec3(0x7F800000u));}
+`;
+K.opaque_fragment=`{bvec3 bd=nf(outgoingLight);if(bd.x||bd.y||bd.z){bvec3 b2=nf(diffuseColor.rgb);outgoingLight=b2.x||b2.y||b2.z?vec3(.02):clamp(diffuseColor.rgb,0.,1.)*.08;}outgoingLight=clamp(outgoingLight,vec3(0.),vec3(400.));}
+`+K.opaque_fragment;

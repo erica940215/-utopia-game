@@ -87,7 +87,8 @@ export function gpu(gl){let n='';try{const e=gl.getExtension('WEBGL_debug_render
 // 色調對應、轉色彩空間、調色一次做完，少畫兩輪
 const Grade={uniforms:{tDiffuse:{value:null},uT:{value:0},uHurt:{value:0},uV:{value:.62},uNight:{value:0},uRed:{value:0}},vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
  fragmentShader:`varying vec2 vUv;uniform sampler2D tDiffuse;uniform float uT,uHurt,uNight,uRed,uV;float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
- void main(){gl_FragColor=texture2D(tDiffuse,vUv);
+ bool bad(vec4 c){return any(equal(floatBitsToUint(c.rgb)&uvec3(0x7F800000u),uvec3(0x7F800000u)));}
+ void main(){gl_FragColor=texture2D(tDiffuse,vUv);/* 壞掉的點拿旁邊的來補 */if(bad(gl_FragColor)){gl_FragColor=texture2D(tDiffuse,vUv+vec2(.0025,.0));if(bad(gl_FragColor))gl_FragColor=texture2D(tDiffuse,vUv-vec2(.0,.004));if(bad(gl_FragColor))gl_FragColor=vec4(0.,0.,0.,1.);}
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
  vec3 c=gl_FragColor.rgb;float l=dot(c,vec3(.299,.587,.114));vec2 q=vUv-.5;float v=dot(q,q);
@@ -96,7 +97,7 @@ const Grade={uniforms:{tDiffuse:{value:null},uT:{value:0},uHurt:{value:0},uV:{va
 // 牆角陰影需要的法線直接從深度算，不用把整個場景再畫一遍
 const Nrm={uniforms:{tDepth:{value:null},pi:{value:new T.Matrix4()}},vertexShader:Grade.vertexShader,fragmentShader:`varying vec2 vUv;uniform highp sampler2D tDepth;uniform mat4 pi;float d(ivec2 p){return texelFetch(tDepth,p,0).x;}vec3 w(vec2 u,float z){vec4 c=pi*vec4(vec3(u,z)*2.-1.,1.);return c.xyz/c.w;}
  void main(){vec2 s=vec2(textureSize(tDepth,0));ivec2 p=ivec2(vUv*s);float c=d(p);if(c>=1.){gl_FragColor=vec4(.5,.5,1.,1.);return;}float l2=d(p-ivec2(2,0)),l1=d(p-ivec2(1,0)),r1=d(p+ivec2(1,0)),r2=d(p+ivec2(2,0)),b2=d(p-ivec2(0,2)),b1=d(p-ivec2(0,1)),t1=d(p+ivec2(0,1)),t2=d(p+ivec2(0,2));vec2 u=(vec2(p)+.5)/s,e=1./s;vec3 o=w(u,c);
- vec3 x=abs(2.*l1-l2-c)<abs(2.*r1-r2-c)?o-w(u-vec2(e.x,0.),l1):w(u+vec2(e.x,0.),r1)-o;vec3 y=abs(2.*b1-b2-c)<abs(2.*t1-t2-c)?o-w(u-vec2(0.,e.y),b1):w(u+vec2(0.,e.y),t1)-o;gl_FragColor=vec4(normalize(cross(x,y))*.5+.5,1.);}`};
+ vec3 x=abs(2.*l1-l2-c)<abs(2.*r1-r2-c)?o-w(u-vec2(e.x,0.),l1):w(u+vec2(e.x,0.),r1)-o;vec3 y=abs(2.*b1-b2-c)<abs(2.*t1-t2-c)?o-w(u-vec2(0.,e.y),b1):w(u+vec2(0.,e.y),t1)-o;vec3 n=cross(x,y);float l=dot(n,n);gl_FragColor=vec4((l>1e-30?n*inversesqrt(l):vec3(0.,0.,1.))*.5+.5,1.);}`};
 function buildPost(){const old=X.comp;/* 換場景時沿用同一套後製，不必重編 */if(old&&X.cq===X.q){for(const p of old.passes)if(p.scene&&p.camera)p.scene=X.scene;return}if(old){for(const p of old.passes)p.dispose?.();X.nr?.dispose();X.nr=null;old.dispose()}const {r,scene,cam,W,H,q}=X;X.cq=q;X.comp=X.grade=null;if(q<1)return;const pr=r.getPixelRatio(),rt=new T.WebGLRenderTarget(W*pr,H*pr,{type:T.HalfFloatType,depthBuffer:false});const c=X.comp=new T.EffectComposer(r,rt);
  // 只有畫場景的那張需要反鋸齒和深度，後面幾輪都用普通的
  const A_=c.renderTarget1,B_=c.renderTarget2;B_.depthBuffer=true;B_.samples=q>1?(pr>1.4?2:4):2;const cr=c.render.bind(c);c.render=dt=>{c.writeBuffer=A_;c.readBuffer=B_;cr(dt)};
@@ -105,7 +106,7 @@ function buildPost(){const old=X.comp;/* 換場景時沿用同一套後製，不
   g.updateGtaoMaterial({radius:.55,distanceExponent:1.4,thickness:1,scale:1.1,samples:12,screenSpaceRadius:false});g.blendIntensity=.85;
   // 半解析度算就夠，反正最後會模糊
   const ss=g.setSize.bind(g),gr=g.render.bind(g),gd=g.dispose.bind(g);g.setSize=(w,h)=>{w=Math.max(1,w>>1);h=Math.max(1,h>>1);N.setSize(w,h);ss(w,h)};g.render=(r,w,b,dt,m)=>{np.uniforms.pi.value.copy(cam.projectionMatrixInverse);np.renderToScreen=false;np.render(r,N,b,dt,m);gr(r,w,b,dt,m)};g.dispose=()=>{gd();np.dispose()};c.addPass(g)}
- const b=X.bloom=new T.UnrealBloomPass(new T.Vector2(W/2,H/2),.42,.55,.86);c.addPass(b);X.grade=new T.ShaderPass(Grade);c.addPass(X.grade);glow();c.setPixelRatio(pr);c.setSize(W,H)}
+ const b=X.bloom=new T.UnrealBloomPass(new T.Vector2(W/2,H/2),.42,.55,.86);/* 一個壞點經過泛光會變成一大塊黑，所以進泛光之前先濾掉 */{const m=b.materialHighPassFilter,k='vec4 texel = texture2D( tDiffuse, vUv );';if(m.fragmentShader.includes(k)){m.fragmentShader=m.fragmentShader.replace(k,k+'if(any(equal(floatBitsToUint(texel.rgb)&uvec3(0x7F800000u),uvec3(0x7F800000u))))texel=vec4(0.,0.,0.,1.);texel.rgb=clamp(texel.rgb,vec3(0.),vec3(400.));');m.needsUpdate=true}else console.warn('bloom')}c.addPass(b);X.grade=new T.ShaderPass(Grade);c.addPass(X.grade);glow();c.setPixelRatio(pr);c.setSize(W,H)}
 
 // ---- 天空：地平線接著霧的顏色，往上變深；太陽、慢慢飄的雲、晚上有星星和月亮
 const SK={uH:{value:new T.Color()},uZ:{value:new T.Color()},uS:{value:new T.Vector3(0,1,0)},uC:{value:new T.Color()},uL:{value:new T.Color()},uD:{value:new T.Color()},uK:{value:new T.Vector4(.5,0,1,1)},uT:null};X.SK=SK;let skM=null;
