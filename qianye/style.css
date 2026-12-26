@@ -293,3 +293,7 @@ body.cine #hud,body.cine #ov,body.cine #banner{visibility:hidden}#cfade{position
 /* 打開互動選單時，中間的橫幅先讓開，才看得到選項 */
 body:has(#more:not([hidden])) #banner{opacity:0!important}
 #title small.vr{margin-top:6px;font-size:12px;opacity:.6}
+/* 配件效果：變好綠色、變差紅色 */
+.fxu,.fxd{font-style:normal;font-weight:800;white-space:nowrap}.fxu{color:#3f7a3a}.fxd,.p2{color:#a8402c}
+/* 頭目血條：一半的地方有刻度，過了就是第二階段 */
+#boss.half u::after{content:'';position:absolute;left:50%;top:-1px;bottom:-1px;width:2px;margin-left:-1px;background:#f1e6c6;opacity:.85;z-index:2}#boss.ph2 b{color:#ffb08a}#boss.ph2 i{background:linear-gradient(#ff5a2a,#b01a0c)}

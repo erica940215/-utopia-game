@@ -2,7 +2,7 @@
 import {A,T,animal} from './assets.js';
 import {X,fx,puff} from './gfx.js';
 import {G,rn,pick,clamp,angd,gain,lvl,mates} from './actors.js';
-import {TN,Gd,onRoad,blockAt,W,H,gw} from './town.js';
+import {TN,Gd,onRoad,blockAt,W,H,gw,inX} from './town.js';
 import {bldAt} from './stream.js';
 import * as O from './ops.js';
 import * as Ck from './cook.js';
@@ -33,7 +33,7 @@ class Wild{constructor(k,s,x,z,id){this.k=k;this.id=id;this.b=animal(k,s);this.x
  flee(x,z){if(this.dead)return;let a=Math.atan2(this.x-x,this.z-z);for(const k of[0,.5,-.5,1,-1,1.5,-1.5,2.2]){const q=a+k;if(!Gd.blocked(this.x+Math.sin(q)*3,this.z+Math.cos(q)*3)){a=q;break}}this.st='run';this.t=rn(3.2,5.2);this.a=a}
  update(dt){const P=G.P;let mv=0;if(this.dead){this.b.update(dt,'idle',1,0);this.dT+=dt;this.put();return}this.t-=dt;
   if(this.k!='fox')for(const M of [P,...mates()]){if(M.dead)continue;const d=Math.hypot(M.x-this.x,M.z-this.z),c=M.car;if(d<(c?26:M.crouch?6:Math.hypot(M.vx||0,M.vz||0)>4||M.rd!=null||M===P&&G.S.rd?16:11)&&(this.st!='run'||this.t<.6)){if(this.st!='run'&&d<24&&!al){al=1;setTimeout(()=>al=0,900)}this.flee(M.x,M.z)}}
-  if(this.st=='run'){const v=this.k=='fox'?7:8.6;let q=this.a;if(Gd.blocked(this.x+Math.sin(q)*1.6,this.z+Math.cos(q)*1.6)){for(const k of[.6,-.6,1.2,-1.2,2,-2])if(!Gd.blocked(this.x+Math.sin(q+k)*1.8,this.z+Math.cos(q+k)*1.8)){this.a=q=q+k;break}}this.ry+=angd(this.ry,q)*Math.min(1,dt*7);const x=this.x+Math.sin(this.ry)*v*dt,z=this.z+Math.cos(this.ry)*v*dt;if(!Gd.blocked(x,z)&&x>3&&z>3&&x<W-3&&z<H-3){this.x=x;this.z=z}else this.a+=1.4*dt*6;mv=v;if(this.t<0){this.st='idle';this.t=rn(2,5);this.hx=this.x;this.hz=this.z}}
+  if(this.st=='run'){const v=this.k=='fox'?7:8.6;let q=this.a;if(Gd.blocked(this.x+Math.sin(q)*1.6,this.z+Math.cos(q)*1.6)){for(const k of[.6,-.6,1.2,-1.2,2,-2])if(!Gd.blocked(this.x+Math.sin(q+k)*1.8,this.z+Math.cos(q+k)*1.8)){this.a=q=q+k;break}}this.ry+=angd(this.ry,q)*Math.min(1,dt*7);const x=this.x+Math.sin(this.ry)*v*dt,z=this.z+Math.cos(this.ry)*v*dt;if(!Gd.blocked(x,z)&&inX(x,3)&&z>3&&z<H-3){this.x=x;this.z=z}else this.a+=1.4*dt*6;mv=v;if(this.t<0){this.st='idle';this.t=rn(2,5);this.hx=this.x;this.hz=this.z}}
   else if(this.st=='walk'){const dx=this.tx-this.x,dz=this.tz-this.z,d=Math.hypot(dx,dz);if(d<.4||this.t<0||Gd.blocked(this.x+dx/d*.7,this.z+dz/d*.7)){this.st=Math.random()<.65?'eat':'idle';this.t=rn(3,9)}else{const a=angd(this.ry,Math.atan2(dx,dz));this.ry+=clamp(a,-dt*2.2,dt*2.2);mv=.9*Math.max(0,1-Math.abs(a)*.8);this.x+=Math.sin(this.ry)*mv*dt;this.z+=Math.cos(this.ry)*mv*dt}}
   else if(this.t<0){const a=rn(0,6.28),r=rn(1,9);this.tx=this.hx+Math.sin(a)*r;this.tz=this.hz+Math.cos(a)*r;this.st='walk';this.t=9}
   this.b.update(dt,mv>3?'run':mv>.05?'walk':'idle',mv>3?1.15:1,this.st=='eat'?1:0);this.put()}

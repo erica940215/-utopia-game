@@ -69,6 +69,8 @@ export function start(mode){const S=G.S,P=G.P,ui=G.ui;if(G.drv)return g.say('先
 // 試算：放不下的會剩多少。會用掉 L 的 free
 function trial(L,it){const T={};for(const k of byG(it)){const r=place(L,k,it[k],0);if(r>0)T[k]=r}return T}
 
+// 多人：有人從這個櫃子拿走了 o，但東西剛好被整理到別的櫃子去了，從別處扣
+export function owe(id,o){if(!TN.home)return;const L=spots();if(!L.some(s=>s.id===id))return;for(const k in o){let n=o[k];for(const s of L){if(n<=0)break;const q=Math.min(n,s.c[k]||0);if(q>0){s.c[k]-=q;if(s.c[k]<=0)delete s.c[k];n-=q;if(s.f)s.f._g=null}}}}
 // ---- 住在家裡的人自己拿、自己放（只在房主那邊執行）
 export function pull(k,n=1){let m=0;const L=spots().filter(s=>s.c[k]>0&&!busyC(s)).sort((a,b)=>(a.cold?1:0)-(b.cold?1:0)||a.c[k]-b.c[k]);for(const s of L){const q=Math.min(n-m,s.c[k]);if(q<=0)break;s.c[k]-=q;if(s.c[k]<=0)delete s.c[k];if(s.f)s.f._g=null;m+=q}if(m)G.src=null;return m}
 export function stow(it){const L=free(spots().filter(s=>!busyC(s))),lost={};for(const k of byG(it)){const r=place(L,k,it[k],1);if(r>0)lost[k]=r}clean(L);return lost}

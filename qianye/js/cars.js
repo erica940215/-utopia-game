@@ -2,7 +2,7 @@
 import {A,T,prop} from './assets.js';
 import {X,fx,puff,isPhone} from './gfx.js';
 import {G,rn,pick,clamp,angd,lvl,gain,carPush,carDist,minD} from './actors.js';
-import {TN,Gd,P,GX,GZ,UZ,roadV,roadH,onRoad} from './town.js';
+import {TN,Gd,P,GX,GZ,UZ,roadV,roadH,onRoad,lx} from './town.js';
 import {rng,breakFence,breakOp,smash,wreck,dropFur} from './ops.js';
 import {FT,ITEMS} from './data.js';
 import {sfx,loop} from './sfx.js';
@@ -86,7 +86,7 @@ export function drive(c,dt){const I=G.input,d=c.d,S=G.S,un=c.z>UZ-2||Bm.slow(c);
  // 撞殭屍
  const sp=Math.hypot(c.vx,c.vz);for(const z of G.Z){if(z.dead)continue;const dx=z.x-c.x,dz=z.z-c.z;if(dx*dx+dz*dz>16)continue;const lx=Math.abs(dx*k2-dz*s2),lz=dx*s2+dz*k2;if(lx<c.hw+z.rad&&lz>-c.hl-z.rad&&lz<c.hl+(d.fx||0)+z.rad){const n=Math.hypot(dx,dz)||1;if(sp>2.6&&!(z.ran>G.tick)){z.ran=G.tick+18;const boss=z.t.boss;z.damage((sp*sp*1.15*Math.sqrt(d.m)+8)*(lz>0?z.t.boss?.65*Math.sqrt(d.rm):d.rm:z.t.boss?.65:1),c.vx/sp*.6+dx/n*.5,c.vz/sp*.6+dz/n*.5,Math.min(7,sp*.55));if(!boss)z.fall();const kq=(boss?.5:z.t.fat?.82:.95)**(d.kq/d.m);c.vx*=kq;c.vz*=kq;c.hp-=(boss?9:z.t.fat?2.4:.55)*(1-(d.ar||0))*d.rs;sfx('flesh'+(1+(Math.random()*3|0)),.9,.8);sfx('metal2',.3,.7);X.shake=Math.max(X.shake,.08);gain('mech',.15);if(c.hp<=0)dead(c)}else carPush(z,z.rad,c)}else if((d.on.hub||d.on.blade)&&sp>2.2&&lx<c.hw+z.rad+.45&&Math.abs(lz)<c.hl&&!(z.hbT>G.tick)){z.hbT=G.tick+16;z.damage((26+sp*3)*(d.on.blade?2:1),dx/(Math.hypot(dx,dz)||1),dz/(Math.hypot(dx,dz)||1),1.2);sfx('flesh2',.6,1.1,z.x,z.z)}}
  for(const n of G.npc)if(!n.dead&&Math.hypot(n.x-c.x,n.z-c.z)<c.hl+.4&&sp>4){n.jump?.(c)}}
-function step(c,dt){if(c.x<5||c.x>GX*P-5){c.x=clamp(c.x,5,GX*P-5);c.vx=0}const z0=c.z>UZ-2?UZ+3:5,z1=c.z>UZ-2?UZ+GZ*P-3:GZ*P-5;if(c.z<z0||c.z>z1){c.z=clamp(c.z,z0,z1);c.vz=0}const n=Math.max(1,Math.ceil(Math.hypot(c.vx,c.vz)*dt/.35));for(let i=0;i<n;i++){c.x+=c.vx*dt/n;c.z+=c.vz*dt/n;hitWorld(c,dt);for(const o of G.cars)if(o!==c&&Math.abs(o.x-c.x)<7&&Math.abs(o.z-c.z)<7)carCar(c,o)}place(c)}
+function step(c,dt){{const q=lx(c.x,5);if(q!==c.x){c.x=q;c.vx=0}}const z0=c.z>UZ-2?UZ+3:5,z1=c.z>UZ-2?UZ+GZ*P-3:GZ*P-5;if(c.z<z0||c.z>z1){c.z=clamp(c.z,z0,z1);c.vz=0}const n=Math.max(1,Math.ceil(Math.hypot(c.vx,c.vz)*dt/.35));for(let i=0;i<n;i++){c.x+=c.vx*dt/n;c.z+=c.vz*dt/n;hitWorld(c,dt);for(const o of G.cars)if(o!==c&&Math.abs(o.x-c.x)<7&&Math.abs(o.z-c.z)<7)carCar(c,o)}place(c)}
 // ---- 上下車
 export function enter(c){const P=G.P;P.halt();if(G.net&&G.mates.some(m=>m.car===c&&m.drives))return riders(c)>=seats(c)?G.say('坐滿了',1):ride(c);if(c.rem)return G.say('有人在開',1);P.car=c;G.drv=c;G.S.lc=c.id;if(c.own)G.S.flags.drove=1;P.sit=null;P.crouch=false;park(c,false);c.vx=c.vz=0;c.yaw=0;c.pit=c.rol=0;sfx('door2',.7);if(c.key&&c.hp>0&&c.fuel>0){c.on=true;sfx('crank',.7)}if(G.nt>.4)c.lights=true;G.hooks.carUI?.();if(!c.key)G.say('沒有鑰匙，可以接線發動');else if(c.hp<=0)G.say('引擎壞了，要用引擎零件修',1);else if(c.fuel<=0)G.say('油箱是空的',1)}
 // 副駕、後座

@@ -2,7 +2,7 @@
 import {A,T,prop} from './assets.js';
 import {X,fx,puff,cutProp,isPhone} from './gfx.js';
 import {G,rn,lvl,gain,clamp} from './actors.js';
-import {L_,TN,Gd,typ,P as BP,W,H as HH,onRoad,RG} from './town.js';
+import {L_,TN,Gd,typ,P as BP,W,H as HH,onRoad,RG,CW} from './town.js';
 import {bldAt} from './stream.js';
 import {ITEMS} from './data.js';
 import * as O from './ops.js';
@@ -22,7 +22,7 @@ export const PIC=new Map(); // 房子 → 這面牆有畫後保險箱的位置�
 
 // ---- 找出所有可以藏東西的地方。只跑一次，之後每一輪從裡面挑
 let sd=1;const rnd=()=>{sd=(sd*16807)%2147483647;return(sd-1)/2147483646},rr=(a,b)=>a+rnd()*(b-a);
-function reach(b){const w=(b.x1-b.x0)*2,h=(b.z1-b.z0)*2,X0=b.x0*2,Z0=b.z0*2,f=b.ops.find(o=>o.front&&o.k!='win')||b.ops.find(o=>o.ext&&o.k!='win');const R=new Uint8Array(w*h);if(!f)return()=>false;const sx=Math.floor((f.x-(f.ax?0:f.out*.7))*2)-X0,sz=Math.floor((f.z-(f.ax?f.out*.7:0))*2)-Z0,q=[[sx,sz]];while(q.length){const[i,j]=q.pop();if(i<0||j<0||i>=w||j>=h||R[j*w+i])continue;const c=(Z0+j)*(W*2)+X0+i;if(Gd.base[c]||Gd.wn.has(c))continue;R[j*w+i]=1;q.push([i+1,j],[i-1,j],[i,j+1],[i,j-1])}return(x,z)=>{const i=Math.floor(x*2)-X0,j=Math.floor(z*2)-Z0;return i>=0&&j>=0&&i<w&&j<h&&!!R[j*w+i]}}
+function reach(b){const w=(b.x1-b.x0)*2,h=(b.z1-b.z0)*2,X0=b.x0*2,Z0=b.z0*2,f=b.ops.find(o=>o.front&&o.k!='win')||b.ops.find(o=>o.ext&&o.k!='win');const R=new Uint8Array(w*h);if(!f)return()=>false;const sx=Math.floor((f.x-(f.ax?0:f.out*.7))*2)-X0,sz=Math.floor((f.z-(f.ax?f.out*.7:0))*2)-Z0,q=[[sx,sz]];while(q.length){const[i,j]=q.pop();if(i<0||j<0||i>=w||j>=h||R[j*w+i])continue;const c=(Z0+j)*CW+X0+i;if(Gd.base[c]||Gd.wn.has(c))continue;R[j*w+i]=1;q.push([i+1,j],[i-1,j],[i,j+1],[i,j-1])}return(x,z)=>{const i=Math.floor(x*2)-X0,j=Math.floor(z*2)-Z0;return i>=0&&j>=0&&i<w&&j<h&&!!R[j*w+i]}}
 const RN={L:'客廳',B:'臥室',D:'小房間',H:'走廊',K:'廚房',S:'儲藏室',O:'辦公室',G:'車庫',M:'賣場',N:'座位區',X:'廚房',Y:'大廳',C:'教室',U:'書庫',W:'病房',P:'藥局',R:'庫房',E:'倉庫裡',V:'禮拜堂',Q:'牢房',I:'大廳',Z:'實驗室',J:'穀倉裡',T:'廁所'};
 export const gen2=()=>gen(1);
 export function gen(E){if(!E){C=[];PIC.clear()}sd=E?70707:52361;const add=(k,ar,x,z,o={})=>{const c={i:C.length,k,ar,x:+x.toFixed(2),z:+z.toFixed(2),r:o.r||0,y:o.y||0,h:o.h||'',b:o.b||null,nx:o.nx||0,nz:o.nz||0};C.push(c);return c};

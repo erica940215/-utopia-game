@@ -3,7 +3,7 @@ import {A,T,U,character,prop} from './assets.js';
 import {X,fx,seen} from './gfx.js';
 import {G,Player,rn,pick,clamp,angd,minD,people,shoot,shotSnd,carDist,lobAt} from './actors.js';
 import {attach,wear,body,dressGun,eject} from './rig.js';
-import {TN,Gd,W,CH as CH_,UZ} from './town.js';
+import {TN,Gd,CW,CH as CH_,UZ} from './town.js';
 import {bldAt} from './stream.js';
 import * as Ar from './arms.js';
 import {FT,WEAPONS,SEAT,LAY,ITEMS} from './data.js';
@@ -32,7 +32,7 @@ export function look(k,p){const geo=A.chars.geo[p.v];k.mesh.geometry=L.dress(p.v
 const N=132,Gs=new Uint16Array(N*N),Pr=new Int16Array(N*N),St=new Uint16Array(N*N),HI=new Int32Array(N*N*2),HF=new Uint16Array(N*N*2);let sn=0;
 const DX=[1,-1,0,0,1,1,-1,-1],DZ=[0,0,1,-1,1,-1,1,-1];
 const pass=c=>{if(Gd.base[c])return 0;const t=G.trap.get(c);if(t&&t.hp>0&&t.d?.trap!='camp'&&t.d?.trap!='cans')return 0;if(!Gd.bf[c])return 1;const o=Gd.brk.get(c);return o&&o.k=='door'&&!o.gone&&(o.b?.own||!o.lock)?2:0};
-export function route(x0,z0,x1,z1){const CW=W*2,CH=CH_,a0=Math.floor(x0*2),b0=Math.floor(z0*2);let a1=Math.floor(x1*2),b1=Math.floor(z1*2);const ox=Math.min(a0,a1)-22,oz=Math.min(b0,b1)-22;if(Math.max(a0,a1)-ox>=N-2||Math.max(b0,b1)-oz>=N-2||ox<0||oz<0||Math.max(a0,a1)+22>=CW||Math.max(b0,b1)+22>=CH)return null;
+export function route(x0,z0,x1,z1){const CH=CH_,a0=Math.floor(x0*2),b0=Math.floor(z0*2);let a1=Math.floor(x1*2),b1=Math.floor(z1*2);const ox=Math.min(a0,a1)-22,oz=Math.min(b0,b1)-22;if(Math.max(a0,a1)-ox>=N-2||Math.max(b0,b1)-oz>=N-2||ox<0||oz<0||Math.max(a0,a1)+22>=CW||Math.max(b0,b1)+22>=CH)return null;
  if(!pass(b1*CW+a1)){let q=null,m=9;for(let i=-3;i<4;i++)for(let j=-3;j<4;j++){const d=Math.hypot(i,j);if(d<m&&pass((b1+j)*CW+a1+i)==1){m=d;q=[a1+i,b1+j]}}if(!q)return null;[a1,b1]=q}
  sn=sn>65000?(St.fill(0),1):sn+1;let n=0;const push=(i,f)=>{let k=n++;while(k){const p=k-1>>1;if(HF[p]<=f)break;HI[k]=HI[p];HF[k]=HF[p];k=p}HI[k]=i;HF[k]=f},pop=()=>{const r=HI[0],i=HI[--n],f=HF[n];let k=0;for(;;){let c=k*2+1;if(c>=n)break;if(c+1<n&&HF[c+1]<HF[c])c++;if(HF[c]>=f)break;HI[k]=HI[c];HF[k]=HF[c];k=c}HI[k]=i;HF[k]=f;return r};
  const s=(b0-oz)*N+a0-ox,e=(b1-oz)*N+a1-ox,h=i=>{const u=Math.abs(i%N-(a1-ox)),v=Math.abs((i/N|0)-(b1-oz));return(u+v)*10-6*Math.min(u,v)};Gs[s]=0;St[s]=sn;Pr[s]=-1;push(s,h(s));let it=0,ok=0;
@@ -46,7 +46,7 @@ export function line(x0,z0,x1,z1){const d=Math.hypot(x1-x0,z1-z0)||.01,u=(x1-x0)
 
 // 從大門走得到的範圍。被家具圍住的角落不會有人想過去
 const RW_=92,RG=new Uint8Array(RW_*RW_);let rx=0,rz=0,rT=0;
-function flood(){const o=TN.home.ops.find(o=>o.front),b=TN.home;rx=Math.floor((b.cx-RW_/4)*2);rz=Math.floor((b.cz-RW_/4)*2);RG.fill(0);const CW=W*2,s=[],put=(i,j)=>{if(i<0||j<0||i>=RW_||j>=RW_||RG[j*RW_+i])return;const a=i+rx,c=j+rz;if(a<0||c<0||a>=CW||c>=CH_||!pass(c*CW+a))return;RG[j*RW_+i]=1;s.push(i,j)};for(const d of[1.2,2,-.8])put(Math.floor((o.x+(o.ax?0:o.out*d))*2)-rx,Math.floor((o.z+(o.ax?o.out*d:0))*2)-rz);while(s.length){const j=s.pop(),i=s.pop();put(i+1,j);put(i-1,j);put(i,j+1);put(i,j-1)}}
+function flood(){const o=TN.home.ops.find(o=>o.front),b=TN.home;rx=Math.floor((b.cx-RW_/4)*2);rz=Math.floor((b.cz-RW_/4)*2);RG.fill(0);const s=[],put=(i,j)=>{if(i<0||j<0||i>=RW_||j>=RW_||RG[j*RW_+i])return;const a=i+rx,c=j+rz;if(a<0||c<0||a>=CW||c>=CH_||!pass(c*CW+a))return;RG[j*RW_+i]=1;s.push(i,j)};for(const d of[1.2,2,-.8])put(Math.floor((o.x+(o.ax?0:o.out*d))*2)-rx,Math.floor((o.z+(o.ax?o.out*d:0))*2)-rz);while(s.length){const j=s.pop(),i=s.pop();put(i+1,j);put(i-1,j);put(i,j+1);put(i,j-1)}}
 const rch=(x,z)=>{const i=Math.floor(x*2)-rx,j=Math.floor(z*2)-rz;return i>=0&&j>=0&&i<RW_&&j<RW_&&RG[j*RW_+i]===1};
 const ok1=(x,z)=>{const c=Gd.i(x,z);return c>=0&&pass(c)==1&&rch(x,z)};
 

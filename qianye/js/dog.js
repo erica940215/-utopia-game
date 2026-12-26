@@ -145,7 +145,7 @@ export function hour(h){const S=G.S,d=D();if(!g.live()||!G.auth)return;if(!d){st
 const rk=k=>k=='dogfd'?0:(ITEMS[k].rot?ITEMS[k].rot*.4:20)+(ITEMS[k].dish?30:0)+(k=='mre'?20:0)+(k=='jerky'?8:0);
 // 流浪狗：第 4 天起才有，每天早上只有一點點機會
 function stray(h){const S=G.S;for(let i=S.mk.length-1;i>=0;i--){const m=S.mk[i];if(m.k=='dog'&&(m.o||S.min>m.d&&minD(m.x,m.z)>45))S.mk.splice(i,1)}if(!S.ldg||h!==9||S.day<4||S.mk.some(m=>m.k=='dog'))return;if(S.flags.dgn&&S.day-S.flags.dgn<4)return;const n=S.day-(S.flags.dg0||4);if(Math.random()<Math.min(.32,.08+.028*n))spawn()}
-export function spawn(kn){const S=G.S,P=G.P,z0=Sw.fz(P.z),B=TN.blds.filter(b=>!b.own&&(b.kind=='house'||b.kind=='shop'||b.kind=='barn')&&(q=>q>62&&q<210)(Math.hypot(b.cx-P.x,b.cz-z0)));for(let t=0;t<20&&B.length;t++){const b=pick(B),p=L.spot(b.cx,b.cz,8,15,true);if(!p||minD(p[0],p[1])<40)continue;const v=Math.random()*4|0,m=Ev.mark('dog',F2(p[0]),F2(p[1]),{d:Math.round(S.min+1440*rn(2,3)),dg:{v,n:pick(NMS)},tr:0,...(kn?{kn:1}:{})});S.flags.dg0=S.day+1;return m}return null}
+export function spawn(kn){const S=G.S,P=G.P,z0=Sw.fz(P.z),B=TN.blds.filter(b=>!b.own&&!b.port&&(b.kind=='house'||b.kind=='shop'||b.kind=='barn')&&(q=>q>62&&q<210)(Math.hypot(b.cx-P.x,b.cz-z0)));for(let t=0;t<20&&B.length;t++){const b=pick(B),p=L.spot(b.cx,b.cz,8,15,true);if(!p||minD(p[0],p[1])<40)continue;const v=Math.random()*4|0,m=Ev.mark('dog',F2(p[0]),F2(p[1]),{d:Math.round(S.min+1440*rn(2,3)),dg:{v,n:pick(NMS)},tr:0,...(kn?{kn:1}:{})});S.flags.dg0=S.day+1;return m}return null}
 
 // ---- 還沒收養的流浪狗（每個人自己算牠怎麼走動）
 export const build=(m)=>{const h=new Hound(m.dg.v);h.x=m.x;h.z=m.z;h.t=1;return h};
