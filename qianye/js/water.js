@@ -7,6 +7,9 @@ import {sfx} from './sfx.js';
 // k 哪一種水域（決定有什麼魚）；dk 碼頭方向：0 南 1 東 2 北 3 西（從岸邊往水裡走的反方向）
 const DEF=[{id:0,k:'lake',n:'南湖',x:588,z:508,rx:36,rz:32,p:[.7,2.1,4],a:[.13,.08,.04],dk:[[3,-.15],[2,.2]],boat:2,lily:26,reed:34,rock:15,will:7},{id:1,k:'wood',n:'林中水潭',x:64,z:64,rx:19,rz:15,p:[2.4,.4,1],a:[.15,.1,.04],dk:[[1,0]],boat:0,lily:14,reed:20,rock:13,will:2},{id:2,k:'park',n:'公園荷花池',x:112.5,z:369.5,rx:9.4,rz:7.6,p:[.3,1.4,2],a:[.1,.05,.03],dk:[],boat:0,lily:17,reed:7,rock:12,will:2},{id:3,k:'farm',n:'灌溉水塘',x:603,z:322,rx:13,rz:5.8,p:[0,.8,3],a:[.06,.05,.03],dk:[],boat:0,lily:5,reed:15,rock:5,will:1},{id:4,k:'town',n:'社區魚塘',x:300,z:492.5,rx:9.4,rz:8.6,p:[1.2,3,.5],a:[.08,.07,.03],dk:[[0,.34]],boat:1,lily:8,reed:10,rock:7,will:2}];
 export const LK=DEF,WL=-.2;
+// 4.1 隨機小鎮：水域跟著地圖搬。形狀不變，只換位置、名字、碼頭朝哪邊
+const DF0=DEF.map(d=>({x:d.x,z:d.z,n:d.n,dk:d.dk}));
+export function lay(L){DEF.forEach((d,i)=>Object.assign(d,DF0[i]));if(!L)return;const[l,w,p,f,t]=DEF;Object.assign(l,{x:L.lake.x,z:L.lake.z,n:L.lake.n,dk:L.lake.dk});w.x=L.wood[0]*64+32;w.z=L.wood[1]*64+32;p.x=L.k[0]*64+48.5;p.z=L.k[1]*64+49.5;f.z=(L.farm+1)*64+2;t.x=L.pond[0]*64+44;t.z=L.pond[1]*64+44.5}
 const rad=(l,t)=>1+l.a[0]*Math.sin(2*t+l.p[0])+l.a[1]*Math.sin(3*t+l.p[1])+l.a[2]*Math.sin(5*t+l.p[2]);
 // 到水邊的距離，水裡是正的
 export const sd=(l,x,z)=>{const u=(x-l.x)/l.rx,v=(z-l.z)/l.rz,q=Math.hypot(u,v);if(q<1e-4)return Math.min(l.rx,l.rz);const t=Math.atan2(v,u);const s=Math.hypot(Math.cos(t)*l.rx,Math.sin(t)*l.rz);return(rad(l,t)-q)*s*.96};

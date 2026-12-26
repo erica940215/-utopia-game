@@ -47,6 +47,8 @@ function opening(b,ax,p,q,v){const s=segAt(b,ax,p,q);if(!s||s.ops.some(o=>Math.a
  s.ops.push(o);b.ops.push(o);return s}
 function put(b){const q=plain(b);b.und=[];const H=HM(),D=new Set();if(b===TN.home)for(const r of rooms())addRoom(b,r,q);const pre='w.'+b.id+'.';for(const k in H)if(k.startsWith(pre)){const[,,a,p,n]=k.split('.');const ax=a=='x',s=segAt(b,ax,+p,+n);if(!s)continue;if(!D.has(s)){D.add(s);wallDown(s)}opening(b,ax,+p,+n,H[k])}for(const s of D)wallUp(s);b.sv=(b.sv||0)+1;TN.sv=(TN.sv||0)+1}
 const digAll=()=>{const m=Bm.hb();if(m)Bm.dig(m,dug())};
+// 換一座小鎮：記著的原樣都不算了
+export function wipe(){B0.clear();MO.clear();DM.clear();CK.length=0;PC=null}
 // 載入存檔：先全部還原，再照這份存檔改
 export function load(){for(const b of B0.keys()){plain(b);b.sv=(b.sv||0)+1}TN.sv=(TN.sv||0)+1;MO.clear();DM.clear();CK.length=0;G.hooks.mapd?.();const S=new Set(Object.keys(HM()).map(k=>k[0]=='w'?k.split('.')[1]:k[0]=='r'?'home':''));for(const id of S){const b=id&&TN.byId.get(id);if(b)put(b)}digAll()}
 // 改幾條，馬上生效

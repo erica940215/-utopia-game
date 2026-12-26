@@ -27,6 +27,8 @@ function treeGeo(pine){const L=[],leaf=pine?[.055,.085,.045]:[.1,.15,.05],tr=[.0
 let MT=null;const mats=()=>MT||(MT={g:new T.MeshStandardMaterial({roughness:1,color:0xffffff}),o:new T.MeshStandardMaterial({roughness:1,color:0xffffff}),w:wallMat(),r:new T.MeshStandardMaterial({roughness:.85,color:0xffffff}),t:new T.MeshStandardMaterial({roughness:1,vertexColors:true}),tg:treeGeo(false),pg:treeGeo(true)});
 // 給 warm.js：先把用到的材質編好
 export const samples=()=>{const m=mats();return{one:[m.g,m.o],many:[m.w,m.r],tree:[m.t,m.tg]}};
+// 換一座小鎮：遠景的地面要重畫
+export function wipe(){if(MT?.g.map){MT.g.map.dispose();MT.g.map=null}}
 export function build(){kill();const M=mats(),g=new T.Group();if(!M.g.map){M.g.map=paint();const a=mix('grass',0xaeb294,.8);M.o.color.set(a)}
  const tg=new T.BufferGeometry(),n=NX*NZ,pos=new Float32Array(n*12),uv=new Float32Array(n*8),nr=new Float32Array(n*12),ix=new Uint16Array(n*6);for(let b=0;b<NZ;b++)for(let a=0;a<NX;a++){const i=b*NX+a;[[0,0],[0,1],[1,1],[1,0]].forEach(([u,v],k)=>{pos.set([(a+u)*CS,-.05,(b+v)*CS],i*12+k*3);uv.set([(a+u)/NX,1-(b+v)/NZ],i*8+k*2);nr.set([0,1,0],i*12+k*3)})}tg.setAttribute('position',new T.BufferAttribute(pos,3));tg.setAttribute('uv',new T.BufferAttribute(uv,2));tg.setAttribute('normal',new T.BufferAttribute(nr,3));tg.setIndex(new T.BufferAttribute(ix,1).setUsage(T.DynamicDrawUsage));const ground=new T.Mesh(tg,M.g);ground.frustumCulled=false;
  // 鎮外：平地加一圈樹林

@@ -9,11 +9,12 @@ import * as Ck from './cook.js';
 import * as Wt from './water.js';
 import * as g from './game.js';
 import * as Lv from './live.js';
+import * as Ci from './cinema.js';
 import {tell,RX} from './bus.js';
 import {sfx} from './sfx.js';
 const say=(t,b)=>G.say(t,b);
 const R0=s=>()=>{s.v=(s.v*16807)%2147483647;return(s.v-1)/2147483646};
-const frst=(x,z)=>String(blockAt(x,z)||' ')[0]=='f'&&!(Math.abs(x-488)<30&&Math.abs(z-96)<30);
+const frst=(x,z)=>String(blockAt(x,z)||' ')[0]=='f'&&!(Math.abs(x-Ci.C.x)<30&&Math.abs(z-Ci.C.z)<30);
 const open=(x,z,r=.7)=>!Gd.blocked(x,z)&&!bldAt(x,z)&&!onRoad(x,z)&&!Wt.lakeAt(x,z,1.2)&&[[r,0],[-r,0],[0,r],[0,-r]].every(([a,b])=>!Gd.blocked(x+a,z+b));
 // ---- 長在野外的東西。小鎮生成完才加在最後面，編號不會變
 // 東區的野草、蘑菇和鹿：接在後面

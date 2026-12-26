@@ -39,5 +39,5 @@ export function flush(render){const g=samples();textures();X.scene.add(g);X.shd?
 // ---- 延後建立的模型：趁標題畫面、開選單的時候一個一個做
 let Q=null;const list=()=>{if(!Q){Q=Object.keys(A.geo).filter(k=>Object.getOwnPropertyDescriptor(A.geo,k)?.get);const w=k=>k.startsWith('nm_')?0:/\d$/.test(k)?1:2;Q.sort((a,b)=>w(a)-w(b))}return Q};
 export function models(ms){const t=performance.now(),L=list();while(L.length&&performance.now()-t<ms)void A.geo[L.shift()];return L.length}
-let n=0,zi=0;const ZV=['z1','z2','z3','z4','z5','z6','z7','z8','z9','za','zswat'];
+let n=0,zi=0;const ZV=['z1','z2','z3','z4','z5','z6','z7','z8','z9','za','zswat','zb1','zb2','zb3','zb4','zb5','zb6','zb7','zb8','zb9','zb10','zb11','zb12','zb13','zb14','zcrw','zspt','zlep','zhaz'];
 export function idle(title,paused,cost){n++;if(!(title?n%2==0:paused?n%4==0:n%45==0&&cost<5))return;if(Q?.length){void A.geo[Q.shift()];return}if(zi<ZV.length*2){Zombie.stock(ZV[zi%ZV.length],1+(zi/ZV.length|0));zi++}}

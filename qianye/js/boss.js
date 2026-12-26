@@ -2,7 +2,7 @@
 import {A,T,U,prop as mesh} from './assets.js';
 import {X,fx,puff} from './gfx.js';
 import {G,Zombie,rn,pick,clamp,angd,blast,burn,people,nearP,minD,eqv,eqh,gain,lvl,shm} from './actors.js';
-import {TN,Gd,seed,rr,prop,pad,addFur} from './town.js';
+import {pick as tpick,TN,Gd,seed,rr,prop,pad,addFur} from './town.js';
 import {ZT,ITEMS} from './data.js';
 import {bldAt} from './stream.js';
 import {sfx,music,loop} from './sfx.js';
@@ -34,12 +34,12 @@ export function gen(){const at=(x,z,m=0)=>x>PL.x0-3-m&&x<PL.x1+3+m&&z>PL.z0-2.2-
  // 儲油槽區
  for(const[x,z]of[[136,531],[136,562],[125,531],[125,562]])P('x_tank',x,z,rr(0,6),{see:1,pad:.88});P('x_rail',130.5,537,0,{pad:.98});P('x_rail',130.5,556,0,{pad:.98});for(const x of[142.5,118.5])for(const z of[532,561])P('x_pipev',x,z,H,{s:1.1});
  // 蒸餾塔、管架、煙囪
- for(const[x,z]of[[108,530],[100,530],[104,565]])P('x_col',x,z,0,{see:1,pad:.8});P('x_chim',92,566,0,{see:1,pad:.86});P('x_chim',113,566.5,0,{see:1,pad:.86,s:.85});for(const x of[92,98.2,104.4,110.6]){prop('x_rack',x,540,0,{k:1,col:false});for(const s of[-2.9,2.9])for(const u of[-.8,.8])Gd.solid(x+s,540+u,.12,.12)}for(const[x,z,r]of[[88,531.5,0],[114,533,H],[97,558,0],[88,560,H]])P(pick(['x_mach','x_machf','x_machp']),x,z,r,{see:1});P('x_hop',119,551.5,0,{see:1,pad:.7});P('x_conv',113.5,552,0);P('x_conv',110.5,552,0);P('x_hopr',84,535,0,{see:1});P('x_crane',96,553,.8,{pad:.35});P('x_parts',106,556,1);P('x_robot',102,551.5,0);P('x_panel',90.5,536.5,0);
+ for(const[x,z]of[[108,530],[100,530],[104,565]])P('x_col',x,z,0,{see:1,pad:.8});P('x_chim',92,566,0,{see:1,pad:.86});P('x_chim',113,566.5,0,{see:1,pad:.86,s:.85});for(const x of[92,98.2,104.4,110.6]){prop('x_rack',x,540,0,{k:1,col:false});for(const s of[-2.9,2.9])for(const u of[-.8,.8])Gd.solid(x+s,540+u,.12,.12)}for(const[x,z,r]of[[88,531.5,0],[114,533,H],[97,558,0],[88,560,H]])P(tpick(['x_mach','x_machf','x_machp']),x,z,r,{see:1});P('x_hop',119,551.5,0,{see:1,pad:.7});P('x_conv',113.5,552,0);P('x_conv',110.5,552,0);P('x_hopr',84,535,0,{see:1});P('x_crane',96,553,.8,{pad:.35});P('x_parts',106,556,1);P('x_robot',102,551.5,0);P('x_panel',90.5,536.5,0);
  // 沿著牆走的管線、一排一排的設備
- for(let x=74;x<140;x+=2.02)prop('x_pipel',x,524.6,0,{k:1,y:1.35,s:.5});for(let x=74;x<140;x+=2.02)if(x%6>1)prop('x_pipel',x,524.5,0,{k:1,y:2.05,s:.42});for(let x=78;x<148;x+=2.02)prop('x_pipel',x,569.6,0,{k:1,y:1.2,s:.55});for(let x=76;x<140;x+=8)P('x_strm',x,524.7,H,{s:.8,pad:.3});for(const[x,z,r]of[[144,526.5,0],[118,526.6,0],[96,526.6,0],[82,526.8,0]])P(pick(['x_machb','x_machp']),x,z,r,{s:.85,see:1});P('contg',146.4,551.5,H,{see:1,pad:1});P('contr',80,560.5,0,{see:1,pad:1});P('contg',122,569,0,{col:false,y:-9});for(const[x,z]of[[126,540],[131,552.5],[101,545.4],[84,541],[90,553.4],[112,543.2],[171,551],[157,562],[168,560]])P(pick(['x_drums','x_iron','x_palc','pallet2','woodc','spool']),x,z,rr(0,3));for(let k=0;k<26;k++){const x=rr(PL.x0+4,PL.x1-4),z=rr(PL.z0+3,PL.z1-3);if(Math.abs(z-PL.az)>4.5&&(x<27||x>74)&&!Gd.blocked(x,z)&&!Gd.blocked(x+.6,z)&&!Gd.blocked(x-.6,z)&&!Gd.blocked(x,z+.6)&&!Gd.blocked(x,z-.6))prop(pick(['trash1','cinder','cone','bags','cbox','x_cog']),x,z,rr(0,6),{k:1,s:pick([.8,1])})}
+ for(let x=74;x<140;x+=2.02)prop('x_pipel',x,524.6,0,{k:1,y:1.35,s:.5});for(let x=74;x<140;x+=2.02)if(x%6>1)prop('x_pipel',x,524.5,0,{k:1,y:2.05,s:.42});for(let x=78;x<148;x+=2.02)prop('x_pipel',x,569.6,0,{k:1,y:1.2,s:.55});for(let x=76;x<140;x+=8)P('x_strm',x,524.7,H,{s:.8,pad:.3});for(const[x,z,r]of[[144,526.5,0],[118,526.6,0],[96,526.6,0],[82,526.8,0]])P(tpick(['x_machb','x_machp']),x,z,r,{s:.85,see:1});P('contg',146.4,551.5,H,{see:1,pad:1});P('contr',80,560.5,0,{see:1,pad:1});P('contg',122,569,0,{col:false,y:-9});for(const[x,z]of[[126,540],[131,552.5],[101,545.4],[84,541],[90,553.4],[112,543.2],[171,551],[157,562],[168,560]])P(tpick(['x_drums','x_iron','x_palc','pallet2','woodc','spool']),x,z,rr(0,3));for(let k=0;k<26;k++){const x=rr(PL.x0+4,PL.x1-4),z=rr(PL.z0+3,PL.z1-3);if(Math.abs(z-PL.az)>4.5&&(x<27||x>74)&&!Gd.blocked(x,z)&&!Gd.blocked(x+.6,z)&&!Gd.blocked(x-.6,z)&&!Gd.blocked(x,z+.6)&&!Gd.blocked(x,z-.6))prop(tpick(['trash1','cinder','cone','bags','cbox','x_cog']),x,z,rr(0,6),{k:1,s:tpick([.8,1])})}
  // 王的場地：邊上有東西可以躲，中間空著
  P('contg',24,532,0,{see:1,pad:1});P('contr',24,564.5,0,{see:1,pad:1});P('contr',70,566,0,{see:1,pad:1});P('contg',73,530,H,{see:1,pad:1});for(const[x,z]of[[38,537],[62,537],[38,559],[62,559]])P('x_machf',x,z,x<50?H:-H,{see:1,s:.95});P('x_slag',16,548,0,{s:1.3});P('x_slag',19,553,1);P('x_tank',17.5,539.5,0,{see:1,pad:.88});for(const[x,z]of[[30,527],[50,526.4],[70,526.4],[30,568],[50,568.4],[84,568]])P('x_flood',x,z,z<548?0:PI,{pad:.12});
- for(const[x,z]of[[80,541.5],[80,555]])P('x_warn',x,z);for(const[x,z,r]of[[146,540,.4],[146,557,1.2],[84,545,0],[84,552,0],[121,543,.8]])P('barrier',x,z,r);for(const[x,z]of[[160,548],[151,560],[118,545.5],[86,563],[44,530],[58,566],[27,541],[33,565.5]])P(pick(['x_palc','woodc','pallet2','x_drums']),x,z,rr(0,3));
+ for(const[x,z]of[[80,541.5],[80,555]])P('x_warn',x,z);for(const[x,z,r]of[[146,540,.4],[146,557,1.2],[84,545,0],[84,552,0],[121,543,.8]])P('barrier',x,z,r);for(const[x,z]of[[160,548],[151,560],[118,545.5],[86,563],[44,530],[58,566],[27,541],[33,565.5]])P(tpick(['x_palc','woodc','pallet2','x_drums']),x,z,rr(0,3));
  // 油桶：打了會爆
  BR=[[44,539],[57,536.5],[33,551],[67,552],[45,560],[58,556],[128,546],[117,548],[139,550],[104,545],[98,546],[156,544]].map(([x,z],i)=>({i,x,z}));
  // 漏氣的管線：沒戴面具會中毒
@@ -47,7 +47,7 @@ export function gen(){const at=(x,z,m=0)=>x>PL.x0-3-m&&x<PL.x1+3+m&&z>PL.z0-2.2-
  // 箱子
  const F=(t,x,z,r=0)=>addFur(0,t,x,z,r,{yard:1});for(const[x,z,r]of[[165,528.5,0],[176,528.5,0],[182,540,-H],[132,546.6,0],[128,539,0],[106,537,0],[94,545.5,0],[88,556,H],[78,533.5,H]])F('pcrate',x,z,r);F('pdrum',160,530,0);F('pdrum',101,555.5,0);F('scrate',182,560,-H);F('scrate',150,567,PI);F('lockera',181,528,0);
  F('vlt',14,530,0);F('vlt',16.6,530,0);TN.all=[...TN.blds,...TN.sts.values()];
- for(let k=0;k<150;k++){const x=rr(PL.x0+3,PL.x1-3),z=rr(PL.z0+3,PL.z1-3);TN.decals.push({t:pick([2,2,0,6,14,11]),x,z,s:rr(1.2,3),r:rr(0,6)})}
+ for(let k=0;k<150;k++){const x=rr(PL.x0+3,PL.x1-3),z=rr(PL.z0+3,PL.z1-3);TN.decals.push({t:tpick([2,2,0,6,14,11]),x,z,s:rr(1.2,3),r:rr(0,6)})}
  TN.plant=PL;TN.zones.push({k:'plant',n:'第九煉油廠',x:cx,z:cz});places=null}
 // 藏匿點和其他東西如果落在廠房裡，挪到空的地方
 export const free=(x,z)=>{for(let r=0;r<16;r+=1)for(let a=0;a<6.2;a+=.7){const u=x+Math.sin(a)*r,v=z+Math.cos(a)*r;if(!Gd.blocked(u,v)&&!Gd.blocked(u+.5,v)&&!Gd.blocked(u-.5,v)&&!Gd.blocked(u,v+.5)&&!Gd.blocked(u,v-.5))return[u,v]}return[x,z]};
@@ -78,13 +78,15 @@ const RG={};const ring=()=>RG.r||(RG.r=(()=>{const g=new T.RingGeometry(.93,1,40
 const mt=(c,a)=>new T.MeshBasicMaterial({color:c,transparent:true,opacity:a,depthWrite:false,blending:T.AdditiveBlending});
 function tele(x,z,r,t,o={}){const m=new T.Group(),c=o.c||0xff3a20;if(o.len){const a=new T.Mesh(bar(),mt(c,.2)),b=new T.Mesh(bar(),mt(c,.34));a.scale.set(r*2,1,o.len);b.scale.set(r*2,1,.01);m.add(a,b);m.rotation.y=o.a;m.userData.len=o.len}else{const a=new T.Mesh(ring(),mt(c,.85)),b=new T.Mesh(disc(),mt(c,.26));a.scale.setScalar(r);b.scale.setScalar(.01);m.add(a,b)}m.position.set(x,.09,z);X.scene.add(m);st.tele.push({m,x,z,r,t,T:t,o})}
 // 打在自己身上的傷害。每個人只算自己的
-const me=(x,z,r,d,o={})=>{const P=G.P;if(P.dead)return false;const q=Math.hypot(P.x-x,P.z-z);if(q>r)return false;if(P.car){P.car.hp=Math.max(1,P.car.hp-d*.35);X.shake=.4;return true}if(o.los&&Gd.los(x,z,(P.x-x)/(q||1),(P.z-z)/(q||1),q,1)<q-.5)return false;const df=[.8,1,1.2,.5][G.S.diff];let a=0;for(const k in G.S.eq)if(G.S.eq[k])a+=ITEMS[G.S.eq[k]].arm||0;P.inv=0;P.hurt(d*df*(1-Math.min(.6,a*.65)),x,z,o.s||'boss');if(o.kn&&!P.dead){P.stand();P.vx+=(P.x-x)/(q||1)*o.kn;P.vz+=(P.z-z)/(q||1)*o.kn;P.kbT=.32;P.kbx=(P.x-x)/(q||1)*o.kn;P.kbz=(P.z-z)/(q||1)*o.kn;if(o.kn>5)P.once('Hit_Knockback',.55,true)}if(o.w&&Math.random()<o.w)g.wound('cut');return true};
+export const me=(x,z,r,d,o={})=>{const P=G.P;if(P.dead)return false;const q=Math.hypot(P.x-x,P.z-z);if(q>r)return false;if(P.car){P.car.hp=Math.max(1,P.car.hp-d*.35);X.shake=.4;return true}if(o.los&&Gd.los(x,z,(P.x-x)/(q||1),(P.z-z)/(q||1),q,1)<q-.5)return false;const df=[.8,1,1.2,.5][G.S.diff];let a=0;for(const k in G.S.eq)if(G.S.eq[k])a+=ITEMS[G.S.eq[k]].arm||0;P.inv=0;P.hurt(d*df*(1-Math.min(.6,a*.65)),x,z,o.s||'boss');if(o.kn&&!P.dead){P.stand();P.vx+=(P.x-x)/(q||1)*o.kn;P.vz+=(P.z-z)/(q||1)*o.kn;P.kbT=.32;P.kbx=(P.x-x)/(q||1)*o.kn;P.kbz=(P.z-z)/(q||1)*o.kn;if(o.kn>5)P.once('Hit_Knockback',.55,true)}if(o.w&&Math.random()<o.w)g.wound('cut');return true};
 export const later=(t,fn)=>st.q.push({t,fn});
 export const send=(k,o)=>{const m={e:'bx',k,...o};if(G.net)G.ev(m);recv(m)};
 const F2=v=>+v.toFixed(2);
+// 別的檔案加的招式
+export const mrx={};
 // 招式的演出和效果：房主和隊友都跑這一段
 export function recv(m){const z=m.i!=null?G.Z.find(z=>z.id===m.i):null,x=m.x,zz=m.z;if(m.an&&z)play(z,m.an[0],m.an[1],m.an[2]);
- switch(m.k){
+ if(mrx[m.k])return mrx[m.k](m,z);switch(m.k){
  case'an':break;
  case'say':g.say(m.t,1);break;
  case'slam':tele(x,zz,m.r,m.t,{fn(){sfx('slam',1,m.big?.8:1.05,x,zz);X.shake=Math.max(X.shake,Math.hypot(G.P.x-x,G.P.z-zz)<26?m.big?.75:.4:0);fx.dust(x,zz,m.big?26:12,0xa89a80);for(let i=0;i<(m.big?26:12);i++){const a=i/(m.big?26:12)*6.283;puff(x+Math.sin(a)*m.r*.4,.2,zz+Math.cos(a)*m.r*.4,{vx:Math.sin(a)*m.r*2.2,vz:Math.cos(a)*m.r*2.2,vy:rn(.4,1.6),c:0x9a8c74,a:.5,s0:.4,s1:1.6,life:.6,drag:3})}me(x,zz,m.r,m.d,{kn:m.big?8:5,w:.25});for(const b of st.brl)if(m.big&&Math.hypot(b.x-x,b.z-zz)<m.r&&G.auth)boom(b)}});break;

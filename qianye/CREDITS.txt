@@ -5,6 +5,7 @@
 工具、材料與餐廳設備：Kay Lousberg（kaylousberg.com）、Kenney Survival Kit，CC0 1.0
 槍械與槍的配件：Quaternius Ultimate Guns、Animated Guns，CC0 1.0；部分配件、近戰武器、防具、改車零件與倖存者身上的配件為本作自製
 可以自己做的家具：Kenney Furniture Kit，CC0 1.0；煉油廠的機器與管線：Kenney Factory Kit，CC0 1.0
+可以自訂的人物（身體、頭、髮型、衣服）與街上殭屍的基本模型：Quaternius Modular Men、Modular Women，CC0 1.0（重新縫合、轉接骨架並改色）；變種殭屍的造型與道具為本作改造、自製
 角色動作：Quaternius Universal Animation Library 1、2，CC0 1.0（已轉接到本作骨架）
 實拍材質：ambientCG（ambientcg.com），CC0 1.0；柏油、磁磚、磚牆、鐵皮為衍生製作
 介面、撞擊、腳步、門、布料等音效：Kenney Interface Sounds、Impact Sounds、RPG Audio（kenney.nl），CC0 1.0

@@ -24,8 +24,8 @@ export const MK={drop:{n:'空投補給',c:'#d8452c',cap:140,t:'撬開箱子'},ca
 export const sec=m=>m.bc?!m.kn:m.k=='cache'||m.k=='trap'||(m.k=='hide'||m.k=='dog')&&!m.kn,mkOf=m=>m.bc&&!m.sn?MK.cast:MK[m.k];
 const PW1=['電來了。冰箱又開始嗡嗡響。','電來了，趁現在煮飯、加油。','路燈一盞一盞亮起來，電來了。'],PW0=['又停電了。','燈閃了兩下，又停電了。','停電了。冰箱的東西要快點吃。'];
 export function init(S){if(!Array.isArray(S.mk))S.mk=[];for(const m of S.mk)m.air=0;for(const k of['fogS','fogE','stE','gridB'])S[k]=S[k]||0;S.evh=S.evh||[]}
-let V=new Map(),AIR=[],CF=[],HC=null,bT=6,hT=0;
-export function clear(){V=new Map();AIR=[];CF=[];HC=null;G.flkT=0}
+const HEL=new Map();let V=new Map(),AIR=[],CF=[],HC=null,bT=6,hT=0;
+export function clear(){HEL.clear();V=new Map();AIR=[];CF=[];HC=null;G.flkT=0}
 // 濃霧 0～1
 export const fog=()=>{const S=G.S;return S?.fogE>S?.min?ss(0,22,S.min-S.fogS)*ss(0,30,S.fogE-S.min):0};
 export const storm=()=>G.S?.stE>G.S?.min;
@@ -108,14 +108,14 @@ const lampOff=e=>{if(!e.on)return;e.on=0;const i=G.lamps.indexOf(e.l);if(i>=0)G.
 const smoke=(x,z,dt,c,k=1)=>{if(Math.random()<dt*9*k)puff(x+rn(-.15,.15),.9,z+rn(-.15,.15),{vy:rn(1.6,2.8),vx:rn(.1,.7),vz:rn(-.3,.2),c,a:.3,s0:.35,s1:rn(2.2,3.4),life:rn(2.4,3.6),drag:.25})};
 export function done(m){return m.o||m.k!='surv'&&m.k!='hide'&&m.k!='dog'&&G.S.cont['m'+m.id]&&!Object.keys(G.S.cont['m'+m.id]).length}
 function marks(dt){const S=G.S,P=G.P,ids=new Set();for(const m of S.mk){if(m.air)continue;ids.add(m.id);const d=Math.hypot(m.x-P.x,m.z-P.z);let e=V.get(m.id);if(!e){if(d>95)continue;V.set(m.id,e=build(m))}e.m=m;e.t+=dt;e.g.visible=d<(isPhone?62:80);if(d>70)continue;
-  if(m.sm>S.min){if(m.k=='drop')smoke(m.x+.9,m.z+.6,dt,0x8a2a22);else{smoke(m.x,m.z,dt,0x2a2724,.9);if(Math.random()<dt*9)fx.fire(m.x+rn(-.9,.9),m.z+rn(-.9,.9),.9)}if(e.l&&!e.on){e.on=1;G.lamps.push(e.l)}}else if(m.k=='trap'){if(!e.on){e.on=1;G.lamps.push(e.l)}if((e.rt=(e.rt||0)-dt)<0&&!m.tg&&d<34){e.rt=3.4;sfx('rvo1',.5,1,m.x,m.z);sfx('stat',.16,.9,m.x,m.z)}}else lampOff(e);
+  if(m.sm>S.min){if(m.k=='drop')smoke(m.x+.9,m.z+.6,dt,0x8a2a22);else{smoke(m.x,m.z,dt,0x2a2724,.9);if(Math.random()<dt*9)fx.fire(m.x+rn(-.9,.9),m.z+rn(-.9,.9),.9)}if(e.l&&!e.on){e.on=1;G.lamps.push(e.l)}}else if(m.k=='trap'){if(!e.on){e.on=1;G.lamps.push(e.l)}if((HEL.get(m.id)||0)<2&&(e.rt=(e.rt||0)-dt)<0&&!m.tg&&d<34){e.rt=4.2;HEL.set(m.id,(HEL.get(m.id)||0)+1);sfx('rvo1',.5,1,m.x,m.z);sfx('stat',.16,.9,m.x,m.z)}}else lampOff(e);
   if(m.bc&&!m.sn&&d<(m.k=='trap'?0:m.k=='hide'?16:13)){set(m,{sn:1});if(G.auth)Ct.outcome(m.id,{hide:'真的有人在求救',surv:'真的有人在求救',cache:'東西真的在那裡',camp:'來晚了一步',dog:'找到走散的狗'}[m.k]||'');if(m.k=='camp'){G.say('帳篷裡的人已經變成牠們了……',1);S.mood=Math.max(0,S.mood-4)}}
   if(m.k=='dog')Dg.wild(e,m,dt);else if(m.k=='surv')surv(e,m,d,dt);else if(m.k=='hide')Fk.wait(e,m,d,dt)}
  for(const[id,e]of V)if(!ids.has(id)&&!e.lv){rm(e);V.delete(id)}}
 // 被困的人：在車頂上喊，救下來就跑走
 function surv(e,m,d,dt){const P=G.P;if(m.jn){e.g.visible=false;return}if(m.o){if(!e.lv){e.lv=.01;e.w=Math.atan2(m.x-P.x,m.z-P.z)+rn(-.6,.6);go(e,'Jog_Fwd_Loop',1.15)}e.lv+=dt;const r=e.ch.root,p=e.g.position;p.y=Math.max(.02,p.y-dt*(1+e.lv*7));let u=p.x+Math.sin(e.w)*3.9*dt,v=p.z+Math.cos(e.w)*3.9*dt;if(p.y<.1&&(Gd.blocked(u,v)||bldAt(u,v)))e.w+=1.1;else{p.x=u;p.z=v}r.rotation.y=e.w;e.ch.mixer.update(dt);if(e.lv>9||Math.hypot(p.x-P.x,p.z-P.z)>45){e.g.visible=false}return}
  const c=C.byId(m.ci);if(c){e.g.position.x=c.x;e.g.position.z=c.z}e.ch.mixer.update(dt);e.ch.root.rotation.y+=clamp(ang(e.ch.root.rotation.y,Math.atan2(P.x-m.x,P.z-m.z)),-2*dt,2*dt);
- if((e.h=(e.h??2)-dt)<0){e.h=rn(5,8);const v=Math.max(0,1-d/62);sfx('help',v*.8,rn(.95,1.05));if(d<40)e.say=performance.now()+2600;if(G.auth&&minD(m.x,m.z)<64)L.noise(m.x,m.z,17,'voice')}}
+ /* 每個人只喊兩聲，喊完就揮手 */if((HEL.get(m.id)||0)<2&&d<56&&(e.h=(e.h??1.2)-dt)<0){e.h=rn(5,7);HEL.set(m.id,(HEL.get(m.id)||0)+1);const v=Math.max(0,1-d/62);sfx('help',v*.8,rn(.95,1.05));if(d<40)e.say=performance.now()+2600;if(G.auth&&minD(m.x,m.z)<64)L.noise(m.x,m.z,17,'voice')}}
 const ang=(a,b)=>{let d=(b-a)%6.28318;if(d>3.14159)d-=6.28318;if(d<-3.14159)d+=6.28318;return d};
 export const sayAt=()=>{const o=[],t=performance.now();for(const e of V.values())if(e.say>t)o.push([e.g.position.x,e.g.position.y+2.1,e.g.position.z,e.txt||'救命！我在上面！',1]);return o.concat(Fk.says(),Dg.says())};
 const cacheAt=(x,z)=>{for(let k=0;k<50;k++){const p=L.spot(x,z,45,130,true);if(!p||p[0]<14||p[1]<14||p[0]>W-14||p[1]>H-14)continue;const m=mark('cache',+p[0].toFixed(2),+p[1].toFixed(2),{r:1});add(loot(m,[['armory',1],['ward',1],['tools',.6]],lock()),{can:3,water:2});log(`他把補給藏在${zone(p[0],p[1])}附近，${dirT({x:p[0],z:p[1]})}，土堆上插著木條。`);return m}};

@@ -2,7 +2,7 @@
 // 原本的小鎮先照舊產生完，這裡才接著往東蓋，所以舊存檔裡的房子、櫃子、車子編號都不會變
 import {A} from './assets.js';
 import {FT} from './data.js';
-import {TN,Gd,P,W,H,OW,OX,GX,GZ,RW,RG,PL,FX,openEast,typ,roadV,roadH,onRoad,seed,rnd,rr,pick,chance,block,building,shopFront,house,parking,prop,pad,tree,lampS,fenceLine,car,zone,addFur,FAM,inB,streets,dress,layers,decor,tidy} from './town.js';
+import {LINKR,TS,L_,TN,Gd,P,W,H,OW,OX,GX,GZ,RW,RG,PL,FX,openEast,typ,roadV,roadH,onRoad,seed,rnd,rr,pick,chance,block,building,shopFront,house,parking,prop,pad,tree,lampS,fenceLine,car,zone,addFur,FAM,inB,streets,dress,layers,decor,tidy} from './town.js';
 import {G,gain} from './actors.js';
 import * as g from './game.js';
 import {sfx} from './sfx.js';
@@ -146,9 +146,9 @@ function airport(){const X=16*P,Z=0,x1=W;bigPad('asphalt',X+10,Z+20,x1-6,Z+44,{u
 let done=false;export const ready=()=>done;
 export function gen(){openEast();sk=fk=0;const vr=(x,z)=>{const k=Math.round(x/P),j=Math.floor(z/P);return Math.abs(x-k*P)<8&&roadV(k,j)&&k>=OX};
  // 外圍樹牆往東移；聯絡道兩旁清開
- clearT((x,z)=>x>OW-.5||vr(x,z)&&x>OW-9||x>575&&[3,6].some(k=>Math.abs(z-k*P)<7.6)||x>OW-9&&z>0&&z<H);hideP((x,z)=>x>OW-9||x>580&&[3,6].some(k=>Math.abs(z-k*P)<7.4));
- for(let j=0;j<GZ;j++)for(let i=OX;i<GX;i++){const t=typ(i,j);if(t=='V')continue;if(B[t]){seed(i*7919+j*104729+4001);B[t](i*P,j*P,i,j)}else{const n=TN.zones.length;block(i,j);if(t=='k'&&TN.zones.length>n){TN.zones[n].n='東區公園';TN.zones[n].k='park2'}}}
- zone('old','東區老街',11*P+32,4*P);
+ clearT((x,z)=>x>OW-.5||vr(x,z)&&x>OW-9||x>575&&LINKR.some(k=>Math.abs(z-k*P)<7.6)||x>OW-9&&z>0&&z<H);hideP((x,z)=>x>OW-9||x>580&&LINKR.some(k=>Math.abs(z-k*P)<7.4));
+ for(let j=0;j<GZ;j++)for(let i=OX;i<GX;i++){const t=typ(i,j);if(t=='V')continue;if(B[t]){seed(i*7919+j*104729+4001+TS*7717);B[t](i*P,j*P,i,j)}else{const n=TN.zones.length;block(i,j);if(t=='k'&&TN.zones.length>n){TN.zones[n].n='東區公園';TN.zones[n].k='park2'}}}
+ L_?zone('old','東區老街',L_.old[0]*P+32,L_.old[1]*P+32):zone('old','東區老街',11*P+32,4*P);
  seed(424242);airport();
  for(const b of TN.blds.slice(RG.b))if(b.kind=='shop'&&!b.fur.some(f=>f.main||f.t=='counter')){const f=b.fur.find(f=>FT[f.t].goods&&f.c)||b.fur.find(f=>FT[f.t].c&&f.c);if(f)f.main=1}
  streets();dress();layers(RG.pd);seed(5150);
@@ -158,7 +158,7 @@ export function gen(){openEast();sk=fk=0;const vr=(x,z)=>{const k=Math.round(x/P
 function extra(){seed(60606);for(let k=OX+1;k<GX;k++)for(let j=1;j<GZ;j++){if(!roadV(k,j)&&!roadV(k,j-1)||!roadH(k,j)&&!roadH(k-1,j))continue;const T=[typ(k-1,j-1),typ(k,j-1),typ(k-1,j),typ(k,j)].join('');if(/[1236Lu59]/.test(T))for(const[a,b,r]of[[5.2,5.2,0],[-5.2,-5.2,PI]])if(!Gd.blocked(k*P+a,j*P+b))prop('tlight2',k*P+a,j*P+b,r,{pad:.4})}
  for(let k=1;k<GZ;k++)for(let i=OX;i<GX;i++){if(!roadH(i,k))continue;for(const s of[-1,1]){const t=typ(i,s<0?k-1:k);if(!/[12346789Lugh]/.test(t))continue;for(let q=0;q<4;q++){const x=i*P+rr(12,52),z=k*P+s*6.5,r=s<0?PI:0;const m=pick(['tfbox','rcyc','adbox','newsb1','newsb2','plntr','boll','phoneb']);const z_=A.size[m]||[1,1,1];if([[0,0],[z_[0]/2+.4,0],[-z_[0]/2-.4,0],[0,1.1],[0,-1.1]].some(([a,b])=>Gd.blocked(x+a,z+b)))continue;prop(m,x,z,r,{pad:.9})}}}
  // 聯絡道旁的檳榔攤
- for(const[x,z,r]of[[602,200.6,PI],[612,376.4,0]]){if(!Gd.blocked(x,z))prop('betel',x,z,r,{see:true})}}
+ for(const[x,z,r]of[[602,LINKR[0]*P+8.6,PI],[612,LINKR[1]*P-7.6,0]]){if(!Gd.blocked(x,z))prop('betel',x,z,r,{see:true})}}
 
 // ---- 可以玩的東西
 export function play(d,f,q,pw){const S=G.S,day=(k,n)=>{if(S.flags['pl_'+k]!=S.day){S.flags['pl_'+k]=S.day;S.mood=Math.min(100,S.mood+n);return true}return false};const say=(t,b)=>G.say(t,b);

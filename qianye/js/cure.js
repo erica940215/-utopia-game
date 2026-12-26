@@ -3,7 +3,7 @@
 import {A,T,U,character} from './assets.js';
 import {X,fx,puff,isPhone} from './gfx.js';
 import {G,rn,pick,clamp,angd,gain,lvl,people,minD,isDn,isHd} from './actors.js';
-import {TN,Gd,UZ,onRoad} from './town.js';
+import {AO,L_,TN,Gd,UZ,onRoad} from './town.js';
 import {bldAt} from './stream.js';
 import {ITEMS,ZT} from './data.js';
 import {Folk,look,route,photo} from './folk.js';
@@ -17,6 +17,8 @@ import {sfx} from './sfx.js';
 const PI=Math.PI,say=(t,b)=>G.say(t,b),pk=(L_,n)=>L_[((n%L_.length)+L_.length)%L_.length];
 // ---- 十二條街
 export const STR=[['北山街',192,64,320,128],['學府路',0,64,192,256],['商店街',192,128,320,256],['中央路',320,64,384,320],['醫院街',192,256,320,320],['公園街',0,256,192,384],['東門街',384,64,512,256],['警局街',384,256,512,384],['教堂街',384,384,512,512],['南園路',192,320,384,576],['磚廠街',0,384,192,576],['東湖路',512,192,640,448]];
+const STR0=STR.map(s=>s.slice()),MK0=[484,482.6];
+export function lay(){const L=L_?L_.str:STR0;STR.forEach((s,i)=>s.splice(0,5,...L[i]));for(const k in HB)delete HB[k];for(const k in SG)delete SG[k];MK[0]=MK0[0]+AO.y.x;MK[1]=MK0[1]+AO.y.z}
 export const strAt=(x,z)=>{for(let i=0;i<STR.length;i++){const s=STR[i];if(x>=s[1]&&x<s[3]&&z>=s[2]&&z<s[4])return i}return-1};
 const sD=(i,x,z)=>{const s=STR[i];return Math.hypot(Math.max(0,s[1]-x,x-s[3]),Math.max(0,s[2]-z,z-s[4]))+Math.hypot((s[1]+s[3])/2-x,(s[2]+s[4])/2-z)*.01};
 // ---- 鎮民：[名字, 女, 職業, 街, 剛醒來說的話, 在家說的話, 每天給你的東西 / 會幫的忙]
@@ -47,7 +49,7 @@ export const PPL=[
 ['潘麗華',1,'電台播音員',11,'這裡是鎮民電台……同一句話，我好像說了好多天。','電台修好了。昨天收到一個訊號，說有個地方藏了東西。','radio']];
 const SP={xp:'上一課',hair:'剪頭髮',doc:'看傷口',car:'修車',pray:'聽鐘聲',radio:'聽訊號'};
 const HAT={'醫生':['gls'],'護理師':['nur'],'廚師':['chef'],'麵包師傅':['chef','apr'],'麵店老闆娘':['apr'],'修車師傅':['belt'],'木匠':['belt'],'國小老師':['gls'],'建築工':['helm','belt'],'裁縫':['gls'],'雜貨店老闆':['apr']};
-const FEM=new Set(['z7','z8','z9','npc1']);
+const FEM=new Set(['z7','z8','z9','npc1','zb1','zb3','zb4','zb5','zb6','zb10','zb12']);
 // ---- 狀態。S.v7.cu = {f 有沒有配方, r 治好的人 [[第幾個人, 模型, 衣服, 被打幾下, 被什麼打, 哪一天, 房子]], l {街:亮燈的時間}, q 還在路上的 [[街, 時間]], d 結局放過沒}
 const st=()=>{const v=v7();return v.cu||(v.cu={f:0,r:[],l:{},q:[],d:0})};
 export const info=()=>st();
@@ -73,7 +75,7 @@ export const make=()=>{const S=G.S;if(!known())return say('還不知道怎麼做
 export const labActs=q=>{q('做解藥',()=>make(),!known()?'還沒有配方':O.can(CC)?null:`要 ${O.costTxt(CC)}`);q('鎮民名冊',()=>G.ui.open('cure'))};
 // 生技大樓：三份資料碟湊齊就能讀出配方
 export const coreAct=(q,mq)=>{if(known())return;const d=['disc1','disc2','disc3'].filter(k=>!(G.S.inv[k]>0)&&!mq?.(k,30));q('讀取研究資料',()=>g.busy(4,'讀取資料碟',()=>{ask('cu',{t:'f'});gain('aid',30)},{anim:'Interact'}),d.length?`還缺 ${d.length} 份資料碟`:null)};
-const NO=new Set(['boss']);const okZ=z=>!z.dead&&ZT[z.type]&&!z.t.bid&&!z.t.boss&&!z.t.rat&&!z.t.hu&&!NO.has(z.type);
+const NO=new Set(['boss']);const okZ=z=>!z.dead&&ZT[z.type]&&!z.t.bid&&!z.t.boss&&!z.t.rat&&!z.t.hu&&!z.t.mut&&!NO.has(z.type);
 const shot=fn=>g.busy(1.1,'打解藥',()=>{if(!(G.S.inv.cureS>0))return;O.take('cureS');sfx('hiss',.5,1.7);gain('aid',12);G.ui.hud();fn()},{anim:'Interact'});
 // 倒在地上、被夾住、還沒發現你的
 export function find(add){const S=G.S,P=G.P;if(P.car||!(S.inv.cureS>0)||S.zl)return;for(const z of G.Z){if(!okZ(z))continue;const d=Math.hypot(z.x-P.x,z.z-P.z);if(d>1.8||!(isDn(z)||isHd(z)||z.mode<2))continue;add(d*.3-1,z.x,z.z,0,()=>({x:z.x,z:z.z,y:isDn(z)?.5:1.9,n:z.t.n,acts:[{n:'打一針解藥',do:()=>shot(()=>{if(z.dead)return;if(Math.hypot(z.x-P.x,z.z-P.z)>3)return void O.give('cureS');ask('cu',{t:'z',i:z.id,x:z.x,z:z.z})})}]}))}}

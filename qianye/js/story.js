@@ -4,7 +4,7 @@ import {A,T,prop} from './assets.js';
 import {attach} from './rig.js';
 import {X,fx,puff,isPhone} from './gfx.js';
 import {G,rn,pick,clamp,angd,lvl,gain,people,late} from './actors.js';
-import {TN,Gd,UZ} from './town.js';
+import {L_,TN,Gd,UZ} from './town.js';
 import {bldAt} from './stream.js';
 import {ITEMS} from './data.js';
 import * as O from './ops.js';
@@ -40,7 +40,7 @@ export function gen(){HATS.sta=[['Head','h_sta',0,1.725,.02,-.06,0,0,1.0]];HATS.
  const h=near(E.filter(b=>b.plan=='rh'),11*64+32,2*64+53);h.sy=1;P.hb=h.id;P.gran=inn(h,'L',.4,.5);P.tbl=inn(h,'L',.7,.35);P.gd=h.ops.find(o=>o.front);const ba=E.find(b=>b.plan=='hangar');P.lets=inn(ba,'E',.75,.3);
  const tel=by('東區電信局')||sh('offc')[0];P.dj=inn(tel,'Y',.93,.4,.5);P.djb=tel.id;const po=by('東區郵局');P.post=inn(po,'M',.12,.5);
  P.m1=out(E.find(b=>b.plan=='ap'&&b.cx>640).cx+5,E.find(b=>b.plan=='ap'&&b.cx>640).z1+2.6);const fl=sh('flower')[0];P.m2=inn(fl,'M',.75,.6);const ls=near(E.filter(b=>b.plan=='rg'),13*64+32,6*64+53);P.m3=out(ls.cx,ls.rot?ls.z0-2.4:ls.z1+2.4);const lh=near(E.filter(b=>b.plan=='rh'&&b.id!=P.hb),16*64+32,3*64+11);P.m4=out(lh.cx,lh.rot?lh.z0-2.4:lh.z1+2.4);const H=TN.home,hd=H.ops.find(o=>o.front&&!o.gar);P.m5=out(hd.x+2.4,H.z1+2.2);
- P.gt=out(X0+20.5,4*64+46);const sl=sh('salon')[0];P.hr=inn(sl,'M',.5,.42);P.hrb=sl.id;P.ph=out(11*64+30,5*64-6.8,.5);const bk=sh('bakery')[0];P.ck=inn(bk,'M',.5,.3);const ap=E.filter(b=>b.plan=='ap').sort((a,b)=>Math.hypot(a.cx-bk.cx,a.cz-bk.cz)-Math.hypot(b.cx-bk.cx,b.cz-bk.cz))[0];P.ckt=inn(ap,'L',.5,.5);P.ckn=ap.name;P.bkn=bk.name;const bn=by('前夜銀行');P.gd1=inn(bn,'M',.62,.62);P.gdb=bn.id;P.vlt=inn(bn,'R',.5,.5);
+ P.gt=L_?out(L_.temple[0]*64+20.5,L_.temple[1]*64+46):out(X0+20.5,4*64+46);const sl=sh('salon')[0];P.hr=inn(sl,'M',.5,.42);P.hrb=sl.id;P.ph=out(11*64+30,5*64-6.8,.5);const bk=sh('bakery')[0];P.ck=inn(bk,'M',.5,.3);const ap=E.filter(b=>b.plan=='ap').sort((a,b)=>Math.hypot(a.cx-bk.cx,a.cz-bk.cz)-Math.hypot(b.cx-bk.cx,b.cz-bk.cz))[0];P.ckt=inn(ap,'L',.5,.5);P.ckn=ap.name;P.bkn=bk.name;const bn=by('前夜銀行');P.gd1=inn(bn,'M',.62,.62);P.gdb=bn.id;P.vlt=inn(bn,'R',.5,.5);
  PL=P;TN.sy=P;TN.plane={x:P.pln[0],z:P.pln[1],r:0};Pl.place(P)}
 export const place=k=>PL?.[k];
 

@@ -2,7 +2,7 @@
 import {A,T,U,prop} from './assets.js';
 import {X,fx,puff,isPhone} from './gfx.js';
 import {G,rn,pick,clamp,angd,gain,lvl,people,nearP} from './actors.js';
-import {TN,Gd,UZ} from './town.js';
+import {AO,TN,Gd,UZ} from './town.js';
 import {bldAt} from './stream.js';
 import {ITEMS} from './data.js';
 import {Field} from './nav.js';
@@ -14,26 +14,29 @@ import {sfx,loop} from './sfx.js';
 const say=(t,b)=>G.say(t,b);
 export const C={x:488,z:96,sx:488,sz:77.6,bx:488,bz:111.6};
 const LEN=[487.9,4.31,111.3];
+// 隨機小鎮：整塊搬到別的地方。O_ 是目前搬了多少
+let O_={x:0,z:0};
+export function lay(){const d={x:AO.c.x-O_.x,z:AO.c.z-O_.z};O_={...AO.c};SL=null;C.x+=d.x;C.sx+=d.x;C.bx+=d.x;C.z+=d.z;C.sz+=d.z;C.bz+=d.z;LEN[0]+=d.x;LEN[2]+=d.z;for(const c of CARS){c[1]+=d.x;c[2]+=d.z}for(const A_ of[SPK,PST])for(const p of A_){p[0]+=d.x;p[1]+=d.z}}
 // S.v7.cin = {f 修好了沒, r 有哪幾部片, p 正在放哪一部(-1 沒有), t 幾分開演, d 哪一天放過, n 放過幾次, a 上次來了幾隻}
 const st=()=>{const v=v7();return v.cin||(v.cin={f:0,r:[0],p:-1,t:0,d:0,n:0,a:0})};
 export const info=()=>st();
 export const playing=()=>{const c=G.S?.v7?.cin;return!!c&&c.p>=0};
 const now=()=>G.S.min-st().t;
-const inLot=(x,z,m=0)=>Math.abs(x-C.x)<21+m&&z>C.sz+3-m&&z<118+m;
+const inLot=(x,z,m=0)=>Math.abs(x-C.x)<21+m&&z>C.sz+3-m&&z<118+O_.z+m;
 export const far=(x,z)=>Math.hypot(x-C.x,z-C.z);
 
 // ---- 小鎮生成完才加在最後面：清掉樹，擺銀幕、放映室、舊車
 const CARS=[['sedan',477.2,90.6,.05],['van',481.6,91,-.04],['suv2',494.2,90.4,.03],['pickup',498.8,91.2,-.06],['sedan2',472.6,97.6,.02],['taxi',485.8,98.2,0],['suv',503.2,97.2,.05]],SPK=[[479.4,89.4],[496.5,89.4],[470.4,96.8],[475.2,97],[483.4,97],[488.4,97],[500.8,96.8],[491.8,89.6]];
 const PST=[[468.4,80],[468.4,92],[468.4,104],[468.4,116.4],[507.6,80],[507.6,92],[507.6,104],[507.6,116.4],[479,117],[497,117]],STR=[[0,1],[1,2],[2,3],[4,5],[5,6],[6,7],[3,8],[9,7]];
-export function gen(){const inn=(x,z)=>x>465.5&&x<510.5&&z>71.5&&z<118.6;TN.trees=TN.trees.filter(t=>{if(!inn(t.x,t.z))return true;if(t.c)Gd.unsolid(t.c);if(t.q)Gd.unsolid(t.q);return false});for(const p of TN.props)if(!p.hid&&inn(p.x,p.z)){p.hid=1;const c=p.c||p.soft;if(c){Gd.unsolid(c);p.soft=null}}
+export function gen(){const inn=(x,z)=>x>465.5+O_.x&&x<510.5+O_.x&&z>71.5+O_.z&&z<118.6+O_.z;TN.trees=TN.trees.filter(t=>{if(!inn(t.x,t.z))return true;if(t.c)Gd.unsolid(t.c);if(t.q)Gd.unsolid(t.q);return false});for(const p of TN.props)if(!p.hid&&inn(p.x,p.z)){p.hid=1;const c=p.c||p.soft;if(c){Gd.unsolid(c);p.soft=null}}
  const P=(m,x,z,r=0,hw=0,hd=0,o={})=>{TN.props.push({i:TN.props.length,m,x,z,r,s:o.s||1,y:o.y||0,tint:o.tint||null,k:1});if(hw)Gd.solid(x+(o.ox||0),z+(o.oz||0),hw,hd,{see:o.see})};
- TN.pads.push({m:'ground',x:488,z:95.6,w:43,d:44,y:.011,uv:5,c:0xa89c86});P('cin_scr',C.sx,C.sz,0,8.9,2.05,{oz:-1.75,see:1});P('cin_bth',C.bx,C.bz,Math.PI,2.3,1.75,{see:1});for(const s of[-1,1])P('cin_big',C.sx+s*11.2,C.sz+1.6,-s*.35,.62,.5);
+ TN.pads.push({m:'ground',x:488+O_.x,z:95.6+O_.z,w:43,d:44,y:.011,uv:5,c:0xa89c86});P('cin_scr',C.sx,C.sz,0,8.9,2.05,{oz:-1.75,see:1});P('cin_bth',C.bx,C.bz,Math.PI,2.3,1.75,{see:1});for(const s of[-1,1])P('cin_big',C.sx+s*11.2,C.sz+1.6,-s*.35,.62,.5);
  for(const[m,x,z,r]of CARS){const s=A.size[m];P(m,x,z,Math.PI+r,s[0]/2-.04,s[2]/2-.06)}for(const[x,z]of SPK)P('cin_sp',x,z,Math.PI,.2,.2);for(const[x,z]of PST)P('cin_pst',x,z,0,.12,.12);
- for(const[x,z,r]of[[483.4,108.8,.1],[492.8,108.6,-.1]])P('benchc' in A.geo?'benchc':'bench',x,z,Math.PI+r,.9,.3);P('cooler',491,112.9,0,.3,.25);P('barrel',484.9,112.4,0,.32,.32);
+ for(const[x,z,r]of[[483.4,108.8,.1],[492.8,108.6,-.1]])P('benchc' in A.geo?'benchc':'bench',x+O_.x,z+O_.z,Math.PI+r,.9,.3);P('cooler',491+O_.x,112.9+O_.z,0,.3,.25);P('barrel',484.9+O_.x,112.4+O_.z,0,.32,.32);
  TN.zones.push({n:'星光露天電影院',x:C.x,z:C.z,k:'cine'})}
 
 // ---- 觀眾的位置：一排一排，避開車子
-let SL=null;const seats=()=>{if(SL)return SL;SL=[];for(let r=0;r<13;r++){const z=84.6+r*1.75;for(let i=0;i<20;i++){const x=C.x+((i%2?1:-1)*(Math.floor(i/2)+.5+(r%2)*.45))*1.62+(((i*7+r*13)%5)-2)*.07;if(Math.abs(x-C.x)<18&&!Gd.blocked(x,z)&&!Gd.blocked(x+.3,z)&&!Gd.blocked(x-.3,z))SL.push([x,z,Math.atan2(C.sx-x,C.sz-z)])}}return SL};
+let SL=null;const seats=()=>{if(SL)return SL;SL=[];for(let r=0;r<13;r++){const z=84.6+O_.z+r*1.75;for(let i=0;i<20;i++){const x=C.x+((i%2?1:-1)*(Math.floor(i/2)+.5+(r%2)*.45))*1.62+(((i*7+r*13)%5)-2)*.07;if(Math.abs(x-C.x)<18&&!Gd.blocked(x,z)&&!Gd.blocked(x+.3,z)&&!Gd.blocked(x-.3,z))SL.push([x,z,Math.atan2(C.sx-x,C.sz-z)])}}return SL};
 const nav=new Field();let nvT=-1e9;
 const goable=z=>!z.dead&&!z.net&&!z.t.rat&&!z.t.boss&&!z.t.bid&&!z.t.hu&&!z.ep&&z.z<UZ-2;
 let hT=0,took=new Set(),endT=0,cnt=0;
@@ -74,11 +77,11 @@ export const left=()=>Math.max(0,Fl.T-now());
 let V=null,dT=0;const M4=new T.Matrix4();
 function build(){const r=new T.Group();X.scene.add(r);const cv=document.createElement('canvas');cv.width=Fl.W;cv.height=Fl.H;const tx=new T.CanvasTexture(cv);tx.colorSpace=T.SRGBColorSpace;tx.generateMipmaps=false;tx.minFilter=T.LinearFilter;const w=16.9,h=w*Fl.H/Fl.W,sc=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:tx,toneMapped:false}));sc.position.set(C.sx,6.75,C.sz+.09);r.add(sc);
  const a=LEN,b=[[-w/2,h/2],[w/2,h/2],[w/2,-h/2],[-w/2,-h/2]].map(([x,y])=>[C.sx+x,6.75+y,C.sz+.2]),P=[];for(let i=0;i<4;i++)P.push(...a,...b[i],...b[(i+1)%4]);const bg=new T.BufferGeometry();bg.setAttribute('position',new T.BufferAttribute(new Float32Array(P),3));const bm=new T.Mesh(bg,new T.MeshBasicMaterial({color:0xfff4d8,transparent:true,opacity:.05,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide,fog:false}));bm.renderOrder=5;r.add(bm);
- const pj=prop('cin_prj');pj.position.set(487.9,3.15,111.95);r.add(pj);const R1=prop('cin_rel'),R2=prop('cin_rel');R1.position.set(488.07,5.02,111.68);R2.position.set(488.07,3.7,112.3);R2.scale.setScalar(.85);r.add(R1,R2);
+ const pj=prop('cin_prj');pj.position.set(487.9+O_.x,3.15,111.95+O_.z);r.add(pj);const R1=prop('cin_rel'),R2=prop('cin_rel');R1.position.set(488.07+O_.x,5.02,111.68+O_.z);R2.position.set(488.07+O_.x,3.7,112.3+O_.z);R2.scale.setScalar(.85);r.add(R1,R2);
  const N=[];for(const[p,q]of STR){const A_=PST[p],B_=PST[q],n=9;for(let i=0;i<n;i++){const u=(i+.5)/n;N.push([A_[0]+(B_[0]-A_[0])*u,3.35-Math.sin(u*3.14)*.55,A_[1]+(B_[1]-A_[1])*u])}}const bl=new T.InstancedMesh(A.geo.cin_blb,A.mats.prop,N.length);N.forEach((p,i)=>bl.setMatrixAt(i,M4.makeTranslation(...p)));bl.frustumCulled=false;r.add(bl);
  const wl=[];for(const[p,q]of STR){const A_=PST[p],B_=PST[q];for(let i=0;i<10;i++)for(const u of[i/10,(i+1)/10])wl.push(A_[0]+(B_[0]-A_[0])*u,3.36-Math.sin(u*3.14)*.55,A_[1]+(B_[1]-A_[1])*u)}const wg=new T.BufferGeometry();wg.setAttribute('position',new T.BufferAttribute(new Float32Array(wl),3));r.add(new T.LineSegments(wg,new T.LineBasicMaterial({color:0x1c1b18})));
  const sg=sign('星光露天電影院',8.6,1.25);sg.position.set(C.sx,1.25,C.sz+.16);r.add(sg);const s2=sign('爆米花・汽水',2.6,.42,'#a8322a','#f6ecd2');s2.position.set(C.bx,2.78,C.bz+1.62);r.add(s2);
- const l1={x:C.sx,y:5.4,z:C.sz+8,i:0,r:24,c:0xe9e4d4,always:1,core:1,on:false},l2={x:C.bx,y:2.1,z:C.bz+2.6,i:0,r:8,c:0xffd28a,always:1,core:1,on:false},l3=[[469.5,98],[506.5,98],[488,116]].map(([x,z])=>({x,y:3,z,i:0,r:12,c:0xffcf8a,always:1,core:1,on:false}));G.lamps.push(l1,l2,...l3);return{r,cv,cx:cv.getContext('2d'),tx,sc,bm,R1,R2,bl,L:[l1,l2,...l3],l1,l2,l3,pop:new Map()}}
+ const l1={x:C.sx,y:5.4,z:C.sz+8,i:0,r:24,c:0xe9e4d4,always:1,core:1,on:false},l2={x:C.bx,y:2.1,z:C.bz+2.6,i:0,r:8,c:0xffd28a,always:1,core:1,on:false},l3=[[469.5,98],[506.5,98],[488,116]].map(([x,z])=>({x:x+O_.x,y:3,z:z+O_.z,i:0,r:12,c:0xffcf8a,always:1,core:1,on:false}));G.lamps.push(l1,l2,...l3);return{r,cv,cx:cv.getContext('2d'),tx,sc,bm,R1,R2,bl,L:[l1,l2,...l3],l1,l2,l3,pop:new Map()}}
 export function sign(t,w,h,bg='#23211f',fg='#ffd98a',o={}){const k=document.createElement('canvas'),S=Math.min(96,880/w);k.width=Math.round(w*S);k.height=Math.round(h*S);const c=k.getContext('2d');c.fillStyle=bg;c.fillRect(0,0,k.width,k.height);c.strokeStyle=fg;c.lineWidth=k.height*.035;c.strokeRect(k.height*.06,k.height*.06,k.width-k.height*.12,k.height*.88);let f=k.height*.66;c.font=`900 ${f}px "Noto Sans TC",sans-serif`;const m=c.measureText(t).width;if(m>k.width*.9){f*=k.width*.9/m;c.font=`900 ${f}px "Noto Sans TC",sans-serif`}c.fillStyle=fg;c.textAlign='center';c.textBaseline='middle';c.fillText(t,k.width/2,k.height*.53);const x=new T.CanvasTexture(k);x.colorSpace=T.SRGBColorSpace;x.anisotropy=4;return new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshStandardMaterial({map:x,emissiveMap:x,emissive:0xffffff,emissiveIntensity:o.e??.35,roughness:.8}))}
 function kill(){if(!V)return;for(const l of V.L){const i=G.lamps.indexOf(l);if(i>=0)G.lamps.splice(i,1)}for(const m of V.pop.values())m.removeFromParent();V.tx.dispose();V.r.traverse(o=>{if(o.material?.map){o.material.map.dispose();o.material.dispose()}});V.r.removeFromParent();V=null}
 export function clear(){kill();endT=0;SL=null;nav.ok=false;loop('m_film',0);loop('proj',0)}
