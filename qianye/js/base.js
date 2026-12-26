@@ -35,11 +35,11 @@ export const inPit=(m,x,z,p=0)=>x>m.pit[0]-p&&x<m.pit[2]+p&&z>m.pit[1]-p&&z<m.pi
 const PLAN={A:[[7,-2,15,8]],B:[[7,-2,14,6],[2,3,7,9]],C:[[7,-2,15,5],[7,6,13,11],[9,5,11,6]],D:[[7,-2,14,9],[3,4,7,9]]};
 const KIND=[['work','B'],['wine','C'],['prep','C'],['laun','B'],['work','A'],['nest','A'],['grow','C'],['game','D'],['prep','B'],['wine','D'],['junk','A'],['nest','D']];
 export const KN={home:'老兵的地下室',work:'工作間',wine:'酒窖',prep:'避難所',laun:'鍋爐間',nest:'封住的地下室',grow:'種植室',game:'遊戲室',junk:'儲藏室'};
-export function plan(cell,put){BM.length=0;sd=60427;TN.pits=[];TN.bms=[];
+export function plan(cell,put){BM.length=0;RQ=null;for(const v of VW.values())v.g?.removeFromParent();VW.clear();job=null;cur=null;sd=60427;TN.pits=[];TN.bms=[];
  const mk=(b,o,rects)=>{const m={i:BM.length,b,own:!!b.own,...o};m.rects=rects.map(r=>box(m,...r));m.pit=box(m,0,-2,RL,2);m.zd=m.zt+m.dz*RL;return m};
  const clear=(m,road)=>{for(const r of[...m.rects,box(m,-3,-2,RL,2)])for(let z=r[1]-1;z<=r[3];z++)for(let x=r[0]-1;x<=r[2];x++)if(x<3||z<3||x>W-4||z>H-4||cell(x,z))return false;return true};
  const add=m=>{for(const r of m.rects)put(r[0],r[1],r[2],r[3],5);const e=box(m,-3,-2,RL,2);put(e[0],e[1],e[2],e[3],6);TN.pits.push(m.pit);BM.push(m);return m};
- {const b=TN.home;home=add(mk(b,{k:'home',rx:b.x1+3,zt:b.z1-6,dz:-1,hx:-1,d0:0},[[7,-3,16,14],[-2,3,7,12]]));home.hat={x:356.5,z:286.5,s:1,ax:1}}
+ {const b=TN.home;home=add(mk(b,{k:'home',rx:b.x1+3,zt:b.z1-6,dz:-1,hx:-1,d0:0},[[7,-3,16,14],[-2,3,7,12]]));home.hat={x:Math.floor(b.cx/BP)*BP+36.5,z:Math.floor(b.cz/BP)*BP+30.5,s:1,ax:1}}
  const stash=Hs.dbg().C,L=[];
  for(const b of TN.blds){if(b.kind!='house'||b.own||b.name!='民宅'||b.rot%2||b.ops.some(o=>o.gar))continue;
   for(const s of[1,-1]){const wx=s>0?b.x1+2.6:b.x0-2.6,fr=b.rot?b.z0:b.z1,pd=TN.pads.find(p=>p.m=='concrete'&&Math.abs(p.x-wx)<.15&&p.w<3.5&&Math.abs(p.z-fr)<p.d/2+2);if(!pd)continue;
@@ -77,7 +77,9 @@ function unit(m){const R=m.rects,x0=Math.min(...R.map(r=>r[0])),z0=Math.min(...R
 // ================= 擺東西 =================
 const dims=t=>{const f=FT[t],s=A.size[f.m]||[1,1,1],k=Array.isArray(f.s)?f.s:[f.s||1,f.s||1,f.s||1];return[s[0]*k[0],s[1]*k[1],s[2]*k[2]]};
 // WL 是整層的牆段。t 是牆裡面那一格的種類：5 地下室 6 車道
-export function furnish(WL){sd=71993;for(const m of BM){m.wl=WL.filter(w=>w.t===5&&inR(m.rects,w.ax?(w.q0+w.q1)/2:w.p-w.s*.5,w.ax?w.p-w.s*.5:(w.q0+w.q1)/2));m.dc=[];m.wd=[];m.lp=[];m.sp=[];fill(m)}}
+// 每一間地下室是哪幾段牆。下水道重算牆之後要再對一次，不然挖開時拆到的是舊的那一份，新的會變成看不見的牆
+export function link(WL){for(const m of BM)m.wl=WL.filter(w=>w.t===5&&inR(m.rects,w.ax?(w.q0+w.q1)/2:w.p-w.s*.5,w.ax?w.p-w.s*.5:(w.q0+w.q1)/2))}
+export function furnish(WL){sd=71993;link(WL);for(const m of BM){m.dc=[];m.wd=[];m.lp=[];m.sp=[];fill(m)}}
 function fill(m){const u=m.u,used=[];const ov=(x,z,hw,hd,g_=.06)=>used.some(q=>Math.abs(q[0]-x)<q[2]+hw+g_&&Math.abs(q[1]-z)<q[3]+hd+g_),inn=(x,z,hw,hd)=>[[-1,-1],[1,-1],[-1,1],[1,1],[0,0]].every(([a,b])=>inR(m.rects,x+a*hw,z+b*hd));
  const keep=r=>used.push([(r[0]+r[2])/2,(r[1]+r[3])/2,(r[2]-r[0])/2,(r[3]-r[1])/2]);
  // 車子進來的那一條、梯子旁邊，都要空著
@@ -180,6 +182,8 @@ export function dig(m,L){if(!m.r0){if(!L.length)return;m.r0=m.rects.slice();m.lp
 // 這一塊挖不挖得動。回傳原因，可以挖就回傳空字串
 export function canDig(m,r){let n=0,why='';if(r[0]<4||r[1]<4||r[2]>W-4||r[3]>H-4)return'已經到小鎮邊緣了';each([r[0]-1,r[1]-1,r[2]+1,r[3]+1],(x,z)=>{if(why)return;const c=cell(x,z),in_=x>=r[0]&&x<r[2]&&z>=r[1]&&z<r[3],me=inR(m.rects,x+.5,z+.5);if(in_&&!me)n++;if(!c||c===5&&me)return;why=c===6?'那邊是車道，挖下去會塌':c===5?'隔壁是別人家的地下室':'再過去就是下水道，會淹水'});if(why)return why;if(!n)return'這裡已經挖開了';
  let t=0;each(r,(x,z)=>{if(inR(m.rects,x+.5,z+.5)){t=9;return}for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]])if(inR(m.rects,x+a+.5,z+b+.5))t++});if(!t)return'要貼著地下室的牆往外挖';
+ // 開口裡面那一側至少要有一格走得過去，不然挖好了也進不去
+ {const W_=new Set(m.wl.map(w=>w.c));let f=0,n1='';each(r,(x,z)=>{if(f||inR(m.rects,x+.5,z+.5))return;for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]]){if(!inR(m.rects,x+a+.5,z+b+.5))continue;if(!Gd.near(x+.5+a*.85,z+.5+b*.85+UZ,.29,c=>{if(c.off||W_.has(c))return false;n1=c.f?FT[c.f.t]?.n||'':c.ref?.name||'';return true})){f=1;return}}});if(!f)return n1?`入口會被${n1}擋住，先把它搬開`:'入口會被固定的設備擋住，換一個位置'}
  if(m.fuse){const[x,z]=m.fuse,q=m.wl.find(w=>w.ax?Math.abs(z-w.p)<.45&&x>w.q0&&x<w.q1:Math.abs(x-w.p)<.45&&z>w.q0&&z<w.q1);if(q){const u=q.ax?x:q.p+q.s*.5,v=q.ax?q.p+q.s*.5:z;if(u>r[0]-.5&&u<r[2]+.5&&v>r[1]-.5&&v<r[3]+.5&&(u>r[0]&&u<r[2]&&v>r[1]&&v<r[3]))return'牆後面是配電箱的管線，換一個地方'}}return''}
 export const cells_=(m,r)=>{let n=0;each(r,(x,z)=>{if(!inR(m.rects,x+.5,z+.5))n++});return n};
 // 地面上看到的部分：車道、門框、鐵捲門、屋裡的地板門

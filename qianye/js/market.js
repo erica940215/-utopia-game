@@ -3,7 +3,7 @@
 import {A,T,U,prop} from './assets.js';
 import {X,fx,puff,isPhone} from './gfx.js';
 import {G,rn,pick,clamp,gain,lvl,people,nearP,Zombie} from './actors.js';
-import {TN,Gd,UZ} from './town.js';
+import {AO,TN,Gd,UZ} from './town.js';
 import {ITEMS} from './data.js';
 import * as O from './ops.js';
 import * as g from './game.js';
@@ -33,10 +33,13 @@ const at=(s,x,z)=>{const c=Math.cos(s.r),n=Math.sin(s.r);return[s.x+x*c+z*n,s.z+
 // 誰顧哪一攤。原本的人不在了就由別人頂上
 export const vend=()=>{const A_=Rv.alive(),o={},use=new Set(),W={p:[1,0,7],b:[4,5,6],r:[5,4,7],f:[6,7,4],g:[7,6,5]};for(const k of'pbrfg'){const i=[...W[k],...A_].find(i=>A_.includes(i)&&!use.has(i)&&i!=3);if(i!=null){use.add(i);o[k]=i}}return o};
 let VD=null;
+// 隨機小鎮：攤位跟著廢車場搬
+const X_=v=>v+AO.y.x,Z_=v=>v+AO.y.z;let O_={x:0,z:0};
+export function lay(){const dx=AO.y.x-O_.x,dz=AO.y.z-O_.z;O_={...AO.y};C0.x+=dx;C0.z+=dz;for(const s of SL){s.x+=dx;s.z+=dz}for(const A_ of[TB,PO,WP,[AR]])for(const p of A_){p[0]+=dx;p[1]+=dz}}
 const WP=[[474.6,482.6],[479.2,483.7],[484.1,481.7],[488.6,483.5],[492.4,481.9],[472.4,488.7],[483.7,488.9],[490.4,484.4]];
 G.hooks.nmJob=r=>{if(!on())return null;if(G.S.v7.nm.w==1){if(r.i==3)return null;const p=WP[(r.i*3+(r.wq=(r.wq||0)+1))%WP.length];return{x:p[0]+rn(-.6,.6),z:p[1]+rn(-.5,.5),ry:rn(0,6.28),lo:'Idle_Loop',t:rn(5,10),arm:1}}const V=VD||(VD=vend()),k=Object.keys(V).find(k=>V[k]===r.i);if(k){const s=SL.find(s=>s.k==k),[x,z]=k=='r'?at(s,-1.92,.95):at(s,rn(-.5,.5),k=='g'?-.86:-.12);return{x,z,ry:s.r+rn(-.3,.3),lo:pick(['Idle_Loop','Idle_Talking_Loop','Idle_FoldArms_Loop']),t:rn(14,30),nm:1,...(k=='f'?{up:'Interact',snd:'pot'}:{})}}
- if(r.i==3)return null;if(r.i==2)return{x:470.6+rn(-.3,.3),z:493.4,ry:rn(-.4,.4),lo:'Idle_FoldArms_Loop',t:rn(14,26),arm:1};const t=pick(TB),a=rn(0,6.28);const x=t[0]+Math.sin(a)*1.05,z=t[1]+Math.cos(a)*1.05;return{x,z,ry:Math.atan2(t[0]-x,t[1]-z),lo:pick(['Idle_Talking_Loop','Idle_Loop','Idle_TalkingPhone_Loop']),t:rn(8,18)}};
-G.hooks.nmSpots=()=>{if(!on())return null;const w=G.S.v7.nm.w==1;if(w)return[[474.6,499.6,-2],[478,496.8,1],[480.4,500.4,-1.6],[475.6,498,.6]];const o=[];for(const[x,z]of TB)for(const a of[.4,2.5,4.4])o.push([x+Math.sin(a)*1.12,z+Math.cos(a)*1.12,a+PI]);for(const s of SL)for(const k of[-.8,.9]){const[x,z]=at(s,k,1.75);o.push([x,z,s.r+PI])}return o};
+ if(r.i==3)return null;if(r.i==2)return{x:X_(470.6)+rn(-.3,.3),z:Z_(493.4),ry:rn(-.4,.4),lo:'Idle_FoldArms_Loop',t:rn(14,26),arm:1};const t=pick(TB),a=rn(0,6.28);const x=t[0]+Math.sin(a)*1.05,z=t[1]+Math.cos(a)*1.05;return{x,z,ry:Math.atan2(t[0]-x,t[1]-z),lo:pick(['Idle_Talking_Loop','Idle_Loop','Idle_TalkingPhone_Loop']),t:rn(8,18)}};
+G.hooks.nmSpots=()=>{if(!on())return null;const w=G.S.v7.nm.w==1;if(w)return[[474.6,499.6,-2],[478,496.8,1],[480.4,500.4,-1.6],[475.6,498,.6]].map(([x,z,a])=>[X_(x),Z_(z),a]);const o=[];for(const[x,z]of TB)for(const a of[.4,2.5,4.4])o.push([x+Math.sin(a)*1.12,z+Math.cos(a)*1.12,a+PI]);for(const s of SL)for(const k of[-.8,.9]){const[x,z]=at(s,k,1.75);o.push([x,z,s.r+PI])}return o};
 const shift=()=>{VD=null;for(const r of Rv.R.values())if(r.md=='camp'&&!r.dead){r.act=null;r.path=null;r.t=rn(0,3)}};
 
 // ---- 什麼時候辦（只有房主）
@@ -49,12 +52,12 @@ function begin(){VD=null;const d=far(G.P.x,G.P.z);if(d<150)G.ui.banner('末日�
 function end(q){const S=G.S,m=st();m.on=0;m.w=0;m.nd=0;m.sd=0;shift();if(!q){tell('nm',{t:'end'});closed()}}
 function closed(){VD=null;Mn.close();if(['nmk','nmf','nmp'].includes(G.ui.now()))G.ui.close();if(far(G.P.x,G.P.z)<80)say('夜市收攤了。鐵姐：「過幾天再來」')}
 // 擋到攤位的車，先幫忙推到旁邊的空地
-function park(){for(const c of G.cars){if(c===G.drv||c.rem||G.mates.some(m=>m.car===c)||c.x<468||c.x>501||c.z<475||c.z>493)continue;if(![...SL.map(s=>[s.x,s.z]),[AR[0],488.5],[475,482.8],[484,482.8],[492,482.8],...TB].some(([x,z])=>{const s=Math.sin(c.r),k=Math.cos(c.r),dx=x-c.x,dz=z-c.z,a=dx*s+dz*k,l=dx*k-dz*s;return Math.abs(l)<c.hw+1.35&&Math.abs(a)<c.hl+1.1}))continue;
-  a:for(let z=472.4;z>463;z-=2.2)for(let x=457;x<505;x+=2.6){if(G.cars.some(o=>o!==c&&Math.hypot(o.x-x,o.z-z)<4.6))continue;for(const dz of[-2,-1,0,1,2])for(const dx of[-1,0,1])if(Gd.blocked(x+dx,z+dz))continue a;C.park?.(c,false);c.x=x;c.z=z;c.r=0;c.vx=c.vz=0;C.park?.(c,true);C.place(c);break a}}}
+function park(){for(const c of G.cars){if(c===G.drv||c.rem||G.mates.some(m=>m.car===c)||c.x<X_(468)||c.x>X_(501)||c.z<Z_(475)||c.z>Z_(493))continue;if(![...SL.map(s=>[s.x,s.z]),[AR[0],Z_(488.5)],...[475,484,492].map(x=>[X_(x),Z_(482.8)]),...TB].some(([x,z])=>{const s=Math.sin(c.r),k=Math.cos(c.r),dx=x-c.x,dz=z-c.z,a=dx*s+dz*k,l=dx*k-dz*s;return Math.abs(l)<c.hw+1.35&&Math.abs(a)<c.hl+1.1}))continue;
+  a:for(let z=Z_(472.4);z>Z_(463);z-=2.2)for(let x=X_(457);x<X_(505);x+=2.6){if(G.cars.some(o=>o!==c&&Math.hypot(o.x-x,o.z-z)<4.6))continue;for(const dz of[-2,-1,0,1,2])for(const dx of[-1,0,1])if(Gd.blocked(x+dx,z+dz))continue a;C.park?.(c,false);c.x=x;c.z=z;c.r=0;c.vx=c.vz=0;C.park?.(c,true);C.place(c);break a}}}
 
 // ---- 中間那一波
 const HN=[8,12,16,6];
-function wave(){const S=G.S,m=st(),D=[[449,515],[481,456],[471,521],[522,484]].sort(()=>Math.random()-.5).slice(0,S.day>8?3:2),np=people().filter(p=>!p.dead&&far(p.x,p.z)<60).length;let n=Math.round((HN[S.diff]+Math.min(8,S.day*.35))*(1+.35*Math.max(0,np-1)));const room=Math.max(6,(isPhone?26:38)-G.Z.length);n=Math.min(n,room);m.w=1;m.wn=n;m.wk=0;m.we=S.min+190;wl=true;
+function wave(){const S=G.S,m=st(),D=[[449,515],[481,456],[471,521],[522,484]].map(([x,z])=>[X_(x),Z_(z)]).sort(()=>Math.random()-.5).slice(0,S.day>8?3:2),np=people().filter(p=>!p.dead&&far(p.x,p.z)<60).length;let n=Math.round((HN[S.diff]+Math.min(8,S.day*.35))*(1+.35*Math.max(0,np-1)));const room=Math.max(6,(isPhone?26:38)-G.Z.length);n=Math.min(n,room);m.w=1;m.wn=n;m.wk=0;m.we=S.min+190;wl=true;
  for(let i=0;i<n;i++){const d=D[i%D.length],p=L.spot(d[0],d[1],0,9,true)||d,r=Math.random(),t=r<.62?'walker':r<.8?'crawler':r<.95||S.day<9?'runner':S.day>13&&r>.985?'brute':'armor';const z=Zombie.get(t,p[0],p[1],{mode:2,hunt:1});z.nm=1;z.lost=-60;G.Z.push(z)}
  for(const r of Rv.R.values())if(r.md=='camp'){r.act=null;r.path=null;r.t=0}tell('nm',{t:'wv',n});alarm(n)}
 function alarm(n){Mn.close();if(['nmk','nmf','nmp'].includes(G.ui.now()))G.ui.close();if(far(G.P.x,G.P.z)>90)return;G.ui.banner('燈光和音樂把牠們引來了',`大約 ${n} 隻，和攤子的人一起擋下來`,true);sfx('siren',.55);const v=[...Rv.R.values()].find(r=>r.i==0&&!r.dead)||[...Rv.R.values()][0];v?.say2?.('客人往中間站！會打的跟我來！')}
@@ -105,11 +108,11 @@ function build(){const r=new T.Group();X.scene.add(r);const c=[],put=(m,x,z,ry=0
  for(const s of SL){put(s.m,s.x,s.z,s.r);if(s.k=='r')sol(s,0,-.08,1.48,.82);else if(s.k=='g')sol(s,0,.22,1.32,.62);else{sol(s,0,.66,1.55,.32,{see:1});if(s.k!='f'&&s.k!='d')sol(s,0,-.84,1.48,.12,{see:1})}const q=Ci.sign(s.s,s.s.length*.36+.5,.5,{b:'#8f2a20',r:'#1f4f78',g:'#1d6a86',f:'#a8481c',d:'#25603f',p:'#5a2a7a'}[s.k],'#fff2c8',{e:.75}),[x,z]=at(s,0,1.5);q.position.set(x,2.86,z);q.rotation.y=s.r;r.add(q);const q2=q.clone();q2.rotation.y=s.r+PI;q2.position.x-=Math.sin(s.r)*.02;q2.position.z-=Math.cos(s.r)*.02;r.add(q2)}
  put('nm_arch',AR[0],AR[1]);for(const s of[-1,1])if(!Gd.blocked(AR[0]+s*2.3,AR[1]))c.push(Gd.solid(AR[0]+s*2.3,AR[1],.28,.28,{see:1}));const a=Ci.sign('末 日 夜 市',3.9,.7,'#8f1f16','#ffe39a',{e:.9});a.position.set(AR[0],3.32,AR[1]+.2);r.add(a);const a2=a.clone();a2.rotation.y=PI;a2.position.z=AR[1]-.2;r.add(a2);
  for(const[x,z]of TB){if(Gd.blocked(x,z))continue;put('nm_tbl',x,z,x);c.push(Gd.solid(x,z,.42,.42,{see:1}));for(let i=0;i<4;i++){const a=i*1.571+x;put('nm_stl',x+Math.sin(a)*.82,z+Math.cos(a)*.82,a)}}for(const[x,z]of PO){if(Gd.blocked(x,z))continue;put('cin_pst',x,z);c.push(Gd.solid(x,z,.1,.1,{see:1}))}
- if(!Gd.blocked(499.4,482.8)){put('cin_big',499.4,482.8,-PI/2,.8);c.push(Gd.solid(499.4,482.8,.42,.5,{see:1}))}
+ if(!Gd.blocked(X_(499.4),Z_(482.8))){put('cin_big',X_(499.4),Z_(482.8),-PI/2,.8);c.push(Gd.solid(X_(499.4),Z_(482.8),.42,.5,{see:1}))}
  // 燈泡串和燈籠
  const N=[],W=[],GN=[];const line=(p,q,h,sg,n,o)=>{const a=PO[p],b=PO[q];for(let i=0;i<n;i++){const u=(i+.5)/n;o.push([a[0]+(b[0]-a[0])*u,h-Math.sin(u*PI)*sg,a[1]+(b[1]-a[1])*u,i])}for(let i=0;i<9;i++)for(const u of[i/9,(i+1)/9])W.push(a[0]+(b[0]-a[0])*u,h-Math.sin(u*PI)*sg+.02,a[1]+(b[1]-a[1])*u)};for(const[p,q]of LN)line(p,q,3.36,.35,6,N);for(const[p,q]of LL)line(p,q,3.38,.42,4,GN);
  const bl=new T.InstancedMesh(A.geo.cin_blb,A.mats.prop,N.length);N.forEach((p,i)=>bl.setMatrixAt(i,M4.makeTranslation(p[0],p[1],p[2])));bl.frustumCulled=false;const BC=[0xffffff,0xffb0a0,0xa8e8ff,0xffe08a,0xc8ffb0].map(v=>new T.Color(v));N.forEach((p,i)=>bl.setColorAt(i,BC[i%5]));r.add(bl);const ln=new T.InstancedMesh(A.geo.nm_lan,A.mats.prop,GN.length);ln.frustumCulled=false;ln.castShadow=false;r.add(ln);const wg=new T.BufferGeometry();wg.setAttribute('position',new T.BufferAttribute(new Float32Array(W),3));r.add(new T.LineSegments(wg,new T.LineBasicMaterial({color:0x1c1b18})));
- const lm=[[472.2,2.5,481.2,0xffd9a0,30,9],[481,2.7,482.6,0xffc890,44,11],[487.4,2.7,482.8,0xffd0a0,44,11],[495.6,2.6,482,0xffc0e0,34,10],[AR[0],3,AR[1]+1.4,0xff8a5a,30,9],[492.6,2.6,487.2,0xffd9a0,26,9]].map(([x,y,z,c,i,r])=>({x,y,z,i,r,c,always:1,core:1,on:true}));G.lamps.push(...lm);G.navT=0;return{r,c,L:lm,ln,GN,bl}}
+ const lm=[[X_(472.2),2.5,Z_(481.2),0xffd9a0,30,9],[X_(481),2.7,Z_(482.6),0xffc890,44,11],[X_(487.4),2.7,Z_(482.8),0xffd0a0,44,11],[X_(495.6),2.6,Z_(482),0xffc0e0,34,10],[AR[0],3,AR[1]+1.4,0xff8a5a,30,9],[X_(492.6),2.6,Z_(487.2),0xffd9a0,26,9]].map(([x,y,z,c,i,r])=>({x,y,z,i,r,c,always:1,core:1,on:true}));G.lamps.push(...lm);G.navT=0;return{r,c,L:lm,ln,GN,bl}}
 function kill(){if(!V)return;for(const l of V.L){const i=G.lamps.indexOf(l);if(i>=0)G.lamps.splice(i,1)}for(const c of V.c)Gd.unsolid(c);V.r.traverse(o=>{if(o.material?.map){o.material.map.dispose();o.material.dispose()}});V.r.removeFromParent();V=null;G.navT=0}
 export function clear(){kill();VD=null;loop('m_mkt',0);fwN=0;FW_.length=0;G.nmPk=null}
 // 煙火
@@ -119,7 +122,7 @@ let lT=0;
 export function tick(dt){const S=G.S,P=G.P;if(!S||G.title)return;if(G.auth&&g.live())host(dt);const m=S.v7?.nm,o=!!m?.on;G.nmW=o&&m.w==1;const d=far(P.x,P.z),near=o&&d<112&&!G.un;if(fwN>0||FW_.length)fire(dt);
  loop('m_mkt',near&&d<72?(m.w==1?.12:.42)*(1-d/72)**1.4:0,m?.w==1?.86:1);if(!near){if(V&&(!o||d>124||G.un))kill();if(!near)return}if(!V)V=build();
  if(!isPhone||G.tick%2==0){const t=U.time.value;for(let i=0;i<V.GN.length;i++){const p=V.GN[i];E_.set(Math.sin(t*1.1+i)*.07,0,Math.sin(t*.9+i*1.7)*.09);M4.compose(new T.Vector3(p[0],p[1],p[2]),Q4.setFromEuler(E_),new T.Vector3(1,1,1));V.ln.setMatrixAt(i,M4)}V.ln.instanceMatrix.needsUpdate=true}
- if(d<26&&!P.dead)S.mood=Math.min(100,S.mood+dt*.1);if((smT-=dt)<0&&d<34){smT=.22;puff(480.5+rn(-.5,.5),1.35,486.3,{vx:.15,vy:rn(.5,1),c:0xd8d0c4,a:.18,s0:.2,s1:.9,life:1.8})}
+ if(d<26&&!P.dead)S.mood=Math.min(100,S.mood+dt*.1);if((smT-=dt)<0&&d<34){smT=.22;puff(X_(480.5)+rn(-.5,.5),1.35,Z_(486.3),{vx:.15,vy:rn(.5,1),c:0xd8d0c4,a:.18,s0:.2,s1:.9,life:1.8})}
  if(d<22&&!me().f){me().f=1;O.give('ntok',6);setTimeout(()=>{if(G.S===S)say('第一次來夜市。鐵姐塞給你 6 枚代幣')},1200);sfx('coin',.8)}
  if((lT-=dt)<0&&G.auth&&d<20&&m.w!=1){lT=rn(9,17);const V_=VD||(VD=vend()),ks=Object.keys(V_),k=pick(ks),r=Rv.R.get(V_[k]);if(r&&!r.dead&&!r.path&&r.far<13)r.say2?.(pick(LINE[k]))}}
 export const dbg=()=>({V,st,start,end,wave,won,host});

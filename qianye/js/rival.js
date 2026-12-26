@@ -3,7 +3,7 @@
 import {A,T,prop} from './assets.js';
 import {X,fx,puff} from './gfx.js';
 import {G,rn,pick,clamp,angd,minD,people} from './actors.js';
-import {TN,Gd} from './town.js';
+import {AO,TN,Gd} from './town.js';
 import {bldAt} from './stream.js';
 import {ITEMS,WEAPONS} from './data.js';
 import {Folk,V as FV,route,photo,look} from './folk.js';
@@ -26,6 +26,11 @@ import {sfx} from './sfx.js';
 const PI=Math.PI,HP=PI/2,F2=v=>Math.round(v*100)/100;
 export const C={x:478,z:497,n:'廢車場的人'};
 export const DAY0=3;
+// 隨機小鎮：整個據點跟著廢車場搬
+const X_=v=>v+AO.y.x,Z_=v=>v+AO.y.z;let OF={x:0,z:0};
+export function lay(){const dx=AO.y.x-OF.x,dz=AO.y.z-OF.z;OF={...AO.y};C.x+=dx;C.z+=dz;for(const p of PR){p[1]+=dx;p[2]+=dz}for(const A_ of[BXP,FP,PT])for(const p of A_){p[0]+=dx;p[1]+=dz}}
+// 廢車場的那間辦公室
+const yard=()=>TN.blds.find(b=>b.name=='廢車場辦公室')?.id||'b174';
 
 // ---- 八個人。死了會有新的人補上，名字往下換
 const RO=[
@@ -60,7 +65,7 @@ const say=(t,b)=>g.wsay(t,b);
 function rep(n){const r=st(),a=r.rep;r.rep=clamp(Math.round(a+n),-100,100);if(r.al&&r.rep<40){r.al=0;say('廢車場的人說，之前講好的不算了',1);log('和廢車場的人不再是盟友。')}if(a>-30&&r.rep<=-30){r.hs=0;say('廢車場的人把你當成敵人了',1);log('和廢車場的人結下樑子。');news('rvwar',{n:name(chief()??0)})}}
 const grudge=n=>{const r=st();r.gr=clamp(Math.round(r.gr+n),0,100)};
 const fresh=(q)=>({d:G.S.day,rep:q?-5:0,gr:0,al:0,hs:0,m:RO.map(()=>0),gn:RO.map((_,i)=>q?(q.gn[i]||0)+1:0),st:{},q:null,qd:G.S.day,rd:null,ld:-9,met:0,ax:0,pt:0,ms:0,tp:0,nq:1});
-function appear(q){const S=G.S;S.rv=fresh(q);restock(1);for(let i=0;i<3;i++)fillBox(i,1);S.flags.clr=S.flags.clr||{};S.flags.clr.b174=1;sweep();newQ();say(q?'廢車場又有人住進去了，換了一批人':'廢車場那邊冒著煙，好像有人住進去了');log(q?'廢車場換了一批人。':'廢車場來了一群人，有攤子可以換東西。');sfx('radio',.4,.9)}
+function appear(q){const S=G.S;S.rv=fresh(q);restock(1);for(let i=0;i<3;i++)fillBox(i,1);S.flags.clr=S.flags.clr||{};S.flags.clr[yard()]=1;sweep();newQ();say(q?'廢車場又有人住進去了，換了一批人':'廢車場那邊冒著煙，好像有人住進去了');log(q?'廢車場換了一批人。':'廢車場來了一群人，有攤子可以換東西。');sfx('radio',.4,.9)}
 const sweep=()=>{for(let i=G.mz.length-1;i>=0;i--){const m=G.mz[i];if(!m.u&&Math.hypot(m.x-C.x,m.z-C.z)<34)G.mz.splice(i,1)}};
 
 // ---- 價錢：他們賣得比較貴，交情越好越便宜
@@ -135,7 +140,7 @@ const PR=[['rv_flag',467.2,503.6,0,.16,.16],['rv_wall',476.6,503.9,.04,1.15,.12,
 export const BXP=[[485.6,498.4,'鐵箱'],[472.6,496.2,'木箱'],[485.5,490.6,'鐵箱']];
 let P_=null,smk=0;
 function build(){const s=new T.Group();P_={s,c:[],l:null};for(const[m,x,z,r,hw,hd,see]of PR){const a=A.geo[m]?m:A.geo['u_'+m]?'u_'+m:null;if(!a)continue;if(hw&&G.cars.some(c=>Math.hypot(c.x-x,c.z-z)<2.4))continue;const o=prop(a);o.position.set(x,m=='u_radio'?.86:0,z);o.rotation.y=r;o.castShadow=o.receiveShadow=true;s.add(o);if(hw&&!Gd.blocked(x,z))P_.c.push(Gd.solid(x,z,hw,hd,see?{see:1}:{}))}
- const l=P_.l={x:477.6,y:1.2,z:498.6,i:24,r:11,c:0xff8a3a,always:1,flick:1,core:1};G.lamps.push(l);X.scene.add(s);G.navT=0}
+ const l=P_.l={x:X_(477.6),y:1.2,z:Z_(498.6),i:24,r:11,c:0xff8a3a,always:1,flick:1,core:1};G.lamps.push(l);X.scene.add(s);G.navT=0}
 function unbuild(){if(!P_)return;P_.s.removeFromParent();for(const c of P_.c)Gd.unsolid(c);const i=G.lamps.indexOf(P_.l);if(i>=0)G.lamps.splice(i,1);P_=null}
 
 // ---- 平常在做什麼
@@ -143,12 +148,12 @@ const FP=[[477.1,500.1],[478.7,499.9],[479.2,498.5],[478.4,497.2],[476.1,500.4]]
 const PT=[[462.5,503],[458.8,497.5],[463.2,489.6],[471,490.8],[480.5,489.8],[470.5,482.5],[478.5,482.6]];
 const fr=(x,z)=>[[0,0],[.32,0],[-.32,0],[0,.32],[0,-.32]].every(([a,b])=>!Gd.blocked(x+a,z+b));
 const act=(x,z,ry,lo,t,o)=>({x,z,ry,lo,t,...o});
-function job(r){const nj=G.hooks.nmJob?.(r);if(nj)return nj;const k=RO[r.i].k,h=(g.now()/60)|0,nt=h>=22||h<6;const sp=(L_=>{L_=L_.filter(q=>fr(q[0],q[1]));if(!L_.length)return[474.4,500.8,-.9];const f=L_.filter(q=>![...R.values()].some(e=>e!==r&&!e.dead&&e.act&&Math.hypot(e.act.x-q[0],e.act.z-q[1])<.7));return pick(f.length?f:L_)});
- if(r.i===3&&r.i!==chief())return act(484.1,502.6,-.6+rn(-.9,.9),'Idle_FoldArms_Loop',rn(6,14),{tw:1,arm:1});
- if(r.i===seller())return act(482.75,500.9+rn(-.3,.3),-HP,pick(['Idle_FoldArms_Loop','Idle_Loop','Idle_TalkingPhone_Loop']),rn(10,22));
- if(k=='gate')return Math.random()<.75?act(470.1+rn(-1.4,1.8),503.6,rn(-.5,.5),'Idle_FoldArms_Loop',rn(14,30),{arm:1}):act(474.6,501.6,-1.2,'Idle_Loop',rn(8,14),{arm:1});
- if(r.i===chief())return Math.random()<.6?(q=>act(q[0],q[1],q[2],'Idle_FoldArms_Loop',rn(12,26)))(sp(FP)):act(474.4,500.8,-.9,'Idle_FoldArms_Loop',rn(10,18));
- const c=Math.random();if(k=='fix'&&!nt&&c<.65)return act(478.3,488.2,-1.9,'Idle_Loop',rn(14,28),{up:'Interact',tool:'wrench',snd:'metal3'});
+function job(r){const nj=G.hooks.nmJob?.(r);if(nj)return nj;const k=RO[r.i].k,h=(g.now()/60)|0,nt=h>=22||h<6;const sp=(L_=>{L_=L_.filter(q=>fr(q[0],q[1]));if(!L_.length)return[X_(474.4),Z_(500.8),-.9];const f=L_.filter(q=>![...R.values()].some(e=>e!==r&&!e.dead&&e.act&&Math.hypot(e.act.x-q[0],e.act.z-q[1])<.7));return pick(f.length?f:L_)});
+ if(r.i===3&&r.i!==chief())return act(X_(484.1),Z_(502.6),-.6+rn(-.9,.9),'Idle_FoldArms_Loop',rn(6,14),{tw:1,arm:1});
+ if(r.i===seller())return act(X_(482.75),Z_(500.9)+rn(-.3,.3),-HP,pick(['Idle_FoldArms_Loop','Idle_Loop','Idle_TalkingPhone_Loop']),rn(10,22));
+ if(k=='gate')return Math.random()<.75?act(X_(470.1)+rn(-1.4,1.8),Z_(503.6),rn(-.5,.5),'Idle_FoldArms_Loop',rn(14,30),{arm:1}):act(X_(474.6),Z_(501.6),-1.2,'Idle_Loop',rn(8,14),{arm:1});
+ if(r.i===chief())return Math.random()<.6?(q=>act(q[0],q[1],q[2],'Idle_FoldArms_Loop',rn(12,26)))(sp(FP)):act(X_(474.4),Z_(500.8),-.9,'Idle_FoldArms_Loop',rn(10,18));
+ const c=Math.random();if(k=='fix'&&!nt&&c<.65)return act(X_(478.3),Z_(488.2),-1.9,'Idle_Loop',rn(14,28),{up:'Interact',tool:'wrench',snd:'metal3'});
  if(nt||c<.45){const q=sp(FP);return act(q[0],q[1],q[2],pick(['Idle_FoldArms_Loop','Idle_Talking_Loop','Idle_Loop']),rn(12,30))}
  const q=sp(PT);return act(q[0],q[1],rn(0,6.28),pick(['Idle_FoldArms_Loop','Idle_Loop','Idle_No_Loop']),rn(6,16),{arm:1})}
 const HI=['天氣不錯，就是有點臭','別碰那台車，我修三天了','晚上圍欄那邊會有聲音','你家在鎮中心對吧','有菸嗎','這裡以前一台車賣三千塊','我們人不多，但是記性很好','小心腳邊，都是玻璃','要換東西找攤子那邊'];
@@ -214,7 +219,7 @@ let K_=null;const Man=()=>K_||(K_=class extends Folk{
   if(!this.on_){this.on_=1;this.t=a.t;this.tw=a.tw?2.72:0}if(a.ry!=null)this.ry+=angd(this.ry,a.ry)*Math.min(1,dt*6);
   if(a.snd&&(this.kb-=dt)<0){this.kb=rn(.7,1.6);if(this.far<16)sfx(a.snd,.14,rn(.9,1.1),this.x,this.z)}
   if((this.t-=dt)<0)this.next()}
- next(){const a=job(this),same=this.tw&&a.tw;this.act=a;this.on_=0;if(same){this.path=null;return}if(a.tw||this.tw){/* 上下瞭望台 */this.tw=0;if(a.tw){this.x=a.x;this.z=a.z;this.path=null;this.tw=2.72;return}this.x=482.6;this.z=502.2}if(Math.hypot(a.x-this.x,a.z-this.z)<.3){this.path=null;return}this.path=route(this.x,this.z,a.x,a.z);this.at=0;if(!this.path){if(a.nm||this.far>18||!this.root.visible){this.x=a.x;this.z=a.z}else{this.act=null;this.t=rn(2,4)}}}
+ next(){const a=job(this),same=this.tw&&a.tw;this.act=a;this.on_=0;if(same){this.path=null;return}if(a.tw||this.tw){/* 上下瞭望台 */this.tw=0;if(a.tw){this.x=a.x;this.z=a.z;this.path=null;this.tw=2.72;return}this.x=X_(482.6);this.z=Z_(502.2)}if(Math.hypot(a.x-this.x,a.z-this.z)<.3){this.path=null;return}this.path=route(this.x,this.z,a.x,a.z);this.at=0;if(!this.path){if(a.nm||this.far>18||!this.root.visible){this.x=a.x;this.z=a.z}else{this.act=null;this.t=rn(2,4)}}}
  place(){const a=this.act=job(this);this.x=a.x;this.z=a.z;this.path=null;this.on_=0;this.tw=a.tw?2.72:0;this.ry=a.ry||0;this.t=a.t}
  // 車子衝過來就跳開。被撞到會生氣
  dodge(dt){if(this.tw)return false;for(const c of G.cars){const v=Math.hypot(c.vx||0,c.vz||0);if(v<2.5||Math.hypot(c.x-this.x,c.z-this.z)>7)continue;const s=Math.sin(c.r),k=Math.cos(c.r),dx=this.x-c.x,dz=this.z-c.z,a=dx*s+dz*k,l=dx*k-dz*s;if(Math.abs(l)<c.hw+.7&&a>-c.hl-.3&&a<c.hl+v*.7){const q=l>=0?1:-1;this.step_(dt,k*q,-s*q,5.2,false);if(v>4&&Math.abs(l)<c.hw+.2&&Math.abs(a)<c.hl+.3&&!(this.hcT>G.tick)){this.hcT=G.tick+60;const P=people().find(p=>p.car===c)||G.P;offend('car',this,P);this.stn=1;this.hurtFx(s,k);this.once('Hit_Chest',.7,true);sfx('flesh2',.6,1,this.x,this.z)}return true}}return false}
@@ -278,7 +283,7 @@ export function tick(dt){const S=G.S;if(!S||G.title){if(R.size||P_)clear();retur
  if(G.auth){const L_=[...R.values()].filter(r=>!r.dead&&!r.tw);const base=F.on()&&S.lh!==0?(G.fkA||[]).filter(f=>!f.hu):[];G.fkA=L_.length||base.length?[...base,...L_]:null;helpers(dt)}
  G.hu=R.size?[...R.values()].filter(r=>!r.dead&&!r.inz&&r.md!='raid'):null;
  // 燒東西的煙
- if(P_&&D_<80&&(smk-=dt)<0){smk=.28;puff(477.6+rn(-.1,.1),1.1,498.6+rn(-.1,.1),{vx:.3,vy:rn(1,1.7),c:0x5a5650,a:.3,s0:.25,s1:1.5,life:2.6});if(D_<40)puff(477.6+rn(-.12,.12),.9,498.6+rn(-.12,.12),{vy:rn(.8,1.4),c:0xff9a3a,a:.7,s0:.22,s1:.05,life:.5,add:true})}
+ if(P_&&D_<80&&(smk-=dt)<0){smk=.28;puff(X_(477.6)+rn(-.1,.1),1.1,Z_(498.6)+rn(-.1,.1),{vx:.3,vy:rn(1,1.7),c:0x5a5650,a:.3,s0:.25,s1:1.5,life:2.6});if(D_<40)puff(X_(477.6)+rn(-.12,.12),.9,Z_(498.6)+rn(-.12,.12),{vy:rn(.8,1.4),c:0xff9a3a,a:.7,s0:.22,s1:.05,life:.5,add:true})}
  if(on&&(grT-=dt)<0){grT=2;greet()}
  if(P_)G.lampsD=1}
 // 第一次靠近、平常路過

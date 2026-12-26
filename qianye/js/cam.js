@@ -90,4 +90,4 @@ export function aim(){const P=G.P,cam=X.cam;if(!P)return null;const o=cam.positi
  V.x=o.x+fx*t;V.y=o.y+fy*t;V.z=o.z+fz*t;V.t=t;V.o=ob;V.hd=hd;
  // 手指沒有滑鼠準，準星附近的殭屍會自動對上去
  if(!I.mouse&&!ob){let b=null,bs=1e9;const rg=P.weapon().t=='gun'?P.weapon().range:4.5;for(const z of G.Z){if(z.dead||!z.vis)continue;const a=z.x-P.x,c=z.z-P.z,d=Math.hypot(a,c);if(d>rg)continue;const w=Math.abs(angd(X.az+PI,Math.atan2(a,c)));if(w>(d<3?1.1:.3))continue;const s=w*9+d*.22+(z.t.boss?-1:0);if(s<bs&&(d<1.2||Gd.los(P.x,P.z,a/d,c/d,d,1)>=d-.5)){bs=s;b=z}}if(b){V.x=b.x;V.z=b.z;V.y=topOf(b)*.68;V.o=b;V.lock=1;return V}}V.lock=0;return V}
-export const topOf=z=>z.t?.rat?.35:z.down>0?.55:1.82*(z.s||1);
+export const topOf=z=>z.t?.rat?.35:z.t?.dog?.72:z.t?.low?.55:z.down>0?.55:1.82*(z.s||1);

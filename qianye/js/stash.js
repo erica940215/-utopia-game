@@ -2,7 +2,7 @@
 import {A,T,prop} from './assets.js';
 import {X,fx,puff,cutProp,isPhone} from './gfx.js';
 import {G,rn,lvl,gain,clamp} from './actors.js';
-import {TN,Gd,typ,P as BP,W,H as HH,onRoad,RG} from './town.js';
+import {L_,TN,Gd,typ,P as BP,W,H as HH,onRoad,RG} from './town.js';
 import {bldAt} from './stream.js';
 import {ITEMS} from './data.js';
 import * as O from './ops.js';
@@ -46,7 +46,7 @@ export function gen(E){if(!E){C=[];PIC.clear()}sd=E?70707:52361;const add=(k,ar,
  for(const l of Wt.LK){for(const d of l.docks||[])add('rope','water',d.post[0],d.post[1],{h:l.n+'的碼頭',y:-.12,r:d.hw>d.hd?0:H_,b:null});for(let t=0,n=0;t<60&&n<(l.k=='lake'?3:1);t++){const a=rr(0,6.283);for(let q=0;q<60;q+=.25){const x=l.x+Math.cos(a)*q,z=l.z+Math.sin(a)*q;if(Wt.sd(l,x,z)<-.42){if(!Gd.blocked(x,z)&&!Gd.blocked(x+Math.cos(a)*.6,z+Math.sin(a)*.6)&&!C.some(c=>Math.hypot(c.x-x,c.z-z)<6)){add('rope','water',x-Math.cos(a)*.25,z-Math.sin(a)*.25,{h:l.n+'岸邊',y:-.16,r:Math.atan2(-Math.cos(a),-Math.sin(a))});n++}break}}}}
  TN.cars.forEach((c,i)=>{if(!c.wreck||typ(Math.floor(c.x/BP),Math.floor(c.z/BP))!='y')return;for(const s of[1,-1]){const x=c.x+Math.cos(c.r)*1.08*s,z=c.z-Math.sin(c.r)*1.08*s,u=c.x+Math.cos(c.r)*1.7*s,v=c.z-Math.sin(c.r)*1.7*s;if(!Gd.blocked(u,v)){add('seat','junk',x,z,{h:'報廢的車',r:c.r+H_*s,y:.02});break}}});
  // 地窖固定在樹林深處
- for(const[x0,z0]of[[22,96],[100,30],[40,84]]){let ok=0;for(let t=0;t<80&&!ok;t++){const x=x0+rr(-14,14),z=z0+rr(-14,14);let c=1;for(let a=-1.5;a<=1.5&&c;a+=.5)for(let b=-1.5;b<=1.5&&c;b+=.5)if(Gd.blocked(x+a,z+b)||!soil(x+a,z+b))c=0;if(c){add('hatch','cellar',x,z,{h:'樹林深處',r:0});ok=1}}if(ok)break}
+ for(const[x0,z0]of L_?L_.hatch.map(([i,j])=>[i*BP+32,j*BP+32]):[[22,96],[100,30],[40,84]]){let ok=0;for(let t=0;t<80&&!ok;t++){const x=x0+rr(-14,14),z=z0+rr(-14,14);let c=1;for(let a=-1.5;a<=1.5&&c;a+=.5)for(let b=-1.5;b<=1.5&&c;b+=.5)if(Gd.blocked(x+a,z+b)||!soil(x+a,z+b))c=0;if(c){add('hatch','cellar',x,z,{h:'樹林深處',r:0});ok=1}}if(ok)break}
  by=new Map(C.map(c=>[c.i,c]));seedOn=null}
 
 // ---- 這一輪用哪些
@@ -61,11 +61,13 @@ export const codes=()=>[1,2,3].filter(i=>G.S.flags['cd'+i]).length;
 export const total=()=>{const L=active();return[L.filter(c=>st(c)&4).length,L.length]};
 export function byArea(){const o={};for(const c of active()){const e=o[c.ar]||(o[c.ar]=[0,0]);e[1]++;if(st(c)&4)e[0]++}return Object.entries(o).map(([k,[a,b]])=>[AR[k].n,a,b])}
 // 用附近的地標描述位置
+// 地窖在家的哪一邊
+export const hdir=()=>{const c=C.find(c=>c.k=='hatch'),h=TN.home;return c&&h?D8[Math.round(Math.atan2(c.x-h.cx,c.z-h.cz)/(Math.PI/4)+8)%8]:'西北邊'};
 const D8=['南邊','東南邊','東邊','東北邊','北邊','西北邊','西邊','西南邊'];
 export function where(c){let z=null,m=1e9;for(const q of TN.zones){const d=Math.hypot(q.x-c.x,q.z-c.z)*(q.w?1.25:1);if(d<m){m=d;z=q}}const nm=z.k=='home'?'你家':z.n;if(c.ar=='water')return c.h;const b=c.b;if(b&&b.kind!='house'&&b.kind!='barn')return`${b.name}的${c.h}`;const d=m<13?'旁邊':D8[Math.round(Math.atan2(c.x-z.x,c.z-z.z)/(Math.PI/4)+8)%8];return`${nm}${d}${b?'那間'+(b.name=='民宅'?'民宅':b.name)+'的'+c.h:'的'+(c.h||'空地')}`}
 const HOW={floor:'地板底下',safe:'畫後面的牆裡',dig:'土裡，上面插著木條',log:'樹幹裡',vent:'通風口裡',rope:'水底，繩子綁在樁上',seat:'座椅底下',panel:'夾層，外面畫了叉',stone:'石塊後面',grave:'墳裡，碑是舊的，土是新的',hay:'乾草堆底下',hatch:'地下'};
 const LT=[c=>`「如果我沒回來，東西在${where(c)}，${HOW[c.k]}。你拿去用。」`,c=>`「別告訴別人。${where(c)}，${HOW[c.k]}。夠我們撐兩個禮拜。」`,c=>`「老婆：我把東西藏在${where(c)}，${HOW[c.k]}。先不要動。」`,c=>`「給找到這張紙的人：${where(c)}，${HOW[c.k]}。我用不到了，祝你好運。」`,c=>`「備忘：${where(c)}。${HOW[c.k]}。不要再忘記了！」`];
-const PC=['','「……數字的第一段是 7。剩下的在別人手上。──老班長」','「……中間那段是 24。地窖在西北邊的樹林裡。──老班長」','「……最後是 13。門很重，用力拉。──老班長」'];
+const PC=['','「……數字的第一段是 7。剩下的在別人手上。──老班長」','「……中間那段是 24。地窖在@的樹林裡。──老班長」','「……最後是 13。門很重，用力拉。──老班長」'];
 // 讀紙條：挑一個還不知道的藏匿點
 export function read(){const S=G.S,L=active().filter(c=>!(st(c)&5)&&c.k!='hatch');O.take('note');if(!L.length)return G.ui.story('紙條','字跡糊掉了，看不出寫了什麼。');const c=L[Math.floor(Math.random()*L.length)];set(c,1);const n=active().filter(c=>st(c)&1).length;sfx('page',.8);S.log.push([Math.max(0,S.day),`紙條：${where(c)}，${HOW[c.k]}。`]);G.ui.story('寫著字的紙條',LT[(c.i+n)%LT.length](c)+`<br><br>${dirT(c)}。線索抄在任務的「隱藏物資」裡了。`);G.ui.hud()}
 export function reveal(n){const L=active().filter(c=>!st(c)&&c.k!='hatch');for(let i=0;i<n&&L.length;i++)set(L.splice(Math.floor(Math.random()*L.length),1)[0],1)}
@@ -75,7 +77,7 @@ const need=c=>{const S=G.S,w=(...k)=>S.weps.some(w=>k.includes(w.id)),pry=w('cro
 const pub=c=>g.live()?null:/^(yard|home|shop|school|hosp|police|ware|junk|base|lab|church|etown|eshop|epub)$/.test(c.ar)?'現在動手會被報警':null;
 function loot(c){const S=G.S,id='h'+c.i;if(S.cont[id])return S.cont[id];const o={},a=AR[c.ar],q=[1.15,1,.88,1.3][S.diff];for(const[tb,k]of a.l){const r=O.roll(tb,id+tb,k*q);for(const i in r)if(i!='note')o[i]=(o[i]||0)+r[i]}const R=O.rng(id),x=a.x[Math.floor(R()*a.x.length)];for(const i in x)if(x[i])o[i]=(o[i]||0)+x[i];return S.cont[id]=o}
 const view=c=>{const t=HT[c.k];loot(c);G.ui.open('cont',{id:'h'+c.i,n:t.o,cap:c.k=='hatch'?260:90})};
-function opened(c){const S=G.S,t=HT[c.k];const first=!(st(c)&4);set(c,6);view(c);sfx(c.box||t.box?'creak':'open',.7);if(!first)return;gain('srch',c.k=='hatch'?60:16);if(c.k=='grave'){S.mood=Math.max(0,S.mood-9);say('你小聲說了對不起')}if(c.code&&!S.flags['cd'+c.code]){S.flags['cd'+c.code]=1;const n=codes();S.log.push([Math.max(0,S.day),PC[c.code]]);setTimeout(()=>{say(`箱子裡有一張密碼紙片（${n}/3）`);sfx('ok2',.8)},500);if(n>=3){const h=active().find(c=>c.k=='hatch');if(h)set(h,1);setTimeout(()=>say('三段密碼湊齊了！地窖在西北邊的樹林裡，線索寫在任務裡'),2600)}}else if(c.code)0;if(c.k=='hatch'){S.log.push([Math.max(0,S.day),'你打開了老班長的地窖。他準備了一輩子，最後沒有用到。']);sfx('win',.6);G.ui.banner('老班長的地窖','牆上寫著：「給撐到最後的人。」')}award()}
+function opened(c){const S=G.S,t=HT[c.k];const first=!(st(c)&4);set(c,6);view(c);sfx(c.box||t.box?'creak':'open',.7);if(!first)return;gain('srch',c.k=='hatch'?60:16);if(c.k=='grave'){S.mood=Math.max(0,S.mood-9);say('你小聲說了對不起')}if(c.code&&!S.flags['cd'+c.code]){S.flags['cd'+c.code]=1;const n=codes();S.log.push([Math.max(0,S.day),PC[c.code].replace('@',hdir())]);setTimeout(()=>{say(`箱子裡有一張密碼紙片（${n}/3）`);sfx('ok2',.8)},500);if(n>=3){const h=active().find(c=>c.k=='hatch');if(h)set(h,1);setTimeout(()=>say('三段密碼湊齊了！地窖在'+hdir()+'的樹林裡，線索寫在任務裡'),2600)}}else if(c.code)0;if(c.k=='hatch'){S.log.push([Math.max(0,S.day),'你打開了老班長的地窖。他準備了一輩子，最後沒有用到。']);sfx('win',.6);G.ui.banner('老班長的地窖','牆上寫著：「給撐到最後的人。」')}award()}
 // 找到的數量夠多，下一輪也帶得走
 const MS=[[5,2],[12,3],[22,4],[36,6]];
 function award(){const S=G.S,n=total()[0];for(const[k,p]of MS)if(n>=k&&(S.flags.hm||0)<k){S.flags.hm=k;G.M.pts=(G.M.pts||0)+p;g.saveMeta();setTimeout(()=>{G.ui.banner(`找到 ${k} 個藏匿點`,`獲得 ${p} 點輪迴記憶`);sfx('ok',.7)},1400)}}
@@ -103,7 +105,7 @@ export function reset(){V=new Map();near9=new Set();aw=null;for(const c of C)c.p
 // 地圖上的記號
 // 線索只寫文字：在哪、藏在哪裡，還有離家大概的方向和距離。不標在地圖上
 const D8_=['北','東北','東','東南','南','西南','西','西北'];export const dirT=c=>{const h=TN.home,dx=c.x-h.cx,dz=c.z-h.cz,d=Math.hypot(dx,dz);return d<25?'就在你家旁邊':`從你家往${D8_[(Math.round(Math.atan2(dx,-dz)/.7854)+8)%8]}大約 ${Math.round(d/10)*10} 公尺`};
-export const clues=()=>active().filter(c=>st(c)&1&&!(st(c)&4)).map(c=>({n:c.k=='hatch'?'老班長的地窖：西北邊的樹林裡':`${where(c)}，${HOW[c.k]}`,d:dirT(c)}));
+export const clues=()=>active().filter(c=>st(c)&1&&!(st(c)&4)).map(c=>({n:c.k=='hatch'?'老班長的地窖：'+hdir()+'的樹林裡':`${where(c)}，${HOW[c.k]}`,d:dirT(c)}));
 export const dbg=()=>({C,ON:active(),st,spot,set,open,opened,near9});
 
 // 後來才蓋的廠區壓到藏匿點時，挪到旁邊的空地（編號不變）

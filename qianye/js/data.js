@@ -77,6 +77,9 @@ export const ZT={
  walker:{n:'遊蕩者',hp:72,spd:1.05,dmg:7,rate:1.35,v:['z1','z2','z3','z4','z5','z6','z7','z8','z9','za'],s:1,xp:1}, crawler:{n:'蹣跚者',hp:52,spd:.62,dmg:6,rate:1.5,v:['z5','z3','z9','z1'],s:.98,xp:1}, runner:{n:'狂奔者',hp:52,spd:3.2,dmg:6,rate:.9,v:['z6','z2','za','z7'],s:.98,run:1,xp:3}, brute:{n:'腫脹者',hp:260,spd:.9,dmg:18,rate:1.7,v:['z5','z3'],s:1.28,fat:1.35,xp:5,burst:1}, armor:{n:'感染特警',hp:200,spd:1.15,dmg:11,rate:1.2,v:['zswat'],s:1.06,arm:.5,xp:4,drop:'tag'}, scream:{n:'尖嘯者',hp:90,spd:1.4,dmg:5,rate:1.1,v:['z8'],s:1.02,scream:1,xp:4}, boss:{n:'暴君',hp:2200,spd:1.7,dmg:34,rate:1.6,v:['zswat'],s:1.75,fat:1.15,arm:.7,boss:1,xp:60},
  rat:{n:'感染老鼠',hp:1,spd:4.3,dmg:3.4,rate:1.25,v:['rat'],s:.3,rat:1,xp:.5},
 };
+// 聲音傳多遠（乘在原本的公尺數上）。喇叭、爆炸、誘餌照舊
+export const VERS='4.1';// 標題畫面上的版本
+export const NZK={step:.8,hit:.8,build:.8,hammer:.8,bang:.85,break:.85,glass:.85,voice:.8,gun:.9,car:.88,crash:.9};
 export const HORDES=[{day:3,n:'便利街屍群',size:18,mix:{walker:9,runner:1}},{day:5,n:'地鐵站屍群',size:26,mix:{walker:8,runner:2}},{day:7,n:'體育館屍群',size:36,mix:{walker:7,runner:2,brute:1}},{day:9,n:'高速公路屍群',size:44,mix:{walker:6,runner:2,armor:2,scream:1}},{day:11,n:'市政廳屍群',size:50,mix:{walker:6,runner:3,armor:2,brute:1,scream:1}},{day:14,n:'百萬屍潮',size:68,mix:{walker:6,runner:3,armor:3,brute:2,scream:1},boss:1}];
 export const PERKS={money:{n:'先見之明',d:'開局多 $400',max:5,c:3},pack:{n:'負重訓練',d:'背包多背 4 公斤',max:4,c:2},gun:{n:'射擊記憶',d:'槍械傷害 +8%，開局射擊技能 +1',max:4,c:3},hand:{n:'工兵本能',d:'建造省 8% 材料，開局木工、機械 +1',max:4,c:3},body:{n:'老兵體魄',d:'生命上限 +10，耐力消耗 -6%',max:5,c:2},immune:{n:'抗體',d:'被咬後感染機率 -12%，惡化變慢',max:4,c:4},clue:{n:'記得的地方',d:'開局就知道 2 個藏匿點的位置',max:3,c:3},gear:{n:'床底的箱子',d:'開局帶手槍和 48 發子彈，再升一級換成霰彈槍',max:2,c:5}};
 export const STORY={
@@ -634,3 +637,26 @@ L('fueld',1,2,0,['fuel',4,1,2],['jerry',1,1,1]);}
 Object.assign(ITEMS,{q_bag:Q('小滿的書包','sy_bag','在停住的火車上找到的，要拿給陳站長'),q_wall:Q('小滿的畫','sy_draw','貼在高中教室裡的，要拿給陳站長'),q_prop:Q('飛機螺旋槳','sy_prop','從斷翼的飛機上拆下來的，要拿給林機長'),q_chart:Q('航圖','sy_chart','畫著往東的路線，要拿給林機長'),q_let:Q('阿明的信','sy_lets','沒有寄出去的信，要拿給阿春婆婆'),q_mail:Q('沒送到的信','sy_lets','郵差老許剩下的信，地址標在任務裡'),q_key:Q('金庫鑰匙','i_ring','老王交接給你的，開得了前夜銀行後面的櫃子'),
 whis:K('站長的哨子',.05,60,'sy_whis',{use:1,tk:360,mood:8,d:'吹一聲，好像聽得到有車要進站'}),sciss:K('美鳳的剪刀',.1,40,'sy_card',{d:'很利。刀柄上纏著布，磨得很薄'}),q_tape:K('小樹的錄音帶',.05,40,'sy_tape',{use:1,tk:720,mood:14,d:'「各位聽眾晚安，這裡是前夜電台。」'}),
 amj:{...ITEMS.leath,n:'阿明的外套',i:ITEMS.leath.i,p:0,d:'只穿過一次。內側用紅線繡了一個「明」字',arm:(ITEMS.leath.arm||0)+.06}});}
+
+// ================= 4.1 新增：更多種類的殭屍 =================
+// ai 有自己的招式（mut.js）、low 在地上爬、fp 不怕火、sh 拿盾牌、qt 走路沒聲音、mut 變異太深，血清救不回來、lt 掉的東西 [物品,機率,最少,最多]
+ZT.walker.v=[...ZT.walker.v,'zb1','zb2','zb3','zb4','zb5','zb6','zb7','zb8','zb9','zb10','zb11','zb12','zb13','zb14'];
+ZT.crawler.v=['z5','z3','z9','z1','zb11','zb12','zb8','zb2'];ZT.runner.v=['z6','z2','za','z7','zb4','zb14','zb13','zb3'];ZT.brute.v=['z5','z3','zb7'];ZT.scream.v=['z8','zb1','zb12'];
+Object.assign(ZT,{
+ creep:{n:'爬行者',d:'下半身沒了，用手拖著身體爬。很矮，草叢裡看不清楚，會抓你的腳踝',hp:42,spd:.95,dmg:7,rate:1.15,v:['zcrw'],s:1,low:1,mut:1,xp:1.5},
+ spit:{n:'吐酸者',d:'停在幾公尺外朝你吐酸液。地上會留一灘，別站在裡面。脖子上的囊會發光',hp:88,spd:1.05,dmg:6,rate:1.5,v:['zspt'],s:1.02,ai:1,mut:1,xp:4,lt:[['alcohol',.12,1,1]]},
+ leap:{n:'飛撲者',d:'蹲著等你靠近，然後一口氣跳過來。看到地上的圈就往旁邊閃',hp:64,spd:3,dmg:9,rate:.95,v:['zlep'],s:1,run:1,ai:1,mut:1,xp:4,idl:'Crouch_Idle_Loop'},
+ giant:{n:'巨臂者',d:'右手長成一大塊肉，會衝撞和砸地。撞到牆會暈，那時候最好打',hp:460,spd:1.05,dmg:24,rate:1.9,v:['ztnk'],s:1.2,fat:1.06,arm:.1,ai:1,big1:1,mut:1,xp:14,lt:[['parts',.8,2,4],['metal',.6,2,5],['aid',.25,1,1]]},
+ fire:{n:'焦屍消防員',d:'燒不死，火焰噴射器和汽油彈都沒用。倒下時身上的餘火會散開',hp:150,spd:1.05,dmg:11,rate:1.35,v:['zfir'],s:1.05,arm:.3,ai:1,fp:1,mut:1,xp:5,wear:[['Head','i_fireh',0,1.735,.055,-.1,0,0,1.2]],lt:[['firesu',.1,1,1],['fireh',.14,1,1],['w:axe:60',.12,1,1]]},
+ haz:{n:'防護衣感染者',d:'背上的氣瓶會漏。倒下之後那裡會有一陣子毒氣，戴防毒面具就沒事',hp:112,spd:.95,dmg:8,rate:1.4,v:['zhaz'],s:1,arm:.12,ai:1,mut:1,xp:4,wear:[['Chest','bs_tanks',0,1.1,-.2,-.5,PI_,0,.62]],lt:[['hazmat',.1,1,1],['gasm',.12,1,1],['pills',.2,1,1]]},
+ stalk:{n:'夜行者',d:'晚上才出來，走路沒有聲音。怕光，用手電筒照牠會變得很慢',hp:74,spd:3.5,dmg:10,rate:.9,v:['zstk'],s:1.08,run:1,ai:1,qt:1,mut:1,xp:5},
+ shld:{n:'鎮暴盾牌手',d:'正面打不太動。推開牠、繞到背後，或是用爆炸',hp:170,spd:.9,dmg:12,rate:1.4,v:['zswat'],s:1.06,arm:.25,ai:1,sh:1,mut:1,xp:6,drop:'tag',att:'Sword_Attack',wear:[['root','bs_shield',.1,1,.52,0,.1,0,.92],['Head','rhelm',0,1.585,.05,0,0,0,.84]],lt:[['w:baton:60',.16,1,1],['w:shieldw:110',.1,1,1]]},
+ nest:{n:'鼠巢者',d:'身體裡住著老鼠。打倒牠之後，老鼠會跑出來',hp:125,spd:.8,dmg:9,rate:1.5,v:['znst'],s:1.08,fat:1.06,ai:1,mut:1,xp:4},
+ zdog:{n:'感染犬',d:'兩三隻一起行動，跑得很快，會撲上來咬',hp:36,spd:4.7,dmg:7.5,rate:1.2,v:['zdog'],s:.62,dog:1,mut:1,xp:2.5},
+});
+// 幾天之後才會出現、有多常見
+export const MUT=[['creep',1,3],['zdog',2,2.2],['haz',3,1.7],['spit',3,2],['fire',4,1.5],['leap',4,2],['nest',5,1.4],['stalk',5,1.6],['shld',6,1.3],['giant',8,.8]];
+// 屍潮裡，原本的種類有時候換成新的：原本是誰 → [哪幾種, 機率]
+export const HSUB={walker:[['creep','haz','spit','zdog'],.13],runner:[['leap','zdog'],.3],armor:[['shld','fire'],.35],brute:[['nest','giant'],.4],scream:[['spit'],.25]};
+// 哪種房子裡會遇到哪種打扮
+export const ZDRESS={hosp:['zb1','zb8','zb1','zb8','z8'],school:['zb2','zb3'],hsch:['zb2','zb3'],diner:['zb7','zb13'],mkt:['zb7','zb12','zb11'],fire:['z3'],hangar:['zb9'],offc:['zb6','z4'],bank:['zb6','z4'],post:['zb13','zb6'],gymh:['zb14','zb4'],ware:['z3','zb10'],stat:['zb5','zb6'],term:['zb5','zb6','z4'],temp:['zb11','zb12'],church:['zb11','zb12','z4']};

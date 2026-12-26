@@ -4,6 +4,7 @@ import {A,T,prop} from './assets.js';
 import {X,fx} from './gfx.js';
 import {G,Player,Zombie,rn,clamp,gain,blast,burn,lvl,mates,people,shotSnd,eqv,KN} from './actors.js';
 import {body,eject,wear,eqCode} from './rig.js';
+import * as Lk from './look.js';
 import * as Kit from './kit.js';
 import * as Ar from './arms.js';
 import * as Bs from './boss.js';
@@ -45,7 +46,7 @@ const NM=['房主','2 號','3 號','4 號','5 號','6 號','7 號','8 號','9 �
 export const clean=s=>String(s??'').normalize('NFKC').replace(/[^\p{L}\p{N}_]/gu,'').slice(0,10);
 export const myName=()=>{let n=Cl.me()?.name;if(!n)try{n=localStorage.getItem('qyfx-nm')}catch{}return clean(n)};
 export const setName=s=>{try{localStorage.setItem('qyfx-nm',clean(s))}catch{}};
-let suit=[];G.hooks.suit=()=>{suit=[];for(const M of G.mates)dressUp(M.k,M.no)};function dressUp(k,no){if(!suit[no]){const b=A.chars.geo.hero,h=suit[no]=new T.BufferGeometry();for(const a in b.attributes)h.setAttribute(a,b.attributes[a]);h.setIndex(b.index);const s=b.attributes.acol.array,d=new Uint8Array(s),c=new T.Color(),q={};for(let i=0;i<d.length;i+=4){c.setRGB(d[i]/255,d[i+1]/255,d[i+2]/255,'srgb-linear').getHSL(q,'srgb-linear');const skin=q.h>.02&&q.h<.095&&q.s>.2&&q.l>.22;if(skin||q.l<.012)continue;c.setHSL(HUE[no],Math.min(SAT[no][1],Math.max(q.s*.9,SAT[no][0])),Math.min(LCAP[no],q.l*LUM[no]),'srgb-linear');d[i]=c.r*255;d[i+1]=c.g*255;d[i+2]=c.b*255}h.setAttribute('acol',new T.BufferAttribute(d,4,true));h.boundingSphere=b.boundingSphere;h.boundingBox=b.boundingBox;h.userData=b.userData}k.mesh.geometry=suit[no]}
+let suit=[];G.hooks.suit=()=>{suit=[];for(const M of G.mates)if(M.lk){M.eqK=null;setEq(M,M.eqc,M.lk)}else dressUp(M.k,M.no)};function dressUp(k,no){if(!suit[no]){const b=A.chars.geo.hero,h=suit[no]=new T.BufferGeometry();for(const a in b.attributes)h.setAttribute(a,b.attributes[a]);h.setIndex(b.index);const s=b.attributes.acol.array,d=new Uint8Array(s),c=new T.Color(),q={};for(let i=0;i<d.length;i+=4){c.setRGB(d[i]/255,d[i+1]/255,d[i+2]/255,'srgb-linear').getHSL(q,'srgb-linear');const skin=q.h>.02&&q.h<.095&&q.s>.2&&q.l>.22;if(skin||q.l<.012)continue;c.setHSL(HUE[no],Math.min(SAT[no][1],Math.max(q.s*.9,SAT[no][0])),Math.min(LCAP[no],q.l*LUM[no]),'srgb-linear');d[i]=c.r*255;d[i+1]=c.g*255;d[i+2]=c.b*255}h.setAttribute('acol',new T.BufferAttribute(d,4,true));h.boundingSphere=b.boundingSphere;h.boundingBox=b.boundingBox;h.userData=b.userData}k.mesh.geometry=suit[no]}
 class Mate extends Player{constructor(id,no,l,nm){super();this.name=clean(nm);this.no=no;this.id=id;this.no=no;this.l=l;[this.c0,this.c1,this.c2,this.c3]=COL[no];this.nt=no*.2;this.mt=1;this.on=false;this.wn=null;this.hid=false;this.tr=new Track(4);this.lo=this.up='Idle_Loop';this.ts=1;this.hp=this.mx=100;this.fl=false;this.sl=false;this.away=false;this.drives=false;this.open=null;this.dr=false;this.x=G.P.x;this.z=G.P.z;dressUp(this.k,no);X.scene.add(this.root);this.root.visible=false}
  get nm(){return this.name||(G.mates.length>1?NM[this.no]:'隊友')}
  get far(){return Math.hypot(this.x-G.P.x,this.z-G.P.z)}
@@ -65,7 +66,7 @@ const SEC={cont:()=>G.S.cont,ops:()=>G.S.ops,gone:()=>G.S.gone,fen:()=>G.S.fen,p
  w:()=>{const o={};for(const k of W_)o[k]=k=='pw'?Math.round(G.S.pw):G.S[k];return o},j:()=>({log:G.S.log,hordes:G.S.hordes,mk:G.S.mk,fr:G.S.fr,fq:G.S.fq,fl:G.S.fl,dog:G.S.dog||0,bc:G.S.bc||[],rv:G.S.rv||0,v7:G.S.v7||0})};
 const SK=['cont','ops','w','cont','build','flags','cont','ops','drops','cars','cont','gone','px','j','cont','fen','off','hs','rg','sr','sw','hm','al','fam','j'];
 const QK=['r_bat','r_board','r_ant','disc1','disc2','disc3','c4','keyc','can','canred','mre','ramen','potato','flour','jam','pickle','water','soda','hammer','nails','wood'];
-function share(){const S=G.S,q={};for(const k of QK)if(S.inv[k]>0)q[k]=S.inv[k];const j=JSON.stringify(q);if(j!==N.qj){N.qj=j;G.ev({e:'qi',d:q})}const eq=eqCode(S.eq);if(eq!==N.eqj){N.eqj=eq;G.ev({e:'eq',q:eq})}const w=S.way&&!S.way.auto?[S.way.x,S.way.z]:0,v=JSON.stringify(w);if(v!==N.wj){if(w||N.wj)G.ev({e:'wy',a:w});N.wj=v}}
+function share(){const S=G.S,q={};for(const k of QK)if(S.inv[k]>0)q[k]=S.inv[k];const j=JSON.stringify(q);if(j!==N.qj){N.qj=j;G.ev({e:'qi',d:q})}const eq=eqCode(S.eq),lk=Lk.mine();if(eq+'|'+lk!==N.eqj){N.eqj=eq+'|'+lk;G.ev({e:'eq',q:eq,l:lk})}const w=S.way&&!S.way.auto?[S.way.x,S.way.z]:0,v=JSON.stringify(w);if(v!==N.wj){if(w||N.wj)G.ev({e:'wy',a:w});N.wj=v}}
 let si=0;
 const base=l=>{N.qj=N.wj=N.eqj=null;l.SH={};l.CH={};l.RE={};for(const s in SEC){const o=SEC[s](),h=l.SH[s]=new Map();for(const k in o)h.set(k,JSON.stringify(o[k]))}};
 // 先找出這一區變了哪些，再看每位隊友缺哪些。十個人也只整理一次
@@ -145,11 +146,11 @@ export const wtx=()=>N?.sl?`${N.sl[0]}/${N.sl[1]} 個人睡了，過半就會快
 const pay=(k,n)=>{for(const M of[...mates()].sort((a,b)=>Math.hypot(a.x-G.P.x,a.z-G.P.z)-Math.hypot(b.x-G.P.x,b.z-G.P.z))){const q=Math.min(n,M.qi?.[k]||0);if(q>0){G.ev({e:'tk',to:M.id,d:{[k]:q}});n-=q}}};
 // 這些事其他隊友也要知道，房主會轉過去。NEAR 只給附近的人
 const NEAR=new Set(['fr','an']);const nr=(l,x,z,r=62)=>!l.mate?.on||Math.hypot(l.mate.x-x,l.mate.z-z)<r;
-const setEq=(M,q)=>{M.eqc=String(q||'');wear(M,Object.fromEntries(M.eqc.split('.').filter(k=>D.ITEMS[k]?.slot).map(k=>[D.ITEMS[k].slot,k])))};
+const setEq=(M,q,l)=>{M.eqc=String(q||'');M.lk=Lk.clean(l);const o=M.mt;M.mt=M.lk?0:1;if(M.mt&&!o)dressUp(M.k,M.no);wear(M,Object.fromEntries(M.eqc.split('.').filter(k=>D.ITEMS[k]?.slot).map(k=>[D.ITEMS[k].slot,k])))};
 const FW=new Set(['y7','say','eq','bx','mg','sn','fz','q','qi','wy','an','fr','th','bm','bn','hn','ct','win','fi','sr','cr']);
 const EV={
  q(m,M){const t=SAY[m.i];if(!t||!M)return;M.say={t,u:now()+4800};const d=Math.hypot(m.x-G.P.x,m.z-G.P.z);sfx('radio',.6);if(d>11)ui().toast(M.nm+'：'+t,m.i==2);if(m.i<3)G.ping={x:m.x,z:m.z,u:now()+(m.i==1?9000:22000),c:m.i==1?'#ff6a4a':M.c1,d:m.i!=1}},
- qi(m,M){if(M)M.qi=m.d;ui().hud()},eq(m,M){if(M)setEq(M,m.q)},
+ qi(m,M){if(M)M.qi=m.d;ui().hud()},eq(m,M){if(M)setEq(M,m.q,m.l)},
  wy(m,M){if(!M)return;M.way=m.a?{x:m.a[0],z:m.a[1]}:null;if(m.a)ui().toast(M.nm+'在地圖上標了一個地點')},
  tk(m){const S=G.S;for(const k in m.d){S.inv[k]=(S.inv[k]||0)-m.d[k];if(S.inv[k]<=0)delete S.inv[k]}ui().hud();ui().toast('隊友用掉了你身上的 C4')},
  w(m,M,l){applyW(m.d,l)},x7(m,M){RX[m.k]?.(m.d,M)},y7(m,M){RX[m.k]?.(m.d,M)},ev(m){Ev.recv(m)},wh(m){Wh.recv(m)},fk(m,M){Fm.recv(m,M)},dg(m,M){Dg.recv(m,M)},dgs(m){Dg.heard(m)},bc(m){Ct.recv(m)},rvl(m,M){Rv.recv(m.d,M)},fs(m){Fk.heard(m)},fi(m,M){Fi.recv(m,M)},
@@ -181,7 +182,7 @@ const EV={
   // 用帳號認人，換手機進來角色也在。同一個帳號重複進來的那個改用裝置認
   const u=typeof m.u=='string'&&m.u.length<40&&m.u!==Cl.me()?.id&&!N.links.some(o=>o!==l&&o.key===m.u)?m.u:null;l.key=u||l.peer;if(u&&!st[u]&&st[l.peer]){st[u]=st[l.peer];delete st[l.peer]}
   const no0=st[l.key]?.no,no=no0&&!used(no0)?no0:[1,2,3,4,5,6,7,8,9].find(n=>!used(n))||9;let nm=clean(m.nm);if(nm&&(nm===myName()||G.mates.some(o=>o.name===nm)))nm=nm.slice(0,8)+(no+1);
-  base(l);l.big('wd',{W:g.packWorld(),me:st[l.key]||null,no,nm,hn:myName(),us:G.mates.map(m=>({id:m.id,no:m.no,nm:m.name,qi:m.qi,way:m.way,eq:m.eqc}))});G.ev({e:'in',id:l.peer,no,nm});l.mate=newMate(l.peer,no,l,nm);l.rdy=true;ui().toast(l.mate.nm+'正在進來…')},
+  base(l);l.big('wd',{W:g.packWorld(),me:st[l.key]||null,no,nm,hn:myName(),us:G.mates.map(m=>({id:m.id,no:m.no,nm:m.name,qi:m.qi,way:m.way,eq:m.eqc,lk:m.lk||''}))});G.ev({e:'in',id:l.peer,no,nm});l.mate=newMate(l.peer,no,l,nm);l.rdy=true;ui().toast(l.mate.nm+'正在進來…')},
  in(m){if(!N.host&&!G.mates.some(o=>o.id===m.id))newMate(m.id,m.no,N.link,m.nm)},
  kk(){leave();ui().kicked('房主請你離開了房間')},
  out(m){const M=G.mates.find(o=>o.id===m.id);if(M&&!N.host){ui().toast(M.nm+(m.w=='bye'?'離開了':'斷線了'),1);drop(M);chip()}},
@@ -220,7 +221,7 @@ export async function host(start){const n=make(true,self.__rt?.code||newCode());
 export async function retry(){if(!N?.host)return;const n=N;n.bad=0;chip();try{await n.room.open()}catch(e){n.bad=1}chip()}
 export async function join(code,on){leave();const n=make(false,code);n.on_=on;n.fail=w=>{leave();on(w=='full'?`這個房間已經滿了，最多 ${MAX} 個人`:w=='ban'?'房主請你離開過，不能再進這個房間':'遊戲版本不同，大家都更新到最新版再試')};const t=setTimeout(()=>{if(N===n&&!n.rdy){leave();on('找不到這個房間。請確認房號，也確認房主還開著遊戲')}},25000);n.stop=()=>clearTimeout(t);try{await n.link.open();if(N===n&&!n.rdy)on(null,'找房間中…')}catch(e){if(N===n){leave();on('連不上配對伺服器，請檢查網路')}}}
 // 隊友端：拿到世界資料，進入遊戲
-function enter(d){const re=N.met;N.stop?.();const mine=re?g.packMe():d.me,at=re?[G.P.x,G.P.z]:null;N.zm.clear();N.tm={m:d.W.min,at:now(),r:1};for(const M of G.mates)M.bye();G.mates=[];N.no=d.no;ui().enterCo(()=>{g.joinRun(d.W,mine);if(at&&!Gd.blocked(at[0],at[1])){G.P.x=at[0];G.P.z=at[1]}const l=N.link;base(l);N.name=clean(d.nm);newMate(l.peer,0,l,d.hn);for(const u of d.us||[]){const M=newMate(u.id,u.no,l,u.nm);M.q=1;M.qi=u.qi;M.way=u.way;if(u.eq)setEq(M,u.eq)}l.rdy=true;const h=N.hold||[];N.hold=null;h.forEach(m=>onMsg(m,l));chip()},re)}
+function enter(d){const re=N.met;N.stop?.();const mine=re?g.packMe():d.me,at=re?[G.P.x,G.P.z]:null;N.zm.clear();N.tm={m:d.W.min,at:now(),r:1};for(const M of G.mates)M.bye();G.mates=[];N.no=d.no;ui().enterCo(()=>{g.joinRun(d.W,mine);if(at&&!Gd.blocked(at[0],at[1])){G.P.x=at[0];G.P.z=at[1]}const l=N.link;base(l);N.name=clean(d.nm);newMate(l.peer,0,l,d.hn);for(const u of d.us||[]){const M=newMate(u.id,u.no,l,u.nm);M.q=1;M.qi=u.qi;M.way=u.way;if(u.eq||u.lk)setEq(M,u.eq,u.lk)}l.rdy=true;const h=N.hold||[];N.hold=null;h.forEach(m=>onMsg(m,l));chip()},re)}
 function gone(why,l){if(!N)return;if(N.host){l.rdy=false;const M=l.mate;if(!M)return chip();const nm=M.nm;drop(M);l.mate=null;G.ev({e:'out',id:M.id,w:why});if(why!='re'&&!G.over)ui().toast(why=='bye'?nm+'離開了':nm+'斷線了，他可以用同一個房號再進來',1);if(G.S&&!G.over)g.save()}else{l.rdy=false;if(G.over)return leave();for(const M of G.mates){offCar(M);M.car=null;M.on=false;M.root.visible=false;if(M.wm)M.wm.visible=false}N.on=false;if(G.ride)C.unride(true);if(why=='bye'){leave();ui().kicked('房主關閉了房間');return}if(!N.met)return;ui().lost()}chip()}
 export function leave(){G.ping=null;document.querySelector('#talk').hidden=document.querySelector('#say').hidden=true;if(!N)return;const n=N;n.stop?.();if(!n.host&&n.link.ok&&n.rdy){n.link.send({e:'me',d:g.packMe()});n.link.flush()}(n.room||n.link).close();for(const M of G.mates)M.bye();G.mates=[];N=null;G.net=null;G.auth=true;G.ev=()=>{};document.querySelector('#down').hidden=true;document.querySelector('#mate').hidden=true}
 export const info=()=>{if(!N)return N;const l=N.links[0];return{host:N.host,code:N.code,on:N.on,no:N.no,me:N.name||NM[N.no],n:mates().length+1,way:!!l?.way,rtt:Math.round(l?.rtt||0),bad:N.bad,hd:!!N.hd,rl:N.room?.relays||0,L:N.links.filter(l=>l.rdy).map(l=>({n:N.host?l.mate?.nm:'房主',way:!!l.way,rtt:Math.round(l.rtt)}))}};

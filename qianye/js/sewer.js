@@ -3,7 +3,7 @@
 import {A,T,U,Batch,surf,prop} from './assets.js';
 import {X,softEdge,CUT,cutMat,cutIn,cutProp,camera,fx,puff,isPhone,calm} from './gfx.js';
 import {G,rn,pick,clamp,people,nearP,minD,late,gain} from './actors.js';
-import {TN,Gd,W,H,UZ,GH,CW,CH,P as BP,GX,GZ,OX,OW,roadV,roadH} from './town.js';
+import {TS,TN,Gd,W,H,UZ,GH,CW,CH,P as BP,GX,GZ,OX,OW,roadV,roadH} from './town.js';
 import {ST,stream,innTick} from './stream.js';
 import * as O from './ops.js';
 import * as g from './game.js';
@@ -22,6 +22,8 @@ let sd=1;const rnd=()=>{sd=(sd*16807)%2147483647;return(sd-1)/2147483646},rr=(a,
 export let MH=[],SG=[],RM=[],LP=[];let BRG=[],DC=[],CT=[],PP=[],WL=[],genned=false;
 const byC=new Map(),ty=v=>v>4?v:1;
 // 一段：{i,ax(1 南北向),c 中線,a 起點} 長度都是 64
+// 換一座小鎮：全部清掉重挖
+export function wipe(){genned=false;C.fill(0);MH=[];SG=[];RM=[];LP=[];BRG=[];DC=[];CT=[];PP=[];WL=[];byC.clear();base=null;nL=[];nK=''}
 export function gen(){if(genned)return;genned=true;dig(0)}
 // 東區的下水道：接在舊的後面挖，舊的走道、房間、櫃子編號都不動
 export function gen2(){dig(1)}
@@ -42,7 +44,7 @@ function dig(E){sd=E?31771:90917;const K0=E?OX:1,K1=E?GX:OX,I0=E?OX-1:0,n0=SG.le
  if(E)for(const s of NS)s.e=1;const KD=[['work',9],['work',9],['den',6],['nest',5],['pump',3],['cache',2]],N={work:16,den:8,nest:7,pump:4,cache:3},ord=NS.slice();for(let i=ord.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[ord[i],ord[j]]=[ord[j],ord[i]]}
  const bag=[];for(const k in N)for(let i=0;i<N[k];i++)bag.push(k);for(let i=bag.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[bag[i],bag[j]]=[bag[j],bag[i]]}
  for(const s of ord){if(!bag.length)break;const k=bag[bag.length-1],big=k=='pump';const w=big?9:ri(5,7),d=big?8:ri(5,6),t=Math.round(s.a+rr(16,48)),m=s.mh!=null?MH[s.mh]:null;let sg=rnd()<.5?1:-1;if(m&&Math.abs((s.ax?m.z:m.x)-t)<w/2+1.5)sg=s.ax?-1:1;/* 梯子那一側不開門 */
-  const u0=t-(w>>1),u1=u0+w,v0=sg>0?s.c+4:s.c-4-d,v1=v0+d,dv=sg>0?s.c+3:s.c-4;const x0=s.ax?v0:u0,x1=s.ax?v1:u1,z0=s.ax?u0:v0,z1=s.ax?u1:v1;if(x0<3||z0<3||x1>X1-3||z1>H-3)continue;let ok=1;for(let z=z0-1;z<=z1&&ok;z++)for(let x=x0-1;x<=x1;x++)if((s.ax?(sg>0?x>=v0:x<v1):(sg>0?z>=v0:z<v1))&&cell(x,z)){ok=0;break}if(!ok)continue;bag.pop();
+  const u0=t-(w>>1),u1=u0+w,v0=sg>0?s.c+4:s.c-4-d,v1=v0+d,dv=sg>0?s.c+3:s.c-4;const x0=s.ax?v0:u0,x1=s.ax?v1:u1,z0=s.ax?u0:v0,z1=s.ax?u1:v1;if(x0<3||z0<3||x1>X1-3||z1>H-3)continue;/* 隨機小鎮：不要挖到老兵家的地下室 */if(TS&&!E&&x0<TN.home.x1+8&&x1>TN.home.x1-13&&z0<TN.home.z1-1&&z1>TN.home.z1-24)continue;let ok=1;for(let z=z0-1;z<=z1&&ok;z++)for(let x=x0-1;x<=x1;x++)if((s.ax?(sg>0?x>=v0:x<v1):(sg>0?z>=v0:z<v1))&&cell(x,z)){ok=0;break}if(!ok)continue;bag.pop();
   put(x0,z0,x1,z1,3);const dt=t;s.ax?put(dv,dt-1,dv+1,dt+1,3):put(dt-1,dv,dt+1,dv+1,3);
   RM.push({i:RM.length,k,x0,z0,x1,z1,cx:(x0+x1)/2,cz:(z0+z1)/2,s,sg,dx:s.ax?dv+.5:dt,dz:s.ax?dt:dv+.5})}
  if(!E)Bm.plan(cell,put);
@@ -53,7 +55,7 @@ function dig(E){sd=E?31771:90917;const K0=E?OX:1,K1=E?GX:OX,I0=E?OX-1:0,n0=SG.le
  for(let z=0;z<=H;z++){let q=null;const end=x=>{if(q){WL.push({ax:1,p:z,q0:q.x,q1:x,s:q.s,t:q.t});q=null}};for(let x=0;x<=W;x++){const a=x<W?cell(x,z-1):0,b=x<W?cell(x,z):0,s=x<W?(a&&!b?1:!a&&b?-1:0):0,t=s?ty(a||b):0;if(q&&(s!==q.s||t!==q.t))end(x);if(!q&&s)q={x,s,t}}}
  for(let x=0;x<=W;x++){let q=null;const end=z=>{if(q){WL.push({ax:0,p:x,q0:q.z,q1:z,s:q.s,t:q.t});q=null}};for(let z=0;z<=H;z++){const a=z<H?cell(x-1,z):0,b=z<H?cell(x,z):0,s=z<H?(a&&!b?1:!a&&b?-1:0):0,t=s?ty(a||b):0;if(q&&(s!==q.s||t!==q.t))end(z);if(!q&&s)q={z,s,t}}}
  for(const w of WL){const L=(w.q1-w.q0)/2+.25,m=(w.q0+w.q1)/2,o=w.p+w.s*.3;w.c=Gd.addCol(w.ax?{x:m,z:o+UZ,hw:L,hd:.3}:{x:o,z:m+UZ,hw:.3,hd:L})}
- deco(n0,r0,p0);if(!E)Bm.furnish(WL);byC.clear();for(const e of[...PP,...DC,...CT,...LP,...BRG,...MH]){const k=Math.floor(e.x/CS)+','+Math.floor(e.z/CS);(byC.get(k)||byC.set(k,[]).get(k)).push(e)}}
+ deco(n0,r0,p0);E?Bm.link(WL):Bm.furnish(WL);byC.clear();for(const e of[...PP,...DC,...CT,...LP,...BRG,...MH]){const k=Math.floor(e.x/CS)+','+Math.floor(e.z/CS);(byC.get(k)||byC.set(k,[]).get(k)).push(e)}}
 // 地下室往外挖：改格子。v 0 土、5 地下室
 export const cellAt=(x,z)=>x<0||z<0||x>=W||z>=H?0:C[z*W+x];export const setCell=(x,z,v)=>{C[z*W+x]=v};
 const sol=(x,z,hw,hd,see)=>Gd.solid(x,z+UZ,hw,hd,see?{see:1}:{});

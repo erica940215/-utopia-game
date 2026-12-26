@@ -285,3 +285,11 @@ body.cine #hud,body.cine #ov,body.cine #banner{visibility:hidden}#cfade{position
 @media(max-height:460px){.tlk .tx{max-height:38vh;padding:9px 13px;font-size:15px;line-height:1.6}.tlk img{width:76px;height:76px}}
 @media(prefers-reduced-motion:reduce){.tlk p.now{animation:none}}
 @media (max-height:480px){#map .zm{grid-template-columns:auto auto;align-items:end}#map .zm button{min-height:36px}#map .zm button:nth-child(3){grid-column:2}}
+
+/* 4.1 你的角色 */
+.chr{display:grid;grid-template-columns:minmax(190px,300px) 1fr;gap:18px;align-items:start}.cpv{position:sticky;top:0;display:flex;flex-direction:column;align-items:center;border-radius:9px;background:radial-gradient(circle at 50% 38%,#8c927c,#4a4f40 78%);box-shadow:inset 0 0 0 1px #0003;padding-bottom:8px}.cpv canvas{width:100%;aspect-ratio:300/430;max-height:62vh;object-fit:contain;touch-action:pan-y;cursor:grab}.cpv small{color:#eee6cf;font-weight:700;opacity:.8}.cop h3:first-child{margin-top:0}
+.csw{display:flex;flex-wrap:wrap;gap:8px}.csw button{width:38px;height:38px;border-radius:50%;box-shadow:inset 0 0 0 2px #0002;padding:0;min-width:0}.csw button.on{box-shadow:0 0 0 3px var(--paper),0 0 0 6px var(--red)}
+@media(max-width:620px){.chr{grid-template-columns:1fr;gap:10px}.cpv{z-index:3;flex-direction:row;justify-content:center;padding:0;height:27vh}.cpv canvas{height:27vh;width:auto;max-height:none}.cpv small{position:absolute;right:10px;bottom:6px;font-size:11px}}
+/* 打開互動選單時，中間的橫幅先讓開，才看得到選項 */
+body:has(#more:not([hidden])) #banner{opacity:0!important}
+#title small.vr{margin-top:6px;font-size:12px;opacity:.6}
