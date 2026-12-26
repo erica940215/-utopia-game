@@ -50,7 +50,7 @@ function dig(E){sd=E?31771:90917;const K0=E?OX:1,K1=E?GX:OX,I0=E?OX-1:0,n0=SG.le
  if(!E)Bm.plan(cell,put);
  // 格子：下水道以外全部擋住
  if(E){for(let z=0;z<H;z++)for(let x=OW-70;x<W;x++){const i=z*W+x;if(C[i]&&!old[i])for(let b=0;b<2;b++)for(let a=0;a<2;a++){const o=((z+UZ)*2+b)*CW+x*2+a;Gd.base[o]=0;Gd.see[o]=0;Gd.cb[o]=0;Gd.cs[o]=0}}for(const w of WL){Gd.rmCol(w.c)}WL=[]}
- else for(let z=H*2;z<CH;z++){const o=z*CW,zz=(z>>1)-UZ;if(zz<0){Gd.base.fill(255,o,o+CW);Gd.see.fill(1,o,o+CW);continue}for(let x=0;x<CW;x++)if(!C[zz*W+(x>>1)]){Gd.base[o+x]=255;Gd.see[o+x]=1}}
+ else for(let z=H*2;z<CH;z++){const o=z*CW,zz=(z>>1)-UZ;if(zz<0){Gd.base.fill(255,o,o+CW);Gd.see.fill(1,o,o+CW);continue}for(let x=0;x<CW;x++)if(x>=W*2||!C[zz*W+(x>>1)]){Gd.base[o+x]=255;Gd.see[o+x]=1}}
  // 牆：開放格和土的交界，連成一段一段
  for(let z=0;z<=H;z++){let q=null;const end=x=>{if(q){WL.push({ax:1,p:z,q0:q.x,q1:x,s:q.s,t:q.t});q=null}};for(let x=0;x<=W;x++){const a=x<W?cell(x,z-1):0,b=x<W?cell(x,z):0,s=x<W?(a&&!b?1:!a&&b?-1:0):0,t=s?ty(a||b):0;if(q&&(s!==q.s||t!==q.t))end(x);if(!q&&s)q={x,s,t}}}
  for(let x=0;x<=W;x++){let q=null;const end=z=>{if(q){WL.push({ax:0,p:x,q0:q.z,q1:z,s:q.s,t:q.t});q=null}};for(let z=0;z<=H;z++){const a=z<H?cell(x-1,z):0,b=z<H?cell(x,z):0,s=z<H?(a&&!b?1:!a&&b?-1:0):0,t=s?ty(a||b):0;if(q&&(s!==q.s||t!==q.t))end(z);if(!q&&s)q={z,s,t}}}

@@ -25,7 +25,7 @@ function samples(){if(G_)return G_;readyMats();const g=G_=new T.Group();const P=
  for(const m of cellar())add(P,m,m.transparent?'':'s');
  {const m=sewer();for(const k in m)if(m[k].isMaterial)add(P,m[k],m[k].transparent?'':'s')}
  // 其他零散的材質，參數和遊戲裡用到的一樣就好
- for(const m of[S({}),S({side:D}),S({transparent:true}),S(tr),S({map:tx}),S({map:tx,emissiveMap:tx,emissive:0xffffff}),B({}),B(tr),B({...tr,side:D,fog:false}),B({...tr,map:tx}),B({...tr,map:tx,fog:false}),B({...tr,map:tx,fog:false,side:D}),B({map:tx,toneMapped:false}),B({...tr,map:tx,fog:false,toneMapped:false})])add(P,m,'s');
+ for(const m of[S({}),S({side:D}),S({transparent:true}),S(tr),S({map:tx}),/* 霧港的遠景地面 */S({map:tx,alphaTest:.5}),S({map:tx,emissiveMap:tx,emissive:0xffffff}),B({}),B(tr),B({...tr,side:D,fog:false}),B({...tr,map:tx}),B({...tr,map:tx,fog:false}),B({...tr,map:tx,fog:false,side:D}),B({map:tx,toneMapped:false}),B({...tr,map:tx,fog:false,toneMapped:false})])add(P,m,'s');
  for(const m of[S({}),B(tr),B({...tr,map:tx}),B({...tr,map:tx,fog:false})])add(P,m,'i');add(P,S({}),'ic');for(const o of[{},{transparent:true},{transparent:true,fog:false}])add(LG,new T.LineBasicMaterial(o),'l');
  g.traverse(o=>{if(o.isMesh&&!o.isInstancedMesh)o.userData.sh=1});return g}
 // 貼圖先送進顯示卡

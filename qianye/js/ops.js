@@ -18,13 +18,15 @@ export const itm=k=>{if(k.startsWith('w:')){const[,id,d,m]=k.split(':'),w=WEAPON
 export const wt=o=>{let s=0;for(const k in o)s+=itm(k).w*o[k];return s};
 export const bagW=()=>wt(G.S.inv)+G.S.weps.reduce((s,w)=>s+gs(w).w,0)+Object.values(G.S.eq).reduce((s,k)=>s+(k?ITEMS[k].w*.4:0),0);
 export const bagCap=()=>16+(G.S.ld?.[0]=='donkey'?45:0)+2*bf('cap')+4*perk('pack')+.7*lvl('fit')+Object.values(G.S.eq).reduce((s,k)=>s+(k&&ITEMS[k].cap||0),0);
-export function give(k,n=1){const S=G.S;if(k.startsWith('w:')){const i=itm(k),w=WEAPONS[i.wp];for(let j=0;j<n;j++)S.weps.push({id:i.wp,dur:i.dur??(w.dur?Math.round(w.dur*rn(.55,1)):0),mag:0,...(i.m?{m:i.m}:{})});if(S.cur<0&&!S.hb){S.cur=S.weps.length-1;G.P?.setW()}return}S.inv[k]=(S.inv[k]||0)+n}
+export function give(k,n=1){const S=G.S;if(k.startsWith('w:')){const i=itm(k),w=WEAPONS[i.wp];for(let j=0;j<n;j++)S.weps.push({id:i.wp,dur:i.dur!=null?(w.dur?Math.max(1,i.dur):i.dur):(w.dur?Math.round(w.dur*rn(.55,1)):0),mag:0,...(i.m?{m:i.m}:{})});if(S.cur<0&&!S.hb){S.cur=S.weps.length-1;G.P?.setW()}return}S.inv[k]=(S.inv[k]||0)+n}
 export function take(k,n=1){const S=G.S;S.inv[k]=(S.inv[k]||0)-n;if(S.inv[k]<=0)delete S.inv[k]}
 // ---- 容器
 // 槍和槍彈比較少見：新兵、老兵、最後一人、輕鬆。商店架上的槍不變，只有子彈變少；首領的獎勵不變
 const GK=[.84,.72,.62,.94],AQ=[1.03,.94,.86,1.09],SCR=new Map();for(const t in LOOT)for(const e of LOOT[t].t)SCR.set(e[0],e[0].startsWith('w:')?FIRE(e[0].slice(2))?1:0:AMR.has(e[0])?2:0);
 export const roll=(tb,seed,k=1,q)=>{const T_=LOOT[tb],R=rng(seed),o={};if(!T_)return o;const df=G.S?.diff??1,rw=tb=='mini'||tb=='vault',W1=[1,rw||T_.shop?1:GK[df],rw||T_.shop?1:AQ[df]],qk=rw?1:AQ[df];const L=T_.t.filter(e=>e[1]>0).map(e=>[e[0],e[1]*W1[SCR.get(e[0])],e[2],e[3]]);let n=Math.round((T_.n[0]+R()*(T_.n[1]-T_.n[0]))*k);const used=new Set();while(n-->0&&used.size<L.length){let tot=0;for(const e of L)if(!used.has(e))tot+=e[1];let r=R()*tot;for(const e of L){if(used.has(e))continue;r-=e[1];if(r<=0){used.add(e);let c=e[2]+Math.floor(R()*(e[3]-e[2]+1)),key=e[0];if(SCR.get(key)==2)c=Math.max(1,Math.round(c*qk));if(key.startsWith('w:')&&WEAPONS[key.slice(2)].dur)key+=':'+Math.round(WEAPONS[key.slice(2)].dur*(.5+R()*.5));o[key]=(o[key]||0)+c;break}}}if(q)for(const k of q)o[k]=(o[k]||0)+1;return o};
 export function peek(f){const S=G.S;if(!S)return null;if(S.cont[f.id])return S.cont[f.id];const n=Math.floor(Math.abs(S.rg?.[f.id]||0));if(f._s===S.seed&&f._n===n&&f._d===S.diff&&f._g)return f._g;const d=FT[f.t]||{};f._s=S.seed;f._n=n;f._d=S.diff;if(n)return f._g=reroll(f,n);const sh=LOOT[d.c]?.shop;return f._g=roll(d.c,f.id,(sh?1:[1.3,1.1,.85,1.55][S.diff])*(f.b?.own?1.2:1),f.q)}
+// 還沒有人動過的樣子（多人對帳用）
+export const fresh=f=>{const n=Math.floor(Math.abs(G.S.rg?.[f.id]||0));if(n)return reroll(f,n);const d=FT[f.t]||{};return roll(d.c,f.id,(LOOT[d.c]?.shop?1:[1.3,1.1,.85,1.55][G.S.diff])*(f.b?.own?1.2:1),f.q)};
 // 過幾天後補進來的：比原本少，任務物品不會再出現
 export const reroll=(f,n)=>roll(FT[f.t]?.c,f.id+'~'+n,[.75,.6,.5,.95][G.S.diff]);
 export const cont=f=>{const S=G.S;return S.cont[f.id]||(S.cont[f.id]=peek(f))};

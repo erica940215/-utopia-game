@@ -12,7 +12,7 @@
 槍聲、換彈、上膛、消音手槍：The Free Firearm Sound Library（Ben Jaszczak 等人錄製），CC0 1.0，本作剪接混音
 玻璃、木頭、金屬、水、爆炸、生物叫聲：rubberduck（opengameart.org）的 100 CC0 SFX、100 CC0 SFX #2、100 CC0 metal and wood SFX、80 CC0 creature SFX、80 CC0 RPG SFX、75 CC0 breaking falling hit SFX、40 CC0 water splash slime SFX、25 CC0 bang SFX、25 CC0 mud SFX、30 CC0 SFX loops，CC0 1.0，本作剪接混音
 工具、剪刀、翻找、書頁、揮動、刀具、水龍頭：Ben Burnes（abstractionmusic.com）的 bb 系列與 Micro Pack，CC0 1.0；野獸低吼：beast_or_animal、angerdog（收錄於 lavenderdotpet/CC0-Public-Domain-Sounds），CC0 1.0，本作剪接混音
-小鎮、建築、下水道、感染老鼠、廢車場據點、收藏架、報紙、部分家具、防禦工事、雞、雞舍、畜欄、料理、動物叫聲、引擎、電話鈴、鋼琴、大鼓、弓弩、電弧、風聲、廣播人聲、喇叭聲、配樂、2.7 新增的作物和料理、跑步機、露天電影院與五部短片、夜市攤子、實驗桌、地下室和裡面的擺設、2.8 新增的二十二種武器與彈藥、3.0 的石牆與石塊、4.0 的東區街屋、火車站、機場、廟、店面家具、飛機、新槍枝與配件、改車零件、新物品與故事道具、材質紋路：本作自製
+小鎮、建築、下水道、感染老鼠、廢車場據點、收藏架、報紙、部分家具、防禦工事、雞、雞舍、畜欄、料理、動物叫聲、引擎、電話鈴、鋼琴、大鼓、弓弩、電弧、風聲、廣播人聲、喇叭聲、配樂、2.7 新增的作物和料理、跑步機、露天電影院與五部短片、夜市攤子、實驗桌、地下室和裡面的擺設、2.8 新增的二十二種武器與彈藥、3.0 的石牆與石塊、4.0 的東區街屋、火車站、機場、廟、店面家具、飛機、新槍枝與配件、改車零件、新物品與故事道具、材質紋路、4.2 的霧港（碼頭、貨輪、起重機、漁船、燈塔、摩天輪、罐頭廠、監獄、隔離站）、六隻新首領的裝備與戰利品、海魚：本作自製
 3D 引擎：three.js 0.170，MIT
 字型：Noto Sans TC（Adobe／Google，SIL OFL 1.1）與 Saira Condensed（Omnibus-Type，SIL OFL 1.1）的子集，改名為 Qianye TC、Qianye Num
 多人連線：@supabase/realtime-js，MIT，Copyright (c) 2020 Supabase；phoenix，MIT，Copyright (c) 2014 Chris McCord

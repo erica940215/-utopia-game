@@ -16,10 +16,12 @@ const $=s=>document.querySelector(s),say=(t,b)=>G.say(t,b);
 // p 力氣 0～1；kg 重量範圍；lake/wood/park/farm/town 各水域的多寡；t 什麼時候比較多（d 清晨黃昏、n 晚上、r 下雨）
 export const FI={f_cru:{p:.12,kg:[.15,.7],lake:3,wood:3,park:5,farm:6,town:5},f_til:{p:.25,kg:[.3,1.4],lake:2,park:5,farm:4,town:6},f_car:{p:.45,kg:[.8,4.5],lake:3,park:3,farm:4,town:3},f_bas:{p:.55,kg:[.5,3.2],lake:5,wood:2,town:1,t:'d'},f_tro:{p:.42,kg:[.3,1.8],lake:1,wood:7,t:'d'},f_cat:{p:.6,kg:[.7,5],lake:2,wood:2,farm:4,town:2,t:'n'},f_eel:{p:.5,kg:[.3,1.3],lake:1,wood:3,farm:2,town:1,t:'nr'},f_koi:{p:.35,kg:[.6,3],park:1.6},f_big:{p:.95,kg:[8,26],lake:.55,t:'d'},
  // 2.7。sewer 下水道；t 有 N 的只有晚上才有
- f_shr:{p:.05,kg:[.01,.05],lake:1.5,wood:3,farm:2,town:1,park:1},f_lch:{p:.1,kg:[.04,.16],wood:2,farm:5,town:3,park:1},f_ayu:{p:.3,kg:[.08,.32],wood:5,t:'d'},f_crb:{p:.3,kg:[.1,.36],lake:2,wood:2.5,t:'n'},f_snk:{p:.66,kg:[.8,3.6],lake:1.6,wood:1,farm:2,town:1,t:'nr'},f_gra:{p:.74,kg:[2,11],lake:2.2,farm:2.5,town:1},f_tur:{p:.55,kg:[.6,3.2],farm:1.2,town:1.2,park:.8,lake:.8},f_gld:{p:.05,kg:[.02,.09],park:2.2},f_moo:{p:.62,kg:[.3,1.3],wood:1.3,lake:.45,t:'N'},f_stu:{p:1,kg:[18,72],lake:.24,t:'n'},f_bln:{p:.22,kg:[.08,.45],sewer:6},f_mut:{p:.72,kg:[.5,4.4],sewer:2.4}};
+ f_shr:{p:.05,kg:[.01,.05],lake:1.5,wood:3,farm:2,town:1,park:1},f_lch:{p:.1,kg:[.04,.16],wood:2,farm:5,town:3,park:1},f_ayu:{p:.3,kg:[.08,.32],wood:5,t:'d'},f_crb:{p:.3,kg:[.1,.36],lake:2,wood:2.5,t:'n'},f_snk:{p:.66,kg:[.8,3.6],lake:1.6,wood:1,farm:2,town:1,t:'nr'},f_gra:{p:.74,kg:[2,11],lake:2.2,farm:2.5,town:1},f_tur:{p:.55,kg:[.6,3.2],farm:1.2,town:1.2,park:.8,lake:.8},f_gld:{p:.05,kg:[.02,.09],park:2.2},f_moo:{p:.62,kg:[.3,1.3],wood:1.3,lake:.45,t:'N'},f_stu:{p:1,kg:[18,72],lake:.24,t:'n'},f_bln:{p:.22,kg:[.08,.45],sewer:6},f_mut:{p:.72,kg:[.5,4.4],sewer:2.4},
+ // 4.2 霧港的海
+ f_mac:{p:.4,kg:[.3,1.2],sea:6,t:'d'},f_squ:{p:.15,kg:[.1,.5],sea:4,t:'n'},f_grp:{p:.72,kg:[1.2,9],sea:2.6},f_tun:{p:1,kg:[40,190],sea:.36,t:'d'}};FI.f_crb.sea=2;FI.f_shr.sea=1.6;
 FI.f_eel.sewer=2.2;FI.f_cat.sewer=1.6;FI.f_lch.sewer=1.5;
 const BAIT={worm:[1.25,'蚯蚓'],lure:[1.05,'假餌'],corn:[.9,'玉米'],bread:[.8,'吐司'],none:[.4,'空鉤']};
-const HUNT=new Set(['f_bas','f_tro','f_big','f_cat','f_snk','f_stu','f_mut','f_moo']); // 吃假餌的掠食魚
+const HUNT=new Set(['f_mac','f_grp','f_tun','f_bas','f_tro','f_big','f_cat','f_snk','f_stu','f_mut','f_moo']); // 吃假餌的掠食魚
 let F=null,view=null,MV=new Map(),bait=null,held=false,back=null;
 // 鏡頭往浮標那邊讓；直式手機畫面窄，改成把水面轉到上方
 export const look=()=>F?[Math.sin(F.a)*2.6,Math.cos(F.a)*2.6]:null;
@@ -28,14 +30,14 @@ const has=k=>k=='none'||G.S.inv[k]>0;
 const best=()=>['worm','lure'].find(has)||'none';
 const hour=()=>g.now()/60;
 // 今天在這個水域釣掉幾條，釣多了就比較不上鉤
-const FK=l=>'fsh'+l.id,taken=l=>{const v=G.S.flags[FK(l)]||0;return Math.floor(v/100)==G.S.day?v%100:0},CAPN={lake:12,wood:9,park:6,farm:7,town:6,sewer:7};
+const FK=l=>'fsh'+l.id,taken=l=>{const v=G.S.flags[FK(l)]||0;return Math.floor(v/100)==G.S.day?v%100:0},CAPN={sea:16,lake:12,wood:9,park:6,farm:7,town:6,sewer:7};
 // 下水道的水道也能釣
 const wet=(x,z)=>Sw.isU(z)?Sw.cell(x,Sw.fz(z))===2:Wt.wet(x,z);
 const UL={id:'u',k:'sewer',n:'下水道的水'};
 const shoreU=(x,z,ry)=>{let b=null,bs=0;for(let i=0;i<16;i++){const a=i*Math.PI/8;let n=0;for(const r of[1.5,2.2,2.9,3.6,4.3]){if(!wet(x+Math.sin(a)*r,z+Math.cos(a)*r)){if(n)break;continue}n++}if(n<3)continue;const s=n+(3.2-Math.abs(angd(ry,a)))*.8;if(s>bs){bs=s;b=a}}return b==null?null:{l:UL,a:b}};
 const shoreA=(x,z,ry)=>Sw.isU(z)?shoreU(x,z,ry):Wt.shore(x,z,ry);
 const stock=l=>clamp(1-taken(l)/CAPN[l.k],.14,1);
-function odds(l){const h=hour(),d=h>4.5&&h<8||h>16.5&&h<20,n=h>=20||h<=4.5,b=F?.bait||'none',o=[];for(const k in FI){const f=FI[k];let w=f[l.k]||0;if(!w)continue;if(f.t=='N'){if(!n)continue}else if(f.t){const ok=f.t.includes('d')&&d||f.t.includes('n')&&n||f.t.includes('r')&&G.S.rain;w*=ok?2.1:.55}if(b=='lure')w*=HUNT.has(k)?2:.35;if(b=='corn'||b=='bread')w*=HUNT.has(k)?.25:1.3;if(k=='f_big'||k=='f_stu'||k=='f_moo')w*=1+lvl('fish')*.16;o.push([k,w])}return o}
+function odds(l){const h=hour(),d=h>4.5&&h<8||h>16.5&&h<20,n=h>=20||h<=4.5,b=F?.bait||'none',o=[];for(const k in FI){const f=FI[k];let w=f[l.k]||0;if(!w)continue;if(f.t=='N'){if(!n)continue}else if(f.t){const ok=f.t.includes('d')&&d||f.t.includes('n')&&n||f.t.includes('r')&&G.S.rain;w*=ok?2.1:.55}if(b=='lure')w*=HUNT.has(k)?2:.35;if(b=='corn'||b=='bread')w*=HUNT.has(k)?.25:1.3;if(k=='f_big'||k=='f_stu'||k=='f_moo'||k=='f_tun')w*=1+lvl('fish')*.16;o.push([k,w])}return o}
 const draw=o=>{let r=Math.random()*o.reduce((s,e)=>s+e[1],0);for(const e of o){r-=e[1];if(r<=0)return e[0]}return o[0][0]};
 const waitT=l=>{const h=hour(),k=(h>4.5&&h<8||h>16.5&&h<20?1.4:h>11&&h<14?.8:1)*(G.S.rain?1.2:1)*(1+.07*lvl('fish'))*BAIT[F.bait][0]*stock(l)/shm('bite');return clamp(rn(7,15)/k,3,40)};
 
@@ -87,6 +89,6 @@ export function recv(m,M){if(!M)return;let w=MV.get(M);if(!m.s){w?.v.kill();MV.d
 export function reset(){F=null;view=null;MV.clear();held=false;ui()}
 
 // ---- 水邊能做的事
-export function acts(add){const P=G.P,S=G.S;if(P.car||P.sit)return;const s=shoreA(P.x,P.z,P.ry);if(!s)return;if(s.l===UL&&!(S.inv.rod>0))return;const x=P.x+Math.sin(s.a)*1.5,z=P.z+Math.cos(s.a)*1.5;add(.75,x,z,.15,()=>{const L=[],q=(n,do_,off)=>L.push({n,do:do_,off:off||null});q('釣魚',()=>start(s.l,s.a),S.inv.rod>0?null:'沒有釣竿。五金行有賣，也可以用木板和鐵絲做');if(s.l===UL)return{x,z,y:.1,n:s.l.n,acts:L};const n=S.inv.empty||0;q('裝生水',()=>g.busy(.8+n*.3,'裝水',()=>{O.take('empty',n);O.give('rawater',n);sfx('water',.8);say(`裝了 ${n} 瓶生水，煮開再喝。澆菜可以直接用`);G.ui.hud()}),n>0?null:'要有空瓶');Farm.fillAct(q);q('挖蚯蚓',()=>g.busy(2,'挖蚯蚓',()=>{const k=1+Math.floor(Math.random()*3+lvl('fish')*.2);O.give('worm',k);say(`挖到蚯蚓 ×${k}`);sfx('gstep2',.7);gain('fish',1);g.tickMin(6)},{anim:'Fixing_Kneeling'}),Farm.digger()?null:'要有鋤頭或鐵鏟');q('洗把臉',()=>g.busy(1.6,'清洗',()=>{let c=0;for(const w of S.wounds)if(!w.cl&&Math.random()<.4){w.cl=1;c++}S.mood=Math.min(100,S.mood+(S.flags.wash==S.day?1:5));S.flags.wash=S.day;sfx('water',.7);say(c?'洗掉傷口上的髒東西':'清爽多了')},{anim:'Fixing_Kneeling'}));if(L[0].off){const i=L.findIndex(a=>!a.off);if(i>0)L.unshift(...L.splice(i,1))}return{x,z,y:.1,n:s.l.n,acts:L}})}
+export function acts(add){const P=G.P,S=G.S;if(P.car||P.sit)return;const s=shoreA(P.x,P.z,P.ry);if(!s)return;if(s.l===UL&&!(S.inv.rod>0))return;const x=P.x+Math.sin(s.a)*1.5,z=P.z+Math.cos(s.a)*1.5;add(.75,x,z,.15,()=>{const L=[],q=(n,do_,off)=>L.push({n,do:do_,off:off||null});q('釣魚',()=>start(s.l,s.a),S.inv.rod>0?null:'沒有釣竿。五金行有賣，也可以用木板和鐵絲做');if(s.l===UL)return{x,z,y:.1,n:s.l.n,acts:L};const n=S.inv.empty||0;q('裝生水',()=>g.busy(.8+n*.3,'裝水',()=>{O.take('empty',n);O.give('rawater',n);sfx('water',.8);say(`裝了 ${n} 瓶生水，煮開再喝。澆菜可以直接用`);G.ui.hud()}),s.l.k=='sea'?'海水太鹹，煮開也不能喝':n>0?null:'要有空瓶');if(s.l.k!='sea')Farm.fillAct(q);q('挖蚯蚓',()=>g.busy(2,'挖蚯蚓',()=>{const k=1+Math.floor(Math.random()*3+lvl('fish')*.2);O.give('worm',k);say(`挖到蚯蚓 ×${k}`);sfx('gstep2',.7);gain('fish',1);g.tickMin(6)},{anim:'Fixing_Kneeling'}),Farm.digger()?null:'要有鋤頭或鐵鏟');q('洗把臉',()=>g.busy(1.6,'清洗',()=>{let c=0;for(const w of S.wounds)if(!w.cl&&Math.random()<.4){w.cl=1;c++}S.mood=Math.min(100,S.mood+(S.flags.wash==S.day?1:5));S.flags.wash=S.day;sfx('water',.7);say(c?'洗掉傷口上的髒東西':'清爽多了')},{anim:'Fixing_Kneeling'}));if(L[0].off){const i=L.findIndex(a=>!a.off);if(i>0)L.unshift(...L.splice(i,1))}return{x,z,y:.1,n:s.l.n,acts:L}})}
 // 釣魚紀錄頁
-export function book(){const R=G.M.fish||{},W_={lake:Wt.LK[0].n,wood:'林中水潭',park:'荷花池',farm:'灌溉水塘',town:'社區魚塘',sewer:'下水道'},TM={d:'清晨、黃昏',n:'晚上',nr:'晚上、下雨',N:'只有晚上'};return Object.keys(FI).map(k=>{const f=FI[k],r=R[k];return{k,n:ITEMS[k].n,c:r?.[0]||0,kg:r?.[1]||0,w:Object.keys(W_).filter(w=>f[w]).sort((a,b)=>f[b]-f[a]).map(w=>W_[w]).join('、'),t:TM[f.t]||'整天'}})}
+export function book(){const R=G.M.fish||{},W_={lake:Wt.LK[0].n,wood:'林中水潭',park:'荷花池',farm:'灌溉水塘',town:'社區魚塘',sewer:'下水道',sea:'霧港的海'},TM={d:'清晨、黃昏',n:'晚上',nr:'晚上、下雨',N:'只有晚上'};return Object.keys(FI).map(k=>{const f=FI[k],r=R[k];return{k,n:ITEMS[k].n,c:r?.[0]||0,kg:r?.[1]||0,w:Object.keys(W_).filter(w=>f[w]).sort((a,b)=>f[b]-f[a]).map(w=>W_[w]).join('、'),t:TM[f.t]||'整天'}})}

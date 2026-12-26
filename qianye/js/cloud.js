@@ -3,7 +3,7 @@
 import {G} from './actors.js';
 import * as g from './game.js';
 import {KEYS} from './net.js';
-const URL_='https://pujvupwghochfklrgvtq.supabase.co/rest/v1/rpc/',K='qyfx-acc',SV=32,SLOTS=['solo','co'];
+const URL_='https://pujvupwghochfklrgvtq.supabase.co/rest/v1/rpc/',K='qyfx-acc',SV=33,SLOTS=['solo','co'];
 export const SITE='https://erica940215.github.io/-utopia-game/qianye/';
 // 這幾項是裝置自己的設定，不跟著帳號走
 const DEV=['vs','vm','q','fps','sf','ui','bs','ba','uz','kb','wz','mt','th','hl','qh'];

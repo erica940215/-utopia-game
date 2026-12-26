@@ -21,6 +21,7 @@ import * as Farm from './farm.js';
 import * as Lv from './live.js';
 import * as Fi from './fish.js';
 import * as Bs from './boss.js';
+import * as Pt from './port.js';
 import * as Cm from './carmod.js';
 import * as Ec from './echo.js';
 import * as Fk from './folk.js';
@@ -51,7 +52,7 @@ export function find(){const P=G.P,S=G.S,c=[];if(S.rd){let t=null;Rd.acts((d,x,z
  for(const z of G.Z)if(z.dead&&z.dt>.8&&Math.hypot(z.x-P.x,z.z-P.z)<1.35&&!z.sr)add(Math.hypot(z.x-P.x,z.z-P.z),z.x,z.z,.3,()=>corpseT(z));
  for(const d of S.drops)if(Math.hypot(d.x-P.x,d.z-P.z)<1.3)add(Math.hypot(d.x-P.x,d.z-P.z)*.6,d.x,d.z,-.1,()=>({x:d.x,z:d.z,y:.4,n:'地上的東西',acts:[{n:'查看',do:()=>G.ui.open('cont',{id:'d'+d.id,n:'地上',cap:999,drop:d})}]}));
  for(const n of G.npc)if(Math.hypot(n.x-P.x,n.z-P.z)<1.6)add(Math.hypot(n.x-P.x,n.z-P.z),n.x,n.z,.5,()=>({x:n.x,z:n.z,y:1.9,n:n.dn?'昏倒的人':'鎮民',acts:[{n:n.dn?'查看':'交談',do:()=>n.talk()}]}));
- Nw.acts(add);Rv.acts(add);Sw.acts(add);Ev.acts(add);Bs.acts(add);Ec.acts(add);Fk.acts(add);Dg.acts(add);Hs.acts(add);Farm.wild(add);Fi.acts(add);Lv.find(add);Td.find(add);Ci.acts(add);Mk.acts(add);Cu.find(add);Cu.acts(add);Sy.acts(add);Wi.acts(add);Rd.whis(add);Rb.acts(add);
+ Nw.acts(add);Rv.acts(add);Sw.acts(add);Ev.acts(add);Bs.acts(add);Pt.acts(add);Ec.acts(add);Fk.acts(add);Dg.acts(add);Hs.acts(add);Farm.wild(add);Fi.acts(add);Lv.find(add);Td.find(add);Ci.acts(add);Mk.acts(add);Cu.find(add);Cu.acts(add);Sy.acts(add);Wi.acts(add);Rd.whis(add);Rb.acts(add);
  for(const M of G.mates)if(M.on&&M.dead&&!M.car){const d=Math.hypot(M.x-P.x,M.z-P.z);if(d<1.7)add(d*.3-1.2,M.x,M.z,0,()=>({x:M.x,z:M.z,y:.6,n:M.nm,acts:[{n:'扶起來',do:()=>g.busy(3,'扶起'+M.nm,()=>{if(M.dead){G.ev({e:'rv',to:M.id});gain('aid',12);sfx('cloth',.8)}},{anim:'Fixing_Kneeling'}),off:null}]}))}
  if(!c.length)return null;c.sort((a,b)=>a[0]-b[0]);
  // 準心（第三人稱）或滑鼠（俯視）指到誰就選誰；都沒指到才選最近、最正面的

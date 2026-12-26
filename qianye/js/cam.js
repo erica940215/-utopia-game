@@ -3,12 +3,12 @@
 import {A,T} from './assets.js';
 import {X,CUT,FC,shSun,tpv,isPhone} from './gfx.js';
 import {G,angd,clamp} from './actors.js';
-import {TN,Gd,W,H,UZ} from './town.js';
+import {TN,Gd,W,H,UZ,WW,CW} from './town.js';
 import {ST,bldAt} from './stream.js';
 import * as Bm from './base.js';
 import * as Fi from './fish.js';
 import {hAt} from './rebuild.js';
-const PI=Math.PI,CW=W*2;
+const PI=Math.PI;
 // ---- 要不要用第三人稱：標題畫面不用
 export const want=()=>!(G.M?.cam===1);
 export const sync=()=>{const w=want();if(X.tp!==w){tpv(w);S.snap=1;CUT.on.value=w?0:1;if(w&&!G.title)behind();document.body.classList.toggle('tpv',w)}return w};
@@ -30,7 +30,7 @@ export function sweep(px,py,pz,dx,dy,dz,max,skip){let t=max;const un=pz>UZ-2,ax=
  // 門窗：窗戶一律擋，門框上面那段牆也要擋
  for(const b of BL)for(const o of b.ops){const a=o.ax?dz:dx;if(Math.abs(a)<1e-4)continue;const u=((o.ax?o.z-pz:o.x-px))/a;if(u<.01||u-.2>t)continue;const l=o.ax?px+dx*u-o.x:pz+dz*u-o.z;if(Math.abs(l)>o.w/2+.06)continue;const y=py+dy*u;if(y>b.h)continue;if(o.k=='win'||y>(o.gar||o.k=='gap'&&o.w>2.5?2.36:2.02)||o.k=='door'&&!o.open&&!o.gone)t=Math.min(t,pad(u,Math.abs(a)))}
  // 牆（都在整數線上）
- if(ax>1e-4){const s=dx>0?1:-1;for(let k=dx>0?Math.floor(px)+1:Math.ceil(px)-1;;k+=s){const u=(k-px)/dx;if(u-.2>t||k<0||k>W)break;const q=Math.floor((pz+dz*u)*2);if(q<0)break;if(Gd.vx[q*(W+1)+k]&&py+dy*u<3.2){t=Math.min(t,pad(u,ax));break}}}
+ if(ax>1e-4){const s=dx>0?1:-1;for(let k=dx>0?Math.floor(px)+1:Math.ceil(px)-1;;k+=s){const u=(k-px)/dx;if(u-.2>t||k<0||k>WW)break;const q=Math.floor((pz+dz*u)*2);if(q<0)break;if(Gd.vx[q*(WW+1)+k]&&py+dy*u<3.2){t=Math.min(t,pad(u,ax));break}}}
  if(az>1e-4){const s=dz>0?1:-1;for(let k=dz>0?Math.floor(pz)+1:Math.ceil(pz)-1;;k+=s){const u=(k-pz)/dz;if(u-.2>t||k<0)break;const q=Math.floor((px+dx*u)*2);if(q<0||q>=CW)break;if(Gd.hz[k*CW+q]&&py+dy*u<3.2){t=Math.min(t,pad(u,az));break}}}
  const here=un?null:bldAt(px,pz);
  if(dy>0&&(here||un&&!pit(px,pz)))t=Math.min(t,Math.max(0,((un?2.6:hAt(here,px,pz))-.17-py)/dy));if(dy<0)t=Math.min(t,Math.max(.2,(py-gnd(px+dx*t,pz+dz*t)-.2)/-dy));

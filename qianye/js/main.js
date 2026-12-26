@@ -20,6 +20,7 @@ import {build15} from './models15.js';
 import {build16} from './models16.js';
 import {build17,build17b} from './models17.js';
 import {build18} from './models18.js';
+import {build19} from './models19.js';
 import * as Ar from './arms.js';
 import * as Fm from './fam.js';
 import * as Fk from './folk.js';
@@ -75,13 +76,14 @@ import {TN,Gd} from './town.js';
 import {BUILD,FT} from './data.js';
 import {loadAudio,unlock,volume,sfx} from './sfx.js';
 import * as Wm from './warm.js';
+import * as B2 from './boss2.js';
 const $=s=>document.querySelector(s);const I=G.input;
 g.setUI(ui);g.loadLocal();
 {const c=document.createElement('canvas'),gl=c.getContext('webgl2',{powerPreference:'high-performance'});if(!gl){$('#boot small').textContent=isPhone?'這台裝置的瀏覽器元件太舊，畫不出 3D。請到 Play 商店更新「Android System WebView」或 Chrome 再開一次。':'瀏覽器沒有打開圖形加速，畫不出 3D。到瀏覽器的「設定」→「系統」，打開「在可用時使用圖形加速」，重新啟動瀏覽器再試一次。';throw new Error('no webgl2')}X.gpu=gpu(gl);X.soft=X.gpu.soft;gl.getExtension('WEBGL_lose_context')?.loseContext()}
 let k0=null;try{k0=JSON.parse(localStorage.getItem('qyfx-gpu')||'null')}catch{}if(k0?.n!==X.gpu.name)k0=null;
 const q0=G.M.q??(X.soft?0:k0?.q??(isPhone||X.gpu.weak?1:2));G.maxZ=isPhone?22:36;A.lite=q0<2;ST.dens=isPhone&&q0<2?.45:1;
 try{await Promise.all([load(v=>{$('#boot i').style.width=(v*100).toFixed(0)+'%'}),loadAudio(),document.fonts?.ready])}catch(e){$('#boot small').textContent='素材讀取失敗，請重新整理。'+e.message;throw e}
-build();build2();build3();build4();build5();build5b();build6();build7();build8();build9();build10();build11();build12();build13();build14();build15();build16();build17();build17b();build18();Fi.init();init($('#gl'),q0);volume(G.M.vs??.9,G.M.vm??.55);
+build();build2();build3();build4();build5();build5b();build6();build7();build8();build9();build10();build11();build12();build13();build14();build15();build16();build17();build17b();build18();build19();Fi.init();init($('#gl'),q0);volume(G.M.vs??.9,G.M.vm??.55);
 // ---- 迴圈：高更新率螢幕不多畫（省電、不燙）；跑不動先降解析度，還是不行才降畫質
 let last=performance.now(),az=0;const QN=['流暢','均衡','高畫質'];
 const F=new Pace({now:()=>performance.now(),cap:()=>G.M.fps||60,lock:()=>G.M.q??null,canQ:()=>!G.title&&!G.P?.busy,

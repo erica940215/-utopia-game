@@ -4,7 +4,7 @@
 import {A,T} from './assets.js';
 import {X,cutMat,fx,puff} from './gfx.js';
 import {G,rn,gain,lvl,people} from './actors.js';
-import {TN,Gd,W,H,UZ,P,RW,wallUp,wallDown,opInit} from './town.js';
+import {TN,Gd,W,H,UZ,P,RW,wallUp,wallDown,opInit,WW} from './town.js';
 import {ST,bldAt,lift,settle,reGround} from './stream.js';
 import {BUILD,ITEMS} from './data.js';
 import * as O from './ops.js';
@@ -26,7 +26,7 @@ export const rooms=()=>lst('r');export const dug=()=>lst('d');
 const B0=new Map(),MO=new Map();// 原本的樣子、自己裝的門窗
 function plain(b){const q=B0.get(b);if(!q){const n={segs:b.segs.slice(),so:b.segs.map(s=>s.ops.slice()),ops:b.ops.slice(),ex:b.ops.map(o=>o.ext),rooms:b.rooms.slice(),lights:b.lights.slice(),r:[b.x0,b.z0,b.x1,b.z1],at:b.at};B0.set(b,n);return n}
  for(const s of b.segs)wallDown(s);for(const o of b.ops)if(o.mk)off(o);for(const f of b.und||[])f();b.und=[];
- if(b.ad&&b.idx!=null)for(const r of b.ad)for(let z=r[1];z<r[3];z++)for(let x=r[0];x<r[2];x++)if(ST.bmap[z*W+x]===b.idx+1)ST.bmap[z*W+x]=0;
+ if(b.ad&&b.idx!=null)for(const r of b.ad)for(let z=r[1];z<r[3];z++)for(let x=r[0];x<r[2];x++)if(ST.bmap[z*WW+x]===b.idx+1)ST.bmap[z*WW+x]=0;
  b.segs=q.segs.slice();b.segs.forEach((s,i)=>{s.ops=q.so[i].slice()});b.ops=q.ops.slice();b.ops.forEach((o,i)=>{o.ext=q.ex[i]});b.rooms=q.rooms.slice();b.lights=q.lights.slice();[b.x0,b.z0,b.x1,b.z1]=q.r;b.at=q.at;b.ad=null;b.r0=null;for(const s of b.segs)wallUp(s);return q}
 const off=o=>{if(o.c)Gd.rmCol(o.c);for(const i of o.cells||[]){Gd.clrBrk(i,o);if(o.k=='win')Gd.wn.delete(i)}};
 // 加蓋的地方壓到的小東西、樹、草：先藏起來，拆掉房間時會回來
@@ -37,7 +37,7 @@ function addRoom(b,r,q){const i=b.rooms.length,[x0,z0,x1,z1]=r,at0=b.at;const pu
  for(const[ax,p,a,e,n]of[[true,z0,x0,x1,-1],[true,z1,x0,x1,1],[false,x0,z0,z1,-1],[false,x1,z0,z1,1]]){let s=null;for(let v=a;v<=e;v++){const o=v<e?(ax?at0(v+.5,p+n*.5):at0(p+n*.5,v+.5))>=0:true;if(o){if(s!=null)push(ax,p,s,v,n);s=null;if(v<e){/* 這一段本來就有牆：從外牆變成隔間 */for(const w of b.ops)if(w.ax===ax&&(ax?w.z:w.x)===p&&w.at>v&&w.at<v+1)w.ext=false}}else if(s==null)s=v}}
  b.rooms.push({k:'A',i,x0,z0,x1,z1,b,h:HA,add:1});b.r0=q.r;(b.ad||(b.ad=[])).push([x0,z0,x1,z1,i]);b.at=(x,z)=>{const n=at0(x,z);return n>=0?n:x>=x0&&x<x1&&z>=z0&&z<z1?i:-1};
  b.x0=Math.min(b.x0,x0);b.z0=Math.min(b.z0,z0);b.x1=Math.max(b.x1,x1);b.z1=Math.max(b.z1,z1);const w=x1-x0,d=z1-z0,n=Math.max(1,Math.round(w*d/18)),l=w>d;for(let k=0;k<n;k++)b.lights.push({x:l?x0+w*(k+.5)/n:(x0+x1)/2,z:l?(z0+z1)/2:z0+d*(k+.5)/n,y:2.05,r:9,i:13,c:0xffcf98,room:i,n:k,h:HA});
- b.und.push(...cover(r));if(b.idx!=null)for(let z=z0;z<z1;z++)for(let x=x0;x<x1;x++)ST.bmap[z*W+x]=b.idx+1}
+ b.und.push(...cover(r));if(b.idx!=null)for(let z=z0;z<z1;z++)for(let x=x0;x<x1;x++)ST.bmap[z*WW+x]=b.idx+1}
 export const segAt=(b,ax,p,q)=>b.segs.find(s=>s.ax===ax&&s.p===p&&s.q0<=q&&s.q1>=q+1);
 function opening(b,ax,p,q,v){const s=segAt(b,ax,p,q);if(!s||s.ops.some(o=>Math.abs(o.at-q-.5)<(o.w+1)/2-.01))return;const id=`${b.id}.h${ax?'x':'z'}${p}_${q}`;let o;const pos={w:1,at:q+.5,ax,x:ax?q+.5:p,z:ax?p:q+.5,ext:b.at(ax?q+.5:p-.5,ax?p-.5:q+.5)<0||b.at(ax?q+.5:p+.5,ax?p+.5:q+.5)<0,ra:s.a,rb:s.b,out:s.out};
  if(v===1)o={id,b,k:'gap',hole:1,...pos,name:'牆上的洞',hp:0,max:0,lvl:0,gone:true,key:[ax,p,q]};

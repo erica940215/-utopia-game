@@ -74,11 +74,11 @@ export const CROPS={tomato:{n:'番茄',days:2,y:5},carrot:{n:'紅蘿蔔',days:2,
 export const SKILLS={melee:'近戰',gun:'射擊',carp:'木工',mech:'機械',cook:'烹飪',farm:'農耕',aid:'急救',sneak:'潛行',fit:'體能',fish:'釣魚',rear:'畜牧',srch:'搜索'};
 export const XPL=[0,40,110,220,380,600,900,1300,1800,2500,3400];
 export const ZT={
- walker:{n:'遊蕩者',hp:72,spd:1.05,dmg:7,rate:1.35,v:['z1','z2','z3','z4','z5','z6','z7','z8','z9','za'],s:1,xp:1}, crawler:{n:'蹣跚者',hp:52,spd:.62,dmg:6,rate:1.5,v:['z5','z3','z9','z1'],s:.98,xp:1}, runner:{n:'狂奔者',hp:52,spd:3.2,dmg:6,rate:.9,v:['z6','z2','za','z7'],s:.98,run:1,xp:3}, brute:{n:'腫脹者',hp:260,spd:.9,dmg:18,rate:1.7,v:['z5','z3'],s:1.28,fat:1.35,xp:5,burst:1}, armor:{n:'感染特警',hp:200,spd:1.15,dmg:11,rate:1.2,v:['zswat'],s:1.06,arm:.5,xp:4,drop:'tag'}, scream:{n:'尖嘯者',hp:90,spd:1.4,dmg:5,rate:1.1,v:['z8'],s:1.02,scream:1,xp:4}, boss:{n:'暴君',hp:2200,spd:1.7,dmg:34,rate:1.6,v:['zswat'],s:1.75,fat:1.15,arm:.7,boss:1,xp:60},
+ walker:{n:'遊蕩者',hp:72,spd:1.05,dmg:7,rate:1.35,v:['z1','z2','z3','z4','z5','z6','z7','z8','z9','za'],s:1,xp:1}, crawler:{n:'蹣跚者',hp:52,spd:.62,dmg:6,rate:1.5,v:['z5','z3','z9','z1'],s:.98,xp:1}, runner:{n:'狂奔者',hp:52,spd:3.2,dmg:6,rate:.9,v:['z6','z2','za','z7'],s:.98,run:1,xp:3}, brute:{n:'腫脹者',hp:260,spd:.9,dmg:18,rate:1.7,v:['z5','z3'],s:1.28,fat:1.35,xp:5,burst:1}, armor:{n:'感染特警',hp:200,spd:1.15,dmg:11,rate:1.2,v:['zswat'],s:1.06,arm:.5,xp:4,drop:'tag'}, scream:{n:'尖嘯者',hp:90,spd:1.4,dmg:5,rate:1.1,v:['z8'],s:1.02,scream:1,xp:4}, boss:{n:'暴君',hp:2860,spd:1.7,dmg:37.4,rate:1.6,v:['zswat'],s:1.75,fat:1.15,arm:.7,boss:1,xp:60},
  rat:{n:'感染老鼠',hp:1,spd:4.3,dmg:3.4,rate:1.25,v:['rat'],s:.3,rat:1,xp:.5},
 };
 // 聲音傳多遠（乘在原本的公尺數上）。喇叭、爆炸、誘餌照舊
-export const VERS='4.1';// 標題畫面上的版本
+export const VERS='4.2';// 標題畫面上的版本
 export const NZK={step:.8,hit:.8,build:.8,hammer:.8,bang:.85,break:.85,glass:.85,voice:.8,gun:.9,car:.88,crash:.9};
 export const HORDES=[{day:3,n:'便利街屍群',size:18,mix:{walker:9,runner:1}},{day:5,n:'地鐵站屍群',size:26,mix:{walker:8,runner:2}},{day:7,n:'體育館屍群',size:36,mix:{walker:7,runner:2,brute:1}},{day:9,n:'高速公路屍群',size:44,mix:{walker:6,runner:2,armor:2,scream:1}},{day:11,n:'市政廳屍群',size:50,mix:{walker:6,runner:3,armor:2,brute:1,scream:1}},{day:14,n:'百萬屍潮',size:68,mix:{walker:6,runner:3,armor:3,brute:2,scream:1},boss:1}];
 export const PERKS={money:{n:'先見之明',d:'開局多 $400',max:5,c:3},pack:{n:'負重訓練',d:'背包多背 4 公斤',max:4,c:2},gun:{n:'射擊記憶',d:'槍械傷害 +8%，開局射擊技能 +1',max:4,c:3},hand:{n:'工兵本能',d:'建造省 8% 材料，開局木工、機械 +1',max:4,c:3},body:{n:'老兵體魄',d:'生命上限 +10，耐力消耗 -6%',max:5,c:2},immune:{n:'抗體',d:'被咬後感染機率 -12%，惡化變慢',max:4,c:4},clue:{n:'記得的地方',d:'開局就知道 2 個藏匿點的位置',max:3,c:3},gear:{n:'床底的箱子',d:'開局帶手槍和 48 發子彈，再升一級換成霰彈槍',max:2,c:5}};
@@ -155,6 +155,11 @@ export const MODS={
 Object.assign(ITEMS,MODS);
 const SK=Object.keys(SLOTS);
 export const modsOf=e=>e?.m?e.m.split('.').map(k=>'m_'+k).filter(k=>MODS[k]):[];
+// 配件的效果寫成數字。每一項：[文字, 1 變好 0 變差]
+export const CLN={pis:'手槍',rev:'左輪',smg:'衝鋒槍',sg:'霰彈槍',ar:'步槍',sr:'狙擊槍',lmg:'機槍',gl:'榴彈槍',xb:'弩',rk:'火箭筒',dt:'麻醉槍',en:'電弧槍',fl:'噴火器',fg:'信號槍',nail:'釘槍'};
+const FXN={dmg:['威力',1],range:['射程',1],mag:['彈量',1],noise:['槍聲',0],spr:['子彈散開',0],rc:['後座力',0],rel:['換彈時間',0],mvp:['走動時散開',0],rate:['射擊間隔',0]};
+export const modFx=k=>{const m=MODS[k]?.mod;if(!m)return[];const o=[];for(const q in FXN)if(m.ml[q]&&m.ml[q]!=1){const[n,up]=FXN[q],p=Math.round((m.ml[q]-1)*100);o.push([`${n} ${p>0?'+':'−'}${Math.abs(p)}%`,(p>0)==!!up?1:0])}if(m.ad.range)o.push([`射程 +${m.ad.range} 公尺`,1]);if(m.ad.pierce)o.push([`多打穿 ${m.ad.pierce} 隻`,1]);return o};
+export const modCl=k=>{const L=MODS[k].mod.cl.filter(c=>CLN[c]);return L.length>9?'大部分的槍':L.map(c=>CLN[c]).join('、')};
 export const packMods=L=>L.slice().sort((a,b)=>SK.indexOf(MODS[a].mod.s)-SK.indexOf(MODS[b].mod.s)).map(k=>k.slice(2)).join('.');
 export const slotsOf=id=>{const w=WEAPONS[id];return w?.mt?SK.filter(s=>w.mt[s]&&Object.values(MODS).some(m=>m.mod.s==s&&m.mod.cl.includes(w.cl))):[]};
 export const fits=(id,k)=>{const w=WEAPONS[id],m=MODS[k]?.mod;return!!(w?.mt&&m&&w.mt[m.s]&&m.cl.includes(w.cl)&&!(id=='xbow'&&m.s=='stk')&&!(k=='m_auto'&&(w.auto||w.act||w.brst)))};
@@ -285,11 +290,11 @@ export const FMK={chestw:{c:{wood:7,nails:8,metal:2},lv:1,k:'收納'},shelfo:{c:
 Object.assign(SEAT,{chairr:{h:.46,f:.2,s:[0]},bstool:{h:.78,f:.17,s:[0]},benchc:{h:.45,f:.2,s:[-.2,.2]},loung:{h:.42,f:.34,s:[0]}});Object.assign(LAY,{bedr:[0,0,.14,0]});
 // ---- 首領。hp 血量 r 重新出現要幾天 wear 身上的裝備 [骨頭, 模型, x, y, z, rx, ry, rz, 大小]
 const PI_=Math.PI;Object.assign(ZT,{
- b_doc:{n:'腐毒醫師',hp:950,spd:1.35,dmg:16,rate:1.5,v:['zhaz'],s:1.32,arm:.15,boss:1,bid:'doc',xp:30,att:'Punch_Cross',wear:[['Chest','bs_tanks',0,1.11,-.25,-.5,PI_,0,.92]]},
- b_cap:{n:'鎮暴隊長',hp:900,spd:1.3,dmg:24,rate:1.6,v:['zswat'],s:1.34,fat:1.08,arm:.35,boss:1,bid:'cap',shield:1,xp:30,drop:'tag',att:'Sword_Attack',wear:[['LowerArmL','bs_shield',.52,1.32,.16,0,0,-1.57,.95],['Head','rhelm',0,1.585,.05,0,0,0,.86],['HandR','baton',-.72,1.3,.05,1.57,0,0,1.5]]},
- b_que:{n:'尖嘯女王',hp:980,spd:1.55,dmg:15,rate:1.2,v:['z8'],s:1.3,boss:1,bid:'que',xp:30,att:'Zombie_Scratch',wear:[['Head','bs_jaw',0,1.46,.03,0,0,0,.95],['Chest','bs_spine',0,1.2,-.08,0,0,0,1]]},
- b_hun:{n:'潛獵者',hp:1050,spd:3.7,dmg:18,rate:.75,v:['zadv'],s:1.12,run:1,boss:1,bid:'hun',xp:30,att:'Zombie_Scratch',wear:[['HandR','bs_claw',-.78,1.33,.03,0,0,1.57,.8],['HandL','bs_claw',.78,1.33,.03,0,0,-1.57,.8],['Chest','bs_spine',0,1.15,-.06,0,0,0,.8]]},
- b_col:{n:'巨顎',hp:7000,spd:1.7,dmg:34,rate:1.9,v:['z5'],s:2.45,fat:1.28,arm:.5,boss:1,bid:'col',big:1,xp:150,att:'Sword_Attack',wear:[['HandR','bs_fist',-.74,1.32,.03,0,0,1.57,.8],['HandL','bs_fist',.74,1.32,.03,0,0,-1.57,.8],['Chest','bs_plate',0,1.28,.17,0,0,0,.95],['UpperArmL','bs_plate',.3,1.42,.0,1.57,0,1.57,.5],['UpperArmR','bs_plate',-.3,1.42,.0,1.57,0,-1.57,.5],['Chest','bs_spine',0,1.2,-.1,0,0,0,1.02],['Head','bs_jaw',0,1.5,.07,0,0,0,1.15],['UpperLegL','bs_plate',.12,.72,.09,0,0,0,.42]]},
+ b_doc:{n:'腐毒醫師',hp:1235,spd:1.35,dmg:17.6,rate:1.5,v:['zhaz'],s:1.32,arm:.15,boss:1,bid:'doc',xp:30,att:'Punch_Cross',wear:[['Chest','bs_tanks',0,1.11,-.25,-.5,PI_,0,.92]]},
+ b_cap:{n:'鎮暴隊長',hp:1170,spd:1.3,dmg:26.4,rate:1.6,v:['zswat'],s:1.34,fat:1.08,arm:.35,boss:1,bid:'cap',shield:1,xp:30,drop:'tag',att:'Sword_Attack',wear:[['LowerArmL','bs_shield',.52,1.32,.16,0,0,-1.57,.95],['Head','rhelm',0,1.585,.05,0,0,0,.86],['HandR','baton',-.72,1.3,.05,1.57,0,0,1.5]]},
+ b_que:{n:'尖嘯女王',hp:1274,spd:1.55,dmg:16.5,rate:1.2,v:['z8'],s:1.3,boss:1,bid:'que',xp:30,att:'Zombie_Scratch',wear:[['Head','bs_jaw',0,1.46,.03,0,0,0,.95],['Chest','bs_spine',0,1.2,-.08,0,0,0,1]]},
+ b_hun:{n:'潛獵者',hp:1365,spd:3.7,dmg:19.8,rate:.75,v:['zadv'],s:1.12,run:1,boss:1,bid:'hun',xp:30,att:'Zombie_Scratch',wear:[['HandR','bs_claw',-.78,1.33,.03,0,0,1.57,.8],['HandL','bs_claw',.78,1.33,.03,0,0,-1.57,.8],['Chest','bs_spine',0,1.15,-.06,0,0,0,.8]]},
+ b_col:{n:'巨顎',hp:9100,spd:1.7,dmg:37.4,rate:1.9,v:['z5'],s:2.45,fat:1.28,arm:.5,boss:1,bid:'col',big:1,xp:150,att:'Sword_Attack',wear:[['HandR','bs_fist',-.74,1.32,.03,0,0,1.57,.8],['HandL','bs_fist',.74,1.32,.03,0,0,-1.57,.8],['Chest','bs_plate',0,1.28,.17,0,0,0,.95],['UpperArmL','bs_plate',.3,1.42,.0,1.57,0,1.57,.5],['UpperArmR','bs_plate',-.3,1.42,.0,1.57,0,-1.57,.5],['Chest','bs_spine',0,1.2,-.1,0,0,0,1.02],['Head','bs_jaw',0,1.5,.07,0,0,0,1.15],['UpperLegL','bs_plate',.12,.72,.09,0,0,0,.42]]},
 });
 Object.assign(FT,{pcrate:{n:'工業箱',m:'x_case',s:.78,c:'plant',cap:60}, pdrum:{n:'工具推車',m:'crate',c:'tools',cap:60}, vlt:{n:'廠長的保險庫',m:'x_vault',c:'vault',cap:140,vault:1}});
 
@@ -328,7 +333,7 @@ A('trunk',['cp_quiet',.16,1,1],['cp_lbar',.16,1,1],['cp_net',.18,1,1]);A('tools'
 export const CPS=Object.keys(ITEMS).filter(k=>ITEMS[k].car);
 export const cpOk=(m,k)=>{const c=ITEMS[k].car;if(/^(pickupa|trucka)$/.test(m)&&(c.s=='front'||c.s=='body'||c.s=='bed'))return false;if(m=='tractor'&&c.s=='roof')return false;return !(c.no&&c.no.split(' ').includes(m))&&!(c.only&&!c.only.split(' ').includes(m))};
 // 上一輪的自己
-ZT.echo={n:'上一輪的你',hp:400,spd:1.75,dmg:15,rate:1.15,v:['hero'],s:1.03,boss:1,bid:'echo',xp:20,att:'Punch_Cross'};
+ZT.echo={n:'上一輪的你',hp:520,spd:1.75,dmg:16.5,rate:1.15,v:['hero'],s:1.03,boss:1,bid:'echo',xp:20,att:'Punch_Cross'};
 // ---- 2.6：收藏室。disp：k 能擺什麼，p 每一格 [x, y, z, 最長, 往後仰]
 Object.assign(FT,{
  dfish:{n:'魚標本架',m:'dp_fish',dis:{wood:4},wt:14,disp:{k:'fish',p:[[0,.57,.05,.86],[0,1.01,.05,.86],[0,1.45,.05,.86]]}},
@@ -660,3 +665,40 @@ export const MUT=[['creep',1,3],['zdog',2,2.2],['haz',3,1.7],['spit',3,2],['fire
 export const HSUB={walker:[['creep','haz','spit','zdog'],.13],runner:[['leap','zdog'],.3],armor:[['shld','fire'],.35],brute:[['nest','giant'],.4],scream:[['spit'],.25]};
 // 哪種房子裡會遇到哪種打扮
 export const ZDRESS={hosp:['zb1','zb8','zb1','zb8','z8'],school:['zb2','zb3'],hsch:['zb2','zb3'],diner:['zb7','zb13'],mkt:['zb7','zb12','zb11'],fire:['z3'],hangar:['zb9'],offc:['zb6','z4'],bank:['zb6','z4'],post:['zb13','zb6'],gymh:['zb14','zb4'],ware:['z3','zb10'],stat:['zb5','zb6'],term:['zb5','zb6','z4'],temp:['zb11','zb12'],church:['zb11','zb12','z4']};
+
+// ================= 4.2 霧港：六隻頭目、海裡的魚、漁具和獎品 =================
+Object.assign(ZT,{
+ b_lit:{n:'守燈人',hp:1750,spd:1.4,dmg:19,rate:1.5,v:['zhaz'],s:1.42,boss:1,bid:'lit',xp:45,att:'Sword_Attack',wear:[['Head','pb_souw',0,1.62,.02,0,0,0,1.02],['Hips','pb_coat',0,.84,.12,-.12,0,0,.6],['Hips','pb_coat',0,.84,-.14,-.1,PI_,0,.6],['HandR','pb_lamp',-1.2,1.31,.03,0,0,-1.57,1.05]]},
+ b_but:{n:'罐頭屠夫',hp:2100,spd:1.45,dmg:28,rate:1.7,v:['zb7'],s:1.55,fat:1.26,arm:.1,boss:1,bid:'but',xp:50,att:'Sword_Attack',wear:[['Hips','pb_apr',0,.88,.14,-.12,0,0,.82],['HandR','pb_clea',-.76,1.3,.12,1.57,0,0,1.15],['HandL','pb_hook',1.4,1.31,.03,0,0,1.57,.82]]},
+ b_war:{n:'典獄長',hp:1950,spd:1.6,dmg:22,rate:1.3,v:['zb9'],s:1.44,arm:.2,boss:1,bid:'war',xp:50,drop:'tag',att:'Sword_Attack',wear:[['Head','pb_wcap',0,1.62,.01,0,0,0,1.02],['HandR','pb_ebat',-.75,1.3,.1,1.57,0,0,1.3],['Hips','pb_keys',.2,.92,.05,0,1.2,0,.9]]},
+ b_clo:{n:'小丑團長',hp:1800,spd:2.1,dmg:18,rate:1.1,v:['z4'],s:1.36,boss:1,bid:'clo',xp:50,att:'Punch_Cross',wear:[['Head','pb_ston',0,1.66,0,0,0,.12,1],['Head','pb_nose',0,1.55,.13,0,0,0,1],['Chest','pb_ruff',0,1.42,.01,0,0,0,1.1],['HandR','pb_cane',-.75,1.3,.1,1.57,0,0,1.1]]},
+ b_spo:{n:'孢子母體',hp:2700,spd:.62,dmg:24,rate:1.8,v:['znst'],s:1.75,fat:1.4,boss:1,bid:'spo',xp:55,att:'Zombie_Scratch',wear:[['Head','pb_crow',0,1.6,0,0,0,0,1.35],['Chest','pb_spb',0,1.34,-.06,0,0,0,1.15],['Hips','pb_spb',.02,.98,-.12,0,0,0,.8],['UpperArmL','pb_pod',.32,1.32,.0,0,0,0,.42],['UpperArmR','pb_pod',-.32,1.3,.0,0,0,0,.5],['UpperLegR','pb_pod',-.12,.62,.08,0,0,0,.34]]},
+ b_lev:{n:'潮汐巨獸',hp:9800,spd:1.75,dmg:38,rate:1.9,v:['ztnk'],s:2.3,fat:1.26,arm:.45,boss:1,bid:'lev',big:1,xp:180,att:'Sword_Attack',wear:[['HandL','pb_crab',.74,1.31,.02,0,0,-1.57,1.05],['HandR','pb_anch',-.76,1.3,1.25,-1.57,0,0,.86],['Chest','pb_shel',0,1.36,-.08,0,PI_,0,1.05],['Hips','pb_shel',0,1,-.12,0,PI_,0,.8],['UpperArmL','pb_shel',.3,1.42,0,-1.57,0,0,.62],['UpperArmR','pb_shel',-.3,1.42,0,-1.57,0,0,.7],['Head','pb_shel',0,1.62,-.02,-1.3,0,0,.42]]},
+ clod:{n:'小丑分身',hp:46,spd:2.2,dmg:8,rate:1.1,v:['z4'],s:1.36,xp:1,wear:[['Head','pb_ston',0,1.66,0,0,0,.12,1],['Head','pb_nose',0,1.55,.13,0,0,0,1],['Chest','pb_ruff',0,1.42,.01,0,0,0,1.1]]},
+});
+Object.assign(ZDRESS,{cann:['zb7','z5'],pris:['zb4','z3'],qlab:['zb1','zb8'],pstat:['zb5']});
+Object.assign(WEAPONS,{
+ anchorw:{n:'船錨',t:'melee',dmg:112,rate:1.24,range:2.1,arc:1.6,w:6.5,m:'anchorw',dur:320,sta:11,bl:1,d:'從潮汐巨獸手上搶來的。一下掃倒一片，非常重'},
+ shockb:{n:'典獄長的電棍',t:'melee',dmg:36,rate:.5,range:1.7,arc:1,w:1,m:'shockb',dur:260,sta:3.6,stun:1.1,d:'打到就會麻一下，動不了'},
+ hookw:{n:'長柄肉鉤',t:'melee',dmg:52,rate:.56,range:1.75,arc:1,w:1.3,m:'hookw',dur:190,sta:4.4,bld:4,d:'鉤到會一直流血'},
+});
+Object.assign(ITEMS,{
+ tr_lit:{n:'守燈人的提燈',w:1,cat:'收藏',i:'tr_lit',one:1,d:'燈芯怎麼吹都不會滅'},tr_but:{n:'屠夫的大刀',w:2,cat:'收藏',i:'tr_but',one:1,d:'刀背上刻著每一天殺了幾隻'},tr_war:{n:'典獄長的鑰匙圈',w:.5,cat:'收藏',i:'tr_war',one:1,d:'一間牢房一把，每一把都磨亮了'},
+ tr_clo:{n:'團長的高帽子',w:.5,cat:'收藏',i:'tr_clo',one:1,d:'帽子裡面是空的。大概吧'},tr_spo:{n:'母體的菌傘',w:1,cat:'收藏',i:'tr_spo',one:1,d:'已經烤乾了，不會再長'},tr_lev:{n:'巨獸的螯',w:3,cat:'收藏',i:'tr_lev',one:1,d:'夾得斷鐵鍊'},
+ f_mac:F_('鯖魚',.6,12,1.5,14,'w_mac',{raw:1,fv:2,d:'霧港的海裡才有'}),f_squ:F_('小卷',.3,9,1.5,14,'w_squ',{raw:1,fv:1,d:'霧港的海裡才有，晚上比較多'}),f_grp:F_('石斑魚',2.4,18,1.5,34,'w_grp',{raw:1,fv:3,d:'躲在防波堤的石頭縫裡'}),f_tun:F_('黑鮪魚',22,30,2,160,'w_tun',{raw:1,fv:16,d:'力氣很大，拉線要慢慢來'}),
+ squid:F_('烤小卷',.2,30,3,0,'d_squid',{mood:17,ef:[['luk',2]],h:6}),sashi:F_('生魚片拼盤',.4,44,1,0,'d_sashi',{mood:26,ef:[['str',2],['spd',2]],h:7}),
+});
+for(const k of['f_mac','f_squ','f_grp','f_tun']){QB.add(k);ITEMS['sp_'+k.slice(2)]={n:ITEMS[k].n+'標本',w:ITEMS[k].w*.7,cat:'收藏',i:ITEMS[k].i,ic:k,sp:k,d:'做好的標本，放多久都不會壞'}}
+Object.assign(ING,{f_mac:['sta',1.6,'f'],f_squ:['luk',1.3,'f'],f_grp:['def',1.9,'f'],f_tun:['str',2.9,'f']});
+COOK.push({id:'squid',q:2,n:'烤小卷 ×2',c:{f_squ:2}},{id:'sashi',q:2,n:'生魚片拼盤 ×2',c:{f_tun:1,ginger:1}});
+Object.assign(LOOT,{
+ gearf:{n:[2,4],t:[['rope',4,1,2],['lure',4,1,3],['worm',4,2,6],['rod',1.6,1,1],['empty',2,1,3],['knife',0,1,1],['w:knife',1.4,1,1],['w:hook',1,1,1],['w:oar',1.2,1,1],['tape',2,1,1],['cloth',2,1,3],['raint',.4,1,1],['harp',1.6,2,5],['w:harpg',.35,1,1],['flash',1.2,1,1],['flare',1.4,1,2],['w:flareg',.6,1,1]].filter(e=>e[1]>0&&(e[0].startsWith('w:')?WEAPONS[e[0].slice(2)]:ITEMS[e[0]]))},
+ seafd:{n:[1,3],t:[['f_mac',5,1,3],['f_squ',4,1,3],['f_crb',3,1,2],['f_shr',4,2,5],['f_grp',1.4,1,1],['dfish',2.4,1,2]]},
+ canny:{n:[2,4],t:[['tuna',7,2,6],['can',6,2,5],['canred',4,1,4],['spam',4,1,4],['cornc',3,1,3],['peachc',2.4,1,2],['oil',2,1,2],['empty',2,1,3],['metal',2,1,3]]},
+ prisn:{n:[1,3],t:[['cloth',4,1,2],['smokes',3,1,2],['novel',2,1,1],['choco',2,1,2],['ramen',3,1,2],['pills',2,1,1],['lockpick',2.4,1,2],['w:knuck',1,1,1],['w:icep',.6,1,1],['bandage',2,1,2],['coin',1,1,4],['w:pipew',1.2,1,1]].filter(e=>e[0].startsWith('w:')?WEAPONS[e[0].slice(2)]:ITEMS[e[0]])},
+ prize:{n:[1,3],t:[['plush',5,1,2],['candy',5,2,5],['toyr',3,1,1],['m_cbear',1.2,1,1],['m_ccat',1.2,1,1],['m_cstar',1.2,1,1],['m_ppnk',.7,1,1],['m_pneo',.7,1,1],['firew',2,1,2],['soda',3,1,2],['popc',3,1,2],['cookie',2,1,3]].filter(e=>ITEMS[e[0]])},
+});
+Object.assign(FT,{
+ fcr:{n:'保麗龍魚箱',m:'p_fcra',c:'seafd',cap:40},gearb:{n:'漁具箱',m:'crate',c:'gearf',cap:50},canpl:{n:'罐頭棧板',m:'p_canp',c:'canny',cap:140},prizb:{n:'獎品攤位',m:'p_boot',c:'prize',cap:50},prlk:{n:'囚犯置物櫃',m:FT.locker.m,c:'prisn',cap:25},
+ canlf:{n:'罐頭輸送帶',m:'p_canl',dis:{metal:6,parts:2},wt:60},vatf:{n:'殺菌釜',m:'p_vat',dis:{metal:8},wt:120},hangf:{n:'吊掛架',m:'p_hang',dis:{metal:4},wt:50},fungf:{n:'巨大菇類',m:'p_fung',dis:{shroom:3},wt:40},
+});

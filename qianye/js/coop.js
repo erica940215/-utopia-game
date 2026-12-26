@@ -73,8 +73,20 @@ const base=l=>{N.qj=N.wj=N.eqj=null;l.SH={};l.CH={};l.RE={};for(const s in SEC){
 function scan(){const s=SK[si++%SK.length],o=SEC[s](),B=N.GH[s]||(N.GH[s]=new Map()),ch=[];let n=0;for(const k in o){const j=JSON.stringify(o[k]);n++;if(B.get(k)!==j){B.set(k,j);ch.push(k)}}if(B.size>n)for(const k of B.keys())if(!(k in o)){B.delete(k);ch.push(k)}
  for(const l of N.links)if(l.rdy){const r=l.RE[s];if(ch.length||r?.size)diff(l,s,r?.size?new Set([...ch,...r]):ch,B);if(r)r.clear()}}
 // 房主收到一位隊友的改動後，其他人的紀錄還是舊的，下一次掃描就會送過去
-function diff(l,s,ks,B){const h=l.SH[s],CH=l.CH,out=[];for(const k of ks){if(HO(s,k)&&!N.host)continue;/* 事件留下的東西只由房主送出 */const j=B.get(k);if(j===undefined){if(h.has(k)){h.delete(k);CH[s+k]=now();out.push([s,k,'null'])}}else if(h.get(k)!==j){h.set(k,j);CH[s+k]=now();out.push([s,k,j])}}
- let b=[],n=0;const go=()=>{if(b.length)l.send({e:'w',d:b});b=[];n=0};for(const[s,k,j]of out){b.push([s,k,JSON.parse(j)]);n+=j.length+20;if(n>5000)go()}go()}
+// 櫃子、地上的東西：送增減量，不送整份。以前整份蓋過去，兩個人同時拿放就會有東西不見或變多
+const sub_=(a,b)=>{const o={};for(const i in a){const n=a[i]-(b[i]||0);if(n)o[i]=n}for(const i in b)if(!(i in a)&&b[i])o[i]=-b[i];return o};
+const add_=(a,d)=>{const lack={};for(const i in d){const n=(a[i]||0)+d[i];if(n>0)a[i]=n;else{if(n<0)lack[i]=-n;delete a[i]}}return lack};
+const any=o=>{for(const i in o)return true;return false};
+function mix(k,v,dl,l){const S=G.S,h=l.SH.cont,sh=h.get(k),c=S.cont[k],f=TN.fur.get(k);
+ if(v===null){const own=c?sh===undefined?c:sub_(c,JSON.parse(sh)):{},keep={};for(const i in own)if(own[i]>0)keep[i]=own[i];h.delete(k);if(any(keep))S.cont[k]=keep;else{delete S.cont[k];const d=k[0]=='d'&&S.drops.find(d=>'d'+d.id===k);if(d?.rm)g.killDrop(d)}}
+ else if(!dl&&!c){S.cont[k]=v;h.set(k,JSON.stringify(v))}
+ else if(!dl&&!f&&!/^d\d+$/.test(k)){/* 地上的一堆東西兩邊各自加的要相加，走下面那條 *//* 兩邊差不多同時打開同一個箱子：取多的那份，寧可多也不要少 */const m={...JSON.parse(sh||'{}')},u=o=>{for(const i in v)if(!(o[i]>=v[i]))o[i]=v[i]};u(m);u(c);h.set(k,JSON.stringify(sh===undefined?v:m))}
+ else{const d=dl?v:sub_(v,O.fresh(f)),b=sh===undefined?null:JSON.parse(sh);let t=c;if(!t)t=S.cont[k]={};const lack=add_(t,d);if(b){add_(b,d);h.set(k,JSON.stringify(b))}else if(!dl)h.set(k,JSON.stringify(v));
+  if(N.host&&any(lack))Wh.owe(k,lack)}
+ if(k[0]=='d'&&any(S.cont[k]||{})&&!S.drops.some(d=>'d'+d.id===k))g.reDrop(k.slice(1));
+ if(f){f._g=null;dirty(f.b)}G.src=null;if(ui().openId()===k)ui().re()}
+function diff(l,s,ks,B){const h=l.SH[s],CH=l.CH,out=[];for(const k of ks){if(HO(s,k)&&!N.host)continue;if(s=='cont'){const j=B.get(k),o=h.get(k);if(j===undefined){if(o!==undefined){h.delete(k);out.push([s,k,'null'])}}else if(o!==j){h.set(k,j);if(o===undefined)out.push([s,k,j]);else{const d=sub_(JSON.parse(j),JSON.parse(o));if(any(d))out.push([s,k,JSON.stringify(d),1])}}continue}/* 事件留下的東西只由房主送出 */const j=B.get(k);if(j===undefined){if(h.has(k)){h.delete(k);CH[s+k]=now();out.push([s,k,'null'])}}else if(h.get(k)!==j){h.set(k,j);CH[s+k]=now();out.push([s,k,j])}}
+ let b=[],n=0;const go=()=>{if(b.length)l.send({e:'w',d:b});b=[];n=0};for(const[s,k,j,q]of out){b.push(q?[s,k,JSON.parse(j),1]:[s,k,JSON.parse(j)]);n+=j.length+20;if(n>5000)go()}go()}
 // 只由房主決定的東西：事件標記、住在家裡的人
 const HO=(s,k)=>s=='fam'||s=='j'&&/^(mk|fr|fq|fl|dog|bc|rv|v7)$/.test(k);
 let opv=0,opm=null,prm=null,fem=null;
@@ -97,10 +109,10 @@ const AP={
  flags(k,v){G.S.flags[k]=v;if(k=='gate'&&v&&!TN.gate.open)O.openGate()},
  w(k,v){const S=G.S;if(k=='phase'){if(S.phase=='prep'&&v!='prep')g.outbreak();return}if(k=='diff'){if(S.diff!==v){S.diff=v;for(const f of TN.fur.values())f._g=null;ui().toast('房主把難度改了')}return}if(k=='day'){const q=v>S.day&&S.day>0;if(q)g.spoil(true);S.day=v;if(q)Nw.morning();return}S[k]=v},
  j(k,v){if(k=='dog'||k=='rv')G.S[k]=v||null;else if(v)G.S[k]=v},
- drops(k,v){const S=G.S,d=S.drops.find(d=>String(d.id)===k);if(v&&!d){const n={id:+k,x:v[0],z:v[1]};S.drops.push(n);S.cont['d'+k]=S.cont['d'+k]||{};g.dropMesh(n)}else if(!v&&d){S.drops.splice(S.drops.indexOf(d),1);G.dropM.get(d.id)?.removeFromParent();G.dropM.delete(d.id)}},
+ drops(k,v){const S=G.S,d=S.drops.find(d=>String(d.id)===k);if(v&&!d){const n={id:+k,x:v[0],z:v[1]};S.drops.push(n);g.dropMesh(n)}else if(!v&&d){if(any(S.cont['d'+k]||{})){d.rm=1;return}/* 裡面的東西還沒對完帳，等櫃子那邊的消息 */g.killDrop(d)}},
  build(k,v){const S=G.S;let b=G.B.find(b=>String(b.id)===k);if(!v){if(b)O.rmBuild(b);return}if(!b){const n={...v,lit:v.lit?150:0};S.build.push(n);O.spawnBuild(n);if(Math.hypot(v.x-G.P.x,v.z-G.P.z)<30){sfx(v.t=='fur'?'drop':'build',.7,1,v.x,v.z);fx.dust(v.x,v.z,4)}return}
   const was=b.hp;if(v.lv!=b.lv){b.lv=v.lv;b.max=b.d.hp*(1+.5*((b.lv||1)-1))}b.hp=v.hp;b.wtr=v.wtr;b.og=v.og;b.gp=v.gp;b.fn=v.fn;b.dr=v.dr;b.fz=v.fz;b.an=v.an;b.fd=v.fd;b.wt=v.wt;b.pr=v.pr;b.mn=v.mn;b.ex=v.ex;b.us=v.us;b.fu=v.fu>0?Math.max(v.fu,Math.min(b.fu||0,v.fu)):0;if(b.crop!=v.crop||b.grow!=v.grow||b.wet!=v.wet||b.bg!=v.bg){b.crop=v.crop;b.grow=v.grow;b.wet=v.wet;b.bg=v.bg;if(b.pl)O.cropShow(b)}if(v.lit&&!(b.lit>0))b.lit=150;if(!v.lit&&b.lit>3)b.lit=0;if(b.hp<=0&&was>0)O.wreck(b,true);else if(b.hp>0&&was<=0){b.g.rotation.z=0;b.g.position.y=0;b.g.scale.y=1;if(b.c)b.c.off=false;for(const i of b.cl||[])Gd.setBrk(i,b);G.navT=0}else if(b.hp<was-1){b.shk=.15;sfx('wood2',.4,rn(.85,1.1),b.x,b.z)}}};
-function applyW(L_,l){const SH=l.SH,CH=l.CH;for(const[s,k,v]of L_){if(!AP[s]||HO(s,k)&&N.host)continue;const j=JSON.stringify(v),h=SH[s];if(h.get(k)===j)continue;
+function applyW(L_,l){const SH=l.SH,CH=l.CH;for(const[s,k,v,dl]of L_){if(!AP[s]||HO(s,k)&&N.host)continue;if(s=='cont'){try{mix(k,v,dl,l)}catch(e){console.error('sync cont',k,e)}continue}const j=JSON.stringify(v),h=SH[s];if(h.get(k)===j)continue;
   // 兩邊同時改同一個東西：以房主為準，叫對方改回來
   const cur=SEC[s]()[k];if(N.host&&cur!==undefined&&now()-(CH[s+k]||-1e9)<900&&JSON.stringify(cur)!==j){l.send({e:'w',d:[[s,k,JSON.parse(JSON.stringify(cur))]]});continue}
   try{AP[s](k,v)}catch(e){console.error('sync',s,k,e)}const a=SEC[s]()[k];if(a===undefined)h.delete(k);else h.set(k,JSON.stringify(a));if(s=='w'||s=='flags')h.set(k,j);/* 收到的和實際套用的不同，下次掃描再對一次 */if((a===undefined?undefined:JSON.stringify(a))!==h.get(k))(l.RE[s]||(l.RE[s]=new Set())).add(k)}
@@ -199,7 +211,7 @@ function respawn(){G.hooks.nw?.('fall');const P=G.P,S=G.S,it={...S.inv},sw=Ec.sh
 
 // ---- 掛進主迴圈
 const tick=dt=>{N.at=now();if(N.host&&!G.title){const z=N.zz,h=String(N.sl||'');N.zz=sleepy();N.hd=held()?1:0;if(z!==N.zz||h!==String(N.sl||'')){if(G.sleep)ui().fade(true,N.zz?'睡覺中…':wtx());else if(N.zz)ui().toast('大部分的人睡了，時間快轉中')}}if(G.ride)G.P.ry=G.ride.r;if(N.dn){G.S.hp=0;const any=mates().length,up=mates().some(m=>!m.dead),t=!any?Math.min(N.dn.t,10):!up?Math.min(N.dn.t,8):N.dn.t;N.dn.t=t-dt;const e=document.querySelector('#down');e.children[1].textContent=Math.ceil(Math.max(0,N.dn.t));e.children[2].textContent=up?'等隊友過來扶你':'時間到會在家裡醒來';if(N.dn.t<=0)respawn()}
- if(N.on&&N.rdy){scan();if((N.sq=(N.sq||0)-dt)<0){N.sq=.6;share()}if(!N.host){if((N.pg=(N.pg||0)-dt)<0){N.pg=.4;for(let i=G.Z.length-1;i>=0;i--){const z=G.Z[i];if(z.net&&!z.t.hu&&!z.dead&&N.at-z.seen>Math.max(1100,N.link.iv*2.6)){N.zm.delete(z.id);z.remove();G.Z.splice(i,1)}}for(const c of[...G.cars])if(c.rem===1&&N.at-c.seen>Math.max(1500,N.link.iv*3))C.dropCar(c)}if((N.mt=(N.mt||6)-dt)<0){N.mt=8;N.link.send({e:'me',d:g.packMe()})}}}
+ if(N.on&&N.rdy){scan();if((N.sq=(N.sq||0)-dt)<0){N.sq=.6;share()}if(!N.host){if((N.pg=(N.pg||0)-dt)<0){N.pg=.4;for(let i=G.Z.length-1;i>=0;i--){const z=G.Z[i];if(z.net&&!z.t.hu&&!z.dead&&N.at-z.seen>Math.max(1100,N.link.iv*2.6)){N.zm.delete(z.id);z.remove();G.Z.splice(i,1)}}for(const c of[...G.cars])if(c.rem===1&&N.at-c.seen>Math.max(1500,N.link.iv*3))C.dropCar(c)}{/* 身上的東西一有變，一秒後就讓房主記住，突然斷線才不會少東西 */const q=G.S.weps.length+Object.values(G.S.inv).reduce((a,b)=>a+b,0)*8;if(q!==N.iq){N.iq=q;N.mt=Math.min(N.mt||6,1)}}if((N.mt=(N.mt||6)-dt)<0){N.mt=8;N.link.send({e:'me',d:g.packMe()})}}}
  // 對方的車
  for(const c of G.cars)if(c.rem&&c.ct){const q=c.ct.at((c.rem===2?c.lnk:N.link).view(),CB);if(q){c.x=q[0];c.z=q[1];c.r=q[2];C.place(c)}}};
 const late=dt=>{if(!G.over)for(const M of G.mates){M.update(dt);const n=M.on&&!M.car&&M.fl&&G.nt>.3;if(n&&!M.lamp)G.lamps.push(M.lamp={x:0,y:1.6,z:0,i:13,r:8,c:0xfff0d0,always:1,core:1});if(M.lamp){if(n){M.lamp.x=M.x+Math.sin(M.ry)*2.2;M.lamp.z=M.z+Math.cos(M.ry)*2.2}else{const i=G.lamps.indexOf(M.lamp);if(i>=0)G.lamps.splice(i,1);M.lamp=null}}}
