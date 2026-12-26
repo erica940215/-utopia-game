@@ -81,7 +81,7 @@ const add_=(a,d)=>{const lack={};for(const i in d){const n=(a[i]||0)+d[i];if(n>0
 const any=o=>{for(const i in o)return true;return false};
 const pile=k=>/^d\d+$/.test(k),dropOf=k=>G.S.drops.find(d=>'d'+d.id===k);
 // 把一筆拿放算到內容上。e.v 是第一次打開時的整份，e.d 是增減量。回傳新的內容和扣不到的部分
-function calc(t,e,k){const f=TN.fur.get(k);let lack=null;if(e.v){if(!t)t={...e.v};else if(f)add_(t,sub_(e.v,O.fresh(f)));else if(pile(k))add_(t,e.v);else/* 兩邊同時打開同一個箱子：取多的那份 */for(const i in e.v)if(!(t[i]>=e.v[i]))t[i]=e.v[i]}else{if(!t)t=f&&!e.x?O.fresh(f):{};lack=add_(t,e.d)}return[t,lack]}
+function calc(t,e,k){const f=TN.fur.get(k);let lack=null;if(e.v){O.clean(e.v);if(!t)t={...e.v};else if(f)add_(t,sub_(e.v,O.fresh(f)));else if(pile(k))add_(t,e.v);else/* 兩邊同時打開同一個箱子：取多的那份 */for(const i in e.v)if(!(t[i]>=e.v[i]))t[i]=e.v[i]}else{if(!t)t=f&&!e.x?O.fresh(f):{};lack=add_(t,e.d)}return[t,lack]}
 // 內容換成 t。沿用同一個物件，正在翻的人才不會拿到舊的那份
 function put_(k,t,at){const S=G.S,c=S.cont[k],op=ui().openId()===k,f=TN.fur.get(k);if(pile(k)&&t&&!any(t)&&!op)t=null;if(!t&&op)t={};
  const was=c?JSON.stringify(c):'';if(!t)delete S.cont[k];else if(c){for(const i in c)if(!(i in t))delete c[i];Object.assign(c,t)}else S.cont[k]=t;
