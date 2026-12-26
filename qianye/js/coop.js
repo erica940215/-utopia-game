@@ -61,37 +61,48 @@ class Mate extends Player{constructor(id,no,l,nm){super();this.name=clean(nm);th
 const row=b=>{const r=g.buildRow(b);r.lit=b.lit>0?1:0;return r};
 const W_=['diff','phase','day','rain','gridD','gridH','watD','pw','evac','fogS','fogE','stE','gridB','lq','la','lh','ldg','lr','fe','ff'];
 const SEC={cont:()=>G.S.cont,ops:()=>G.S.ops,gone:()=>G.S.gone,fen:()=>G.S.fen,px:()=>G.S.px||(G.S.px={}),off:()=>G.S.off,hs:()=>G.S.hs||(G.S.hs={}),sr:()=>G.S.sr,sw:()=>G.S.sw||(G.S.sw={}),hm:()=>G.S.hm||(G.S.hm={}),rg:()=>G.S.rg,al:()=>G.S.al||(G.S.al={}),fam:()=>G.S.fam||(G.S.fam={}),cars:()=>G.S.cars,
- build:()=>Object.fromEntries(G.B.map(b=>[b.id,row(b)])),drops:()=>Object.fromEntries(G.S.drops.map(d=>[d.id,[d.x,d.z]])),
+ build:()=>Object.fromEntries(G.B.map(b=>[b.id,row(b)])),
  flags:()=>{const o={};for(const k in G.S.flags)if(!g.PFL.has(k))o[k]=G.S.flags[k];return o},
  w:()=>{const o={};for(const k of W_)o[k]=k=='pw'?Math.round(G.S.pw):G.S[k];return o},j:()=>({log:G.S.log,hordes:G.S.hordes,mk:G.S.mk,fr:G.S.fr,fq:G.S.fq,fl:G.S.fl,dog:G.S.dog||0,bc:G.S.bc||[],rv:G.S.rv||0,v7:G.S.v7||0})};
-const SK=['cont','ops','w','cont','build','flags','cont','ops','drops','cars','cont','gone','px','j','cont','fen','off','hs','rg','sr','sw','hm','al','fam','j'];
+const SK=['cont','ops','w','cont','build','flags','cont','ops','cont','cars','cont','gone','px','j','cont','fen','off','hs','rg','sr','sw','hm','al','fam','j'];
 const QK=['r_bat','r_board','r_ant','disc1','disc2','disc3','c4','keyc','can','canred','mre','ramen','potato','flour','jam','pickle','water','soda','hammer','nails','wood'];
 function share(){const S=G.S,q={};for(const k of QK)if(S.inv[k]>0)q[k]=S.inv[k];const j=JSON.stringify(q);if(j!==N.qj){N.qj=j;G.ev({e:'qi',d:q})}const eq=eqCode(S.eq),lk=Lk.mine();if(eq+'|'+lk!==N.eqj){N.eqj=eq+'|'+lk;G.ev({e:'eq',q:eq,l:lk})}const w=S.way&&!S.way.auto?[S.way.x,S.way.z]:0,v=JSON.stringify(w);if(v!==N.wj){if(w||N.wj)G.ev({e:'wy',a:w});N.wj=v}}
 let si=0;
 const base=l=>{N.qj=N.wj=N.eqj=null;l.SH={};l.CH={};l.RE={};for(const s in SEC){const o=SEC[s](),h=l.SH[s]=new Map();for(const k in o)h.set(k,JSON.stringify(o[k]))}};
 // 先找出這一區變了哪些，再看每位隊友缺哪些。十個人也只整理一次
-function scan(){const s=SK[si++%SK.length],o=SEC[s](),B=N.GH[s]||(N.GH[s]=new Map()),ch=[];let n=0;for(const k in o){const j=JSON.stringify(o[k]);n++;if(B.get(k)!==j){B.set(k,j);ch.push(k)}}if(B.size>n)for(const k of B.keys())if(!(k in o)){B.delete(k);ch.push(k)}
- for(const l of N.links)if(l.rdy){const r=l.RE[s];if(ch.length||r?.size)diff(l,s,r?.size?new Set([...ch,...r]):ch,B);if(r)r.clear()}}
+function scan(){const s=SK[si++%SK.length];if(s=='cont'&&!N.host)return pick();const o=SEC[s](),B=N.GH[s]||(N.GH[s]=new Map()),ch=[];let n=0;for(const k in o){const j=JSON.stringify(o[k]);n++;if(B.get(k)!==j){B.set(k,j);ch.push(k)}}if(B.size>n)for(const k of B.keys())if(!(k in o)){B.delete(k);ch.push(k)}
+ for(const l of N.links)if(l.rdy){if(s=='cont'){tell(l,ch,B);continue}const r=l.RE[s];if(ch.length||r?.size)diff(l,s,r?.size?new Set([...ch,...r]):ch,B);if(r)r.clear()}}
 // 房主收到一位隊友的改動後，其他人的紀錄還是舊的，下一次掃描就會送過去
-// 櫃子、地上的東西：送增減量，不送整份。以前整份蓋過去，兩個人同時拿放就會有東西不見或變多
+// ---- 櫃子、地上的東西。房主那份是總帳。隊友先在自己畫面上拿放，同時把「多了什麼、少了什麼」編號送給房主（kp）；
+// 房主照順序記進總帳，再把整份內容和「記到第幾號」送回來（ks）。隊友看到的 = 總帳 + 還沒被記到的那些。
+// 每一號只會記一次，斷線重連也會從沒記到的那一號接著送，所以不會少、也不會重複
 const sub_=(a,b)=>{const o={};for(const i in a){const n=a[i]-(b[i]||0);if(n)o[i]=n}for(const i in b)if(!(i in a)&&b[i])o[i]=-b[i];return o};
 const add_=(a,d)=>{const lack={};for(const i in d){const n=(a[i]||0)+d[i];if(n>0)a[i]=n;else{if(n<0)lack[i]=-n;delete a[i]}}return lack};
 const any=o=>{for(const i in o)return true;return false};
-function mix(k,v,dl,l){const S=G.S,h=l.SH.cont,sh=h.get(k),c=S.cont[k],f=TN.fur.get(k);
- if(v===null){const own=c?sh===undefined?c:sub_(c,JSON.parse(sh)):{},keep={};for(const i in own)if(own[i]>0)keep[i]=own[i];h.delete(k);if(any(keep))S.cont[k]=keep;else{delete S.cont[k];const d=k[0]=='d'&&S.drops.find(d=>'d'+d.id===k);if(d?.rm)g.killDrop(d)}}
- else if(!dl&&!c){S.cont[k]=v;h.set(k,JSON.stringify(v))}
- else if(!dl&&!f&&!/^d\d+$/.test(k)){/* 地上的一堆東西兩邊各自加的要相加，走下面那條 *//* 兩邊差不多同時打開同一個箱子：取多的那份，寧可多也不要少 */const m={...JSON.parse(sh||'{}')},u=o=>{for(const i in v)if(!(o[i]>=v[i]))o[i]=v[i]};u(m);u(c);h.set(k,JSON.stringify(sh===undefined?v:m))}
- else{const d=dl?v:sub_(v,O.fresh(f)),b=sh===undefined?null:JSON.parse(sh);let t=c;if(!t)t=S.cont[k]={};const lack=add_(t,d);if(b){add_(b,d);h.set(k,JSON.stringify(b))}else if(!dl)h.set(k,JSON.stringify(v));
-  if(N.host&&any(lack))Wh.owe(k,lack)}
- if(k[0]=='d'&&any(S.cont[k]||{})&&!S.drops.some(d=>'d'+d.id===k))g.reDrop(k.slice(1));
- if(f){f._g=null;dirty(f.b)}G.src=null;if(ui().openId()===k)ui().re()}
-function diff(l,s,ks,B){const h=l.SH[s],CH=l.CH,out=[];for(const k of ks){if(HO(s,k)&&!N.host)continue;if(s=='cont'){const j=B.get(k),o=h.get(k);if(j===undefined){if(o!==undefined){h.delete(k);out.push([s,k,'null'])}}else if(o!==j){h.set(k,j);if(o===undefined)out.push([s,k,j]);else{const d=sub_(JSON.parse(j),JSON.parse(o));if(any(d))out.push([s,k,JSON.stringify(d),1])}}continue}/* 事件留下的東西只由房主送出 */const j=B.get(k);if(j===undefined){if(h.has(k)){h.delete(k);CH[s+k]=now();out.push([s,k,'null'])}}else if(h.get(k)!==j){h.set(k,j);CH[s+k]=now();out.push([s,k,j])}}
- let b=[],n=0;const go=()=>{if(b.length)l.send({e:'w',d:b});b=[];n=0};for(const[s,k,j,q]of out){b.push(q?[s,k,JSON.parse(j),1]:[s,k,JSON.parse(j)]);n+=j.length+20;if(n>5000)go()}go()}
+const pile=k=>/^d\d+$/.test(k),dropOf=k=>G.S.drops.find(d=>'d'+d.id===k);
+// 把一筆拿放算到內容上。e.v 是第一次打開時的整份，e.d 是增減量。回傳新的內容和扣不到的部分
+function calc(t,e,k){const f=TN.fur.get(k);let lack=null;if(e.v){if(!t)t={...e.v};else if(f)add_(t,sub_(e.v,O.fresh(f)));else if(pile(k))add_(t,e.v);else/* 兩邊同時打開同一個箱子：取多的那份 */for(const i in e.v)if(!(t[i]>=e.v[i]))t[i]=e.v[i]}else{if(!t)t=f&&!e.x?O.fresh(f):{};lack=add_(t,e.d)}return[t,lack]}
+// 內容換成 t。沿用同一個物件，正在翻的人才不會拿到舊的那份
+function put_(k,t,at){const S=G.S,c=S.cont[k],op=ui().openId()===k,f=TN.fur.get(k);if(pile(k)&&t&&!any(t)&&!op)t=null;if(!t&&op)t={};
+ const was=c?JSON.stringify(c):'';if(!t)delete S.cont[k];else if(c){for(const i in c)if(!(i in t))delete c[i];Object.assign(c,t)}else S.cont[k]=t;
+ if(pile(k)){const d=dropOf(k);if(t&&!d)g.reDrop(k.slice(1),at||undefined);else if(!t&&d)g.killDrop(d)}
+ if(was!==(t?JSON.stringify(S.cont[k]):'')){if(f){f._g=null;dirty(f.b)}G.src=null;if(op)ui().re()}}
+const posOf=k=>{const d=dropOf(k);return d?[d.x,d.z]:g.dropPos(k.slice(1))};
+// 隊友：找出自己拿放了什麼，編號送出去
+function pick(ks,mute){const S=G.S,B=N.GH.cont||(N.GH.cont=new Map()),L_=[];const one=k=>{const c=S.cont[k],j=c?JSON.stringify(c):undefined,o=B.get(k);if(j===o)return;if(j===undefined)B.delete(k);else B.set(k,j);const kn=N.tr.has(k)||N.pq.some(q=>q.L.some(e=>e.k===k)),e={k};if(!kn&&c){if(pile(k)&&!any(c))return;e.v={...c}}else{e.d=sub_(c||{},o?JSON.parse(o):{});if(!c)e.x=1;if(!any(e.d)&&(c||pile(k)||!o))return}if(pile(k))e.p=posOf(k);else if(!c)e.p=[f2(G.P.x),f2(G.P.z)];L_.push(e)};
+ if(ks)for(const k of ks)one(k);else{for(const k in S.cont)one(k);for(const k of[...B.keys()])if(!(k in S.cont))one(k)}
+ if(!L_.length)return;const q={n:++N.opn,L:L_};N.pq.push(q);N.mt=Math.min(N.mt||6,.12);/* 身上的東西也跟著記，兩邊才對得起來 */if(!mute)N.link.send({e:'kp',o:N.oid,n:q.n,L:L_})}
+// 房主：記帳
+function book(m,l){l.oid=m.o;l.ak=1;const last=N.seen.get(m.o)||0;if(m.n<=last)return;N.seen.set(m.o,m.n);const S=G.S,RE=l.RE.cont||(l.RE.cont=new Set());for(const e of m.L)try{const k=e.k,c=S.cont[k]?{...S.cont[k]}:null,[t,lack]=calc(c,e,k);if(lack&&any(lack))Wh.owe(k,lack);let r=t;if(e.x&&!pile(k)){/* 櫃子被拆掉了：剛好有別人放進去的東西，留在地上 */if(any(t)&&e.p)g.dropAt(e.p[0],e.p[1],t);r=null}put_(k,r,e.p);RE.add(k)}catch(x){console.error('kp',e.k,x)}ui().hud()}
+function tell(l,ks,B){const h=l.SH.cont,L_=[];let n=0;const go=()=>{l.send({e:'ks',a:N.seen.get(l.oid)||0,L:L_.splice(0)});n=0;l.ak=0};const RE=l.RE.cont;for(const k of new Set([...ks,...(RE||[])])){const j=B.get(k);if(h.get(k)===j&&!RE?.has(k))continue;if(j===undefined)h.delete(k);else h.set(k,j);const e=[k,j===undefined?null:JSON.parse(j)];if(pile(k)&&e[1])e.push(posOf(k));L_.push(e);n+=(j?.length||4)+24;if(n>5000)go()}RE?.clear();if(L_.length||l.ak)go()}
+// 隊友：收到總帳
+function truth(m){pick(m.L.map(e=>e[0]));N.pq=N.pq.filter(q=>q.n>m.a);const B=N.GH.cont;for(const[k,v,at]of m.L)try{if(v)N.tr.set(k,1);else N.tr.delete(k);let t=v;for(const q of N.pq)for(const e of q.L)if(e.k===k){t=calc(t,e,k)[0];if(e.x)t=null}put_(k,t,at||undefined);const c=G.S.cont[k];if(c)B.set(k,JSON.stringify(c));else B.delete(k)}catch(x){console.error('ks',k,x)}ui().hud()}
+function diff(l,s,ks,B){const h=l.SH[s],CH=l.CH,out=[];for(const k of ks){if(HO(s,k)&&!N.host)continue;/* 事件留下的東西只由房主送出 */const j=B.get(k);if(j===undefined){if(h.has(k)){h.delete(k);CH[s+k]=now();out.push([s,k,'null'])}}else if(h.get(k)!==j){h.set(k,j);CH[s+k]=now();out.push([s,k,j])}}
+ let b=[],n=0;const go=()=>{if(b.length)l.send({e:'w',d:b});b=[];n=0};for(const[s,k,j]of out){b.push([s,k,JSON.parse(j)]);n+=j.length+20;if(n>5000)go()}go()}
 // 只由房主決定的東西：事件標記、住在家裡的人
 const HO=(s,k)=>s=='fam'||s=='j'&&/^(mk|fr|fq|fl|dog|bc|rv|v7)$/.test(k);
 let opv=0,opm=null,prm=null,fem=null;
 const AP={
- cont(k,v){const S=G.S;if(v)S.cont[k]=v;else delete S.cont[k];const f=TN.fur.get(k);if(f){f._g=null;dirty(f.b)}},
  ops(k,v){if(!opm||opv!==TN.sv){opv=TN.sv;opm=new Map();for(const b of TN.blds)for(const o of b.ops)opm.set(o.id,o)}const o=opm.get(k);if(!o||!v)return;const was=[o.hp,o.open,o.glass,o.gone,o.lvl];G.S.ops[k]=v;o.lvl=v[1];o.open=!!v[2];o.lock=!!v[3];o.curt=!!v[4];o.glass=!!v[5];o.gone=!!v[6];o.hp=v[0];const near=Math.hypot(o.x-G.P.x,o.z-G.P.z)<40;O.syncOp(o,false);if(!near)return;
   if(o.k=='win'&&was[2]&&!o.glass||!was[3]&&o.gone){sfx(o.k=='win'?'glass1':o.steel||o.gar?'metal1':'wood1',1,.9,o.x,o.z);O.shards(o);if(o.b.own&&o.hp<=0){G.say(`${o.name}被攻破了！`,1);X.shake=.3}}else if(o.hp<was[0]-1&&o.lvl==was[4]){o.shk=.15;sfx(o.k=='win'&&!o.lvl?'glass2':o.steel||o.gar||o.lvl>2?'metal2':'wood'+(1+(Math.random()*3|0)),.5,rn(.85,1.1),o.x,o.z)}else if(o.lvl>was[4])sfx('build',.6,1,o.x,o.z);else if(o.open!==was[1])sfx(o.gar?'metal1':o.open?'door1':'door2',.5,1,o.x,o.z)},
  gone(k,v){const f=TN.fur.get(k);if(v&&f&&!f.gone)O.dropFur(f);if(v)G.S.gone[k]=v},
@@ -109,10 +120,9 @@ const AP={
  flags(k,v){G.S.flags[k]=v;if(k=='gate'&&v&&!TN.gate.open)O.openGate()},
  w(k,v){const S=G.S;if(k=='phase'){if(S.phase=='prep'&&v!='prep')g.outbreak();return}if(k=='diff'){if(S.diff!==v){S.diff=v;for(const f of TN.fur.values())f._g=null;ui().toast('房主把難度改了')}return}if(k=='day'){const q=v>S.day&&S.day>0;if(q)g.spoil(true);S.day=v;if(q)Nw.morning();return}S[k]=v},
  j(k,v){if(k=='dog'||k=='rv')G.S[k]=v||null;else if(v)G.S[k]=v},
- drops(k,v){const S=G.S,d=S.drops.find(d=>String(d.id)===k);if(v&&!d){const n={id:+k,x:v[0],z:v[1]};S.drops.push(n);g.dropMesh(n)}else if(!v&&d){if(any(S.cont['d'+k]||{})){d.rm=1;return}/* 裡面的東西還沒對完帳，等櫃子那邊的消息 */g.killDrop(d)}},
  build(k,v){const S=G.S;let b=G.B.find(b=>String(b.id)===k);if(!v){if(b)O.rmBuild(b);return}if(!b){const n={...v,lit:v.lit?150:0};S.build.push(n);O.spawnBuild(n);if(Math.hypot(v.x-G.P.x,v.z-G.P.z)<30){sfx(v.t=='fur'?'drop':'build',.7,1,v.x,v.z);fx.dust(v.x,v.z,4)}return}
   const was=b.hp;if(v.lv!=b.lv){b.lv=v.lv;b.max=b.d.hp*(1+.5*((b.lv||1)-1))}b.hp=v.hp;b.wtr=v.wtr;b.og=v.og;b.gp=v.gp;b.fn=v.fn;b.dr=v.dr;b.fz=v.fz;b.an=v.an;b.fd=v.fd;b.wt=v.wt;b.pr=v.pr;b.mn=v.mn;b.ex=v.ex;b.us=v.us;b.fu=v.fu>0?Math.max(v.fu,Math.min(b.fu||0,v.fu)):0;if(b.crop!=v.crop||b.grow!=v.grow||b.wet!=v.wet||b.bg!=v.bg){b.crop=v.crop;b.grow=v.grow;b.wet=v.wet;b.bg=v.bg;if(b.pl)O.cropShow(b)}if(v.lit&&!(b.lit>0))b.lit=150;if(!v.lit&&b.lit>3)b.lit=0;if(b.hp<=0&&was>0)O.wreck(b,true);else if(b.hp>0&&was<=0){b.g.rotation.z=0;b.g.position.y=0;b.g.scale.y=1;if(b.c)b.c.off=false;for(const i of b.cl||[])Gd.setBrk(i,b);G.navT=0}else if(b.hp<was-1){b.shk=.15;sfx('wood2',.4,rn(.85,1.1),b.x,b.z)}}};
-function applyW(L_,l){const SH=l.SH,CH=l.CH;for(const[s,k,v,dl]of L_){if(!AP[s]||HO(s,k)&&N.host)continue;if(s=='cont'){try{mix(k,v,dl,l)}catch(e){console.error('sync cont',k,e)}continue}const j=JSON.stringify(v),h=SH[s];if(h.get(k)===j)continue;
+function applyW(L_,l){const SH=l.SH,CH=l.CH;for(const[s,k,v]of L_){if(!AP[s]||HO(s,k)&&N.host)continue;const j=JSON.stringify(v),h=SH[s];if(h.get(k)===j)continue;
   // 兩邊同時改同一個東西：以房主為準，叫對方改回來
   const cur=SEC[s]()[k];if(N.host&&cur!==undefined&&now()-(CH[s+k]||-1e9)<900&&JSON.stringify(cur)!==j){l.send({e:'w',d:[[s,k,JSON.parse(JSON.stringify(cur))]]});continue}
   try{AP[s](k,v)}catch(e){console.error('sync',s,k,e)}const a=SEC[s]()[k];if(a===undefined)h.delete(k);else h.set(k,JSON.stringify(a));if(s=='w'||s=='flags')h.set(k,j);/* 收到的和實際套用的不同，下次掃描再對一次 */if((a===undefined?undefined:JSON.stringify(a))!==h.get(k))(l.RE[s]||(l.RE[s]=new Set())).add(k)}
@@ -165,7 +175,7 @@ const EV={
  qi(m,M){if(M)M.qi=m.d;ui().hud()},eq(m,M){if(M)setEq(M,m.q,m.l)},
  wy(m,M){if(!M)return;M.way=m.a?{x:m.a[0],z:m.a[1]}:null;if(m.a)ui().toast(M.nm+'在地圖上標了一個地點')},
  tk(m){const S=G.S;for(const k in m.d){S.inv[k]=(S.inv[k]||0)-m.d[k];if(S.inv[k]<=0)delete S.inv[k]}ui().hud();ui().toast('隊友用掉了你身上的 C4')},
- w(m,M,l){applyW(m.d,l)},x7(m,M){RX[m.k]?.(m.d,M)},y7(m,M){RX[m.k]?.(m.d,M)},ev(m){Ev.recv(m)},wh(m){Wh.recv(m)},fk(m,M){Fm.recv(m,M)},dg(m,M){Dg.recv(m,M)},dgs(m){Dg.heard(m)},bc(m){Ct.recv(m)},rvl(m,M){Rv.recv(m.d,M)},fs(m){Fk.heard(m)},fi(m,M){Fi.recv(m,M)},
+ w(m,M,l){applyW(m.d,l)},kp(m,M,l){if(N.host)book(m,l)},ks(m){if(!N.host)truth(m)},x7(m,M){RX[m.k]?.(m.d,M)},y7(m,M){RX[m.k]?.(m.d,M)},ev(m){Ev.recv(m)},wh(m){Wh.recv(m)},fk(m,M){Fm.recv(m,M)},dg(m,M){Dg.recv(m,M)},dgs(m){Dg.heard(m)},bc(m){Ct.recv(m)},rvl(m,M){Rv.recv(m.d,M)},fs(m){Fk.heard(m)},fi(m,M){Fi.recv(m,M)},
  say(m){ui().toast(m.t,m.b)},ban(m){ui().banner(m.t,m.s,m.r);if(m.r)sfx('siren',.7)},sto(m){ui().story(m.t,m.x)},
  an(m,M){if(M&&m.n[0]=='@'){if(!M.dead)M.startRel(m.n.slice(1),m.d);return}if(M&&A.clips[m.n]&&!M.dead&&!(m.n=='Death01'))M.once(m.n,m.d,m.b);if(M&&/Attack|Hook|Cross|Regular/.test(m.n))sfx('swing1',.4,1,M.x,M.z)},
  fr(m,M){const s=m.w=='sentry'||m.w=='sgt',wp=s?null:String(m.w).split('|'),w=s?{range:16,s:m.w=='sgt'?'g_shotgun':'g_sentry',muz:0,pel:m.w=='sgt'?7:0}:gs(WEAPONS[wp[0]]?{id:wp[0],m:wp[1]||''}:null);if(!w||w.t=='melee')return;const dx=Math.sin(m.r),dz=Math.cos(m.r),mx=m.x+dx*(s?0:.35+w.muz),mz=m.z+dz*(s?0:.35+w.muz),my=s?1.1:m.c?1:1.36;if(w.fl){if(M)Ar.spray(M,w,false,6);return}if(!w.qt)fx.muzzle(mx,my,mz,dx,dz,w.sil?.35:1);if(s)sfx(w.s,.55,rn(.95,1.05),m.x,m.z);else shotSnd(w,rn(.95,1.05),.8,m.x,m.z);if(!s&&M&&!m.n){M.recoil=1;M.blm=Math.min(2,M.blm+(w.rc||.1));M.kk?.hit(0,rn(-1,1),1.3+(w.rc||.1)*6.5);if(w.act){M.pmp=M.pmD=w.act=='bolt'?.62:w.act=='lever'?.48:.4;M.pmk=0}else eject(M,w)}if(w.nade)return;for(let i=0;i<(w.pel||1);i++){const a=m.r+rn(-1,1)*(w.pel?.12:.03),u=Math.sin(a),v=Math.cos(a);let e=Gd.los(m.x,m.z,u,v,w.range,1);for(const z of G.Z){if(z.dead)continue;const rx=z.x-m.x,rz=z.z-m.z,q=rx*u+rz*v;if(q>0&&q<e&&Math.abs(rx*v-rz*u)<z.rad+.1)e=q}if(w.fly)Ar.fly(w.fly,mx,my,mz,m.x+u*e,1.15,m.z+v*e);else fx.tracer(mx,my,mz,m.x+u*e,1.15,m.z+v*e)}},
@@ -194,7 +204,7 @@ const EV={
   // 用帳號認人，換手機進來角色也在。同一個帳號重複進來的那個改用裝置認
   const u=typeof m.u=='string'&&m.u.length<40&&m.u!==Cl.me()?.id&&!N.links.some(o=>o!==l&&o.key===m.u)?m.u:null;l.key=u||l.peer;if(u&&!st[u]&&st[l.peer]){st[u]=st[l.peer];delete st[l.peer]}
   const no0=st[l.key]?.no,no=no0&&!used(no0)?no0:[1,2,3,4,5,6,7,8,9].find(n=>!used(n))||9;let nm=clean(m.nm);if(nm&&(nm===myName()||G.mates.some(o=>o.name===nm)))nm=nm.slice(0,8)+(no+1);
-  base(l);l.big('wd',{W:g.packWorld(),me:st[l.key]||null,no,nm,hn:myName(),us:G.mates.map(m=>({id:m.id,no:m.no,nm:m.name,qi:m.qi,way:m.way,eq:m.eqc,lk:m.lk||''}))});G.ev({e:'in',id:l.peer,no,nm});l.mate=newMate(l.peer,no,l,nm);l.rdy=true;ui().toast(l.mate.nm+'正在進來…')},
+  l.oid=typeof m.o=='string'?m.o.slice(0,20):'';l.ak=0;base(l);l.big('wd',{W:g.packWorld(),a:N.seen.get(l.oid)||0,me:st[l.key]||null,no,nm,hn:myName(),us:G.mates.map(m=>({id:m.id,no:m.no,nm:m.name,qi:m.qi,way:m.way,eq:m.eqc,lk:m.lk||''}))});G.ev({e:'in',id:l.peer,no,nm});l.mate=newMate(l.peer,no,l,nm);l.rdy=true;ui().toast(l.mate.nm+'正在進來…')},
  in(m){if(!N.host&&!G.mates.some(o=>o.id===m.id))newMate(m.id,m.no,N.link,m.nm)},
  kk(){leave();ui().kicked('房主請你離開了房間')},
  out(m){const M=G.mates.find(o=>o.id===m.id);if(M&&!N.host){ui().toast(M.nm+(m.w=='bye'?'離開了':'斷線了'),1);drop(M);chip()}},
@@ -224,18 +234,21 @@ function nav(dt){if(!N.host)return;for(const M of G.mates){if(!M.on||M.dead)cont
 function noise(x,z,r,k){if(!N.on)return;const q=[f2(x),f2(z),Math.round(r*10)/10,k];if(r>14)N.link.send({e:'nz',a:q});else if(N.nq.length<8)N.nq.push(q)}
 
 // ---- 開房間、加入、離開
-function make(host,code){N={host,code,me:myId(),no:0,on:false,pay,wtx,get links(){return this.room?this.room.links:this.link?[this.link]:[]},get rdy(){return this.links.some(l=>l.rdy)},name:myName(),fx:[],nq:[],GH:{},zz:0,sl:null,zm:new Map(),gone:new Set(),tick,late,time,nav,noise,down,rise,bothSleep,leave,at:now(),byZ:i=>G.Z.find(z=>z.id===i&&!z.dead),get view(){return this.link.view()}};
- const cb={msg:onMsg,state:onState,part:(k,f)=>{if(k=='wd'&&!N?.met)N?.on_?.(null,`正在載入隊友的小鎮 ${f*100|0}%`)},no:w=>N?.fail?.(w),weak:()=>chip(),up:l=>{if(!host){l.rdy=false;N.hold=[];/* 世界還在解壓縮時就會收到後面的改動，先留著 */l.send({e:'hi',nm:myName(),u:Cl.me()?.id});pump()}chip()},lost:(w,l)=>gone(w,l)};if(host)N.room=new Room(code,cb);else N.link=Link.join(code,cb);G.net=N;G.auth=host;G.ev=m=>{if(N)for(const l of N.links)if(l.rdy&&l.ok&&(!host||(!m.to||m.to===l.peer)&&(!NEAR.has(m.e)||nr(l,G.P.x,G.P.z))&&(m.e!='zd'||m.b===l.peer||nr(l,m.p[0],m.p[1],110))))l.send(m)};return N}
+function make(host,code){N={host,code,me:myId(),no:0,on:false,pay,wtx,get links(){return this.room?this.room.links:this.link?[this.link]:[]},get rdy(){return this.links.some(l=>l.rdy)},name:myName(),fx:[],nq:[],GH:{},zz:0,sl:null,zm:new Map(),gone:new Set(),/* 拿放的帳：自己的代號、編到幾號、還沒被記到的、總帳裡有哪些；房主：每個人記到幾號 */oid:Math.random().toString(36).slice(2,12),opn:0,pq:[],tr:new Map(),seen:new Map(),flushOps(){if(!this.host&&this.rdy)pick()},tick,late,time,nav,noise,down,rise,bothSleep,leave,at:now(),byZ:i=>G.Z.find(z=>z.id===i&&!z.dead),get view(){return this.link.view()}};
+ const cb={msg:onMsg,state:onState,part:(k,f)=>{if(k=='wd'&&!N?.met)N?.on_?.(null,`正在載入隊友的小鎮 ${f*100|0}%`)},no:w=>N?.fail?.(w),weak:()=>chip(),up:l=>{if(!host){l.rdy=false;N.hold=[];/* 世界還在解壓縮時就會收到後面的改動，先留著 */l.send({e:'hi',nm:myName(),u:Cl.me()?.id,o:N.oid});pump()}chip()},lost:(w,l)=>gone(w,l)};if(host)N.room=new Room(code,cb);else N.link=Link.join(code,cb);G.net=N;G.auth=host;G.ev=m=>{if(N)for(const l of N.links)if(l.rdy&&l.ok&&(!host||(!m.to||m.to===l.peer)&&(!NEAR.has(m.e)||nr(l,G.P.x,G.P.z))&&(m.e!='zd'||m.b===l.peer||nr(l,m.p[0],m.p[1],110))))l.send(m)};return N}
 // 還沒進遊戲時也要持續送封包，資料才傳得完
 function pump(){if(!N||N.rdy||!N.link.ok)return;N.link.flush();setTimeout(pump,70)}
 const newCode=()=>String(Math.floor(100000+Math.random()*900000));
 export async function host(start){const n=make(true,self.__rt?.code||newCode());start();chip();try{await n.room.open();if(N===n)ui().toast('房間開好了，把房號告訴隊友')}catch(e){if(N===n){n.bad=1;ui().toast('連不上配對伺服器。確認網路後，到設定重新開放',1)}}chip()}
 export async function retry(){if(!N?.host)return;const n=N;n.bad=0;chip();try{await n.room.open()}catch(e){n.bad=1}chip()}
-export async function join(code,on){leave();const n=make(false,code);n.on_=on;n.fail=w=>{leave();on(w=='full'?`這個房間已經滿了，最多 ${MAX} 個人`:w=='ban'?'房主請你離開過，不能再進這個房間':'遊戲版本不同，大家都更新到最新版再試')};const t=setTimeout(()=>{if(N===n&&!n.rdy){leave();on('找不到這個房間。請確認房號，也確認房主還開著遊戲')}},25000);n.stop=()=>clearTimeout(t);try{await n.link.open();if(N===n&&!n.rdy)on(null,'找房間中…')}catch(e){if(N===n){leave();on('連不上配對伺服器，請檢查網路')}}}
+export async function join(code,on){leave();if(shut){/* 上一條連線先收乾淨 */const l=shut;await new Promise(r=>setTimeout(r,500));if(!l.dead)l.close();shut=null;await new Promise(r=>setTimeout(r,450))}const n=make(false,code);n.on_=on;n.fail=w=>{leave();on(w=='full'?`這個房間已經滿了，最多 ${MAX} 個人`:w=='ban'?'房主請你離開過，不能再進這個房間':'遊戲版本不同，大家都更新到最新版再試')};const t=setTimeout(()=>{if(N===n&&!n.rdy){leave();on('找不到這個房間。請確認房號，也確認房主還開著遊戲')}},25000);n.stop=()=>clearTimeout(t);try{await n.link.open();if(N===n&&!n.rdy)on(null,'找房間中…')}catch(e){if(N===n){leave();on('連不上配對伺服器，請檢查網路')}}}
 // 隊友端：拿到世界資料，進入遊戲
-function enter(d){const re=N.met;N.stop?.();const mine=re?g.packMe():d.me,at=re?[G.P.x,G.P.z]:null;N.zm.clear();N.tm={m:d.W.min,at:now(),r:1};for(const M of G.mates)M.bye();G.mates=[];N.no=d.no;ui().enterCo(()=>{g.joinRun(d.W,mine);if(at&&!Gd.blocked(at[0],at[1])){G.P.x=at[0];G.P.z=at[1]}const l=N.link;base(l);N.name=clean(d.nm);newMate(l.peer,0,l,d.hn);for(const u of d.us||[]){const M=newMate(u.id,u.no,l,u.nm);M.q=1;M.qi=u.qi;M.way=u.way;if(u.eq||u.lk)setEq(M,u.eq,u.lk)}l.rdy=true;const h=N.hold||[];N.hold=null;h.forEach(m=>onMsg(m,l));chip()},re)}
+function enter(d){const re=N.met;N.stop?.();/* 斷線前最後拿放的也算進去 */if(re&&N.GH.cont)try{pick(null,1)}catch(e){console.error(e)}const has=Object.keys(d.W.cont||{});N.pq=N.pq.filter(q=>q.n>(d.a||0));const mine=re?g.packMe():d.me,at=re?[G.P.x,G.P.z]:null;N.zm.clear();N.tm={m:d.W.min,at:now(),r:1};for(const M of G.mates)M.bye();G.mates=[];N.no=d.no;ui().enterCo(()=>{g.joinRun(d.W,mine);if(at&&!Gd.blocked(at[0],at[1])){G.P.x=at[0];G.P.z=at[1]}const l=N.link;N.tr=new Map(has.map(k=>[k,1]));for(const q of N.pq)for(const e of q.L)try{const c=G.S.cont[e.k];put_(e.k,e.x?null:calc(c?{...c}:null,e,e.k)[0],e.p)}catch(x){console.error('pq',x)}N.GH.cont=new Map(Object.entries(G.S.cont).map(([k,c])=>[k,JSON.stringify(c)]));base(l);for(const q of N.pq)l.send({e:'kp',o:N.oid,n:q.n,L:q.L});N.name=clean(d.nm);newMate(l.peer,0,l,d.hn);for(const u of d.us||[]){const M=newMate(u.id,u.no,l,u.nm);M.q=1;M.qi=u.qi;M.way=u.way;if(u.eq||u.lk)setEq(M,u.eq,u.lk)}l.rdy=true;const h=N.hold||[];N.hold=null;h.forEach(m=>onMsg(m,l));chip()},re)}
 function gone(why,l){if(!N)return;if(N.host){l.rdy=false;const M=l.mate;if(!M)return chip();const nm=M.nm;drop(M);l.mate=null;G.ev({e:'out',id:M.id,w:why});if(why!='re'&&!G.over)ui().toast(why=='bye'?nm+'離開了':nm+'斷線了，他可以用同一個房號再進來',1);if(G.S&&!G.over)g.save()}else{l.rdy=false;if(G.over)return leave();for(const M of G.mates){offCar(M);M.car=null;M.on=false;M.root.visible=false;if(M.wm)M.wm.visible=false}N.on=false;if(G.ride)C.unride(true);if(why=='bye'){leave();ui().kicked('房主關閉了房間');return}if(!N.met)return;ui().lost()}chip()}
-export function leave(){G.ping=null;document.querySelector('#talk').hidden=document.querySelector('#say').hidden=true;if(!N)return;const n=N;n.stop?.();if(!n.host&&n.link.ok&&n.rdy){n.link.send({e:'me',d:g.packMe()});n.link.flush()}(n.room||n.link).close();for(const M of G.mates)M.bye();G.mates=[];N=null;G.net=null;G.auth=true;G.ev=()=>{};document.querySelector('#down').hidden=true;document.querySelector('#mate').hidden=true}
+// 切到別的程式、關掉分頁之前，把最後的拿放和身上的東西先送出去
+const last_=()=>{if(!N||N.host||!N.rdy||G.title||!N.met)return;try{pick();N.link.send({e:'me',d:g.packMe()});N.link.flush()}catch(e){console.error(e)}};addEventListener('pagehide',last_);document.addEventListener('visibilitychange',()=>{if(document.hidden)last_()});
+let shut=null;
+export function leave(){G.ping=null;document.querySelector('#talk').hidden=document.querySelector('#say').hidden=true;if(!N)return;const n=N;n.stop?.();if(!n.host&&n.link.ok&&n.rdy){try{pick()}catch(e){}n.link.send({e:'me',d:g.packMe()});n.link.flush();const L_=n.link;L_.on={};clearInterval(L_.beat);let i=0;const f=()=>{if(L_.dead)return;if(L_.q.length&&L_.sid&&i++<9){L_.flush();setTimeout(f,150)}else{L_.close();if(shut===L_)shut=null}};shut=L_;setTimeout(f,60)}else(n.room||n.link).close();for(const M of G.mates)M.bye();G.mates=[];N=null;G.net=null;G.auth=true;G.ev=()=>{};document.querySelector('#down').hidden=true;document.querySelector('#mate').hidden=true}
 export const info=()=>{if(!N)return N;const l=N.links[0];return{host:N.host,code:N.code,on:N.on,no:N.no,me:N.name||NM[N.no],n:mates().length+1,way:!!l?.way,rtt:Math.round(l?.rtt||0),bad:N.bad,hd:!!N.hd,rl:N.room?.relays||0,L:N.links.filter(l=>l.rdy).map(l=>({n:N.host?l.mate?.nm:'房主',way:!!l.way,rtt:Math.round(l.rtt)}))}};
 const fc=c=>c.slice(0,3)+' '+c.slice(3);
 // 距離、狀態的文字

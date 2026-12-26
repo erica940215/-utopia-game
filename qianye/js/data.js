@@ -78,7 +78,7 @@ export const ZT={
  rat:{n:'感染老鼠',hp:1,spd:4.3,dmg:3.4,rate:1.25,v:['rat'],s:.3,rat:1,xp:.5},
 };
 // 聲音傳多遠（乘在原本的公尺數上）。喇叭、爆炸、誘餌照舊
-export const VERS='4.2';// 標題畫面上的版本
+export const VERS='4.2.1';// 標題畫面上的版本
 export const NZK={step:.8,hit:.8,build:.8,hammer:.8,bang:.85,break:.85,glass:.85,voice:.8,gun:.9,car:.88,crash:.9};
 export const HORDES=[{day:3,n:'便利街屍群',size:18,mix:{walker:9,runner:1}},{day:5,n:'地鐵站屍群',size:26,mix:{walker:8,runner:2}},{day:7,n:'體育館屍群',size:36,mix:{walker:7,runner:2,brute:1}},{day:9,n:'高速公路屍群',size:44,mix:{walker:6,runner:2,armor:2,scream:1}},{day:11,n:'市政廳屍群',size:50,mix:{walker:6,runner:3,armor:2,brute:1,scream:1}},{day:14,n:'百萬屍潮',size:68,mix:{walker:6,runner:3,armor:3,brute:2,scream:1},boss:1}];
 export const PERKS={money:{n:'先見之明',d:'開局多 $400',max:5,c:3},pack:{n:'負重訓練',d:'背包多背 4 公斤',max:4,c:2},gun:{n:'射擊記憶',d:'槍械傷害 +8%，開局射擊技能 +1',max:4,c:3},hand:{n:'工兵本能',d:'建造省 8% 材料，開局木工、機械 +1',max:4,c:3},body:{n:'老兵體魄',d:'生命上限 +10，耐力消耗 -6%',max:5,c:2},immune:{n:'抗體',d:'被咬後感染機率 -12%，惡化變慢',max:4,c:4},clue:{n:'記得的地方',d:'開局就知道 2 個藏匿點的位置',max:3,c:3},gear:{n:'床底的箱子',d:'開局帶手槍和 48 發子彈，再升一級換成霰彈槍',max:2,c:5}};
@@ -164,7 +164,7 @@ export const packMods=L=>L.slice().sort((a,b)=>SK.indexOf(MODS[a].mod.s)-SK.inde
 export const slotsOf=id=>{const w=WEAPONS[id];return w?.mt?SK.filter(s=>w.mt[s]&&Object.values(MODS).some(m=>m.mod.s==s&&m.mod.cl.includes(w.cl))):[]};
 export const fits=(id,k)=>{const w=WEAPONS[id],m=MODS[k]?.mod;return!!(w?.mt&&m&&w.mt[m.s]&&m.cl.includes(w.cl)&&!(id=='xbow'&&m.s=='stk')&&!(k=='m_auto'&&(w.auto||w.act||w.brst)))};
 // 裝上配件後的數值。同一種組合只算一次
-const GC={};export function gs(e){if(!e)return WEAPONS.fist;const b=WEAPONS[e.id];if(!e.m||b.t!='gun')return b;const k=e.id+'|'+e.m;if(GC[k])return GC[k];const o={...b,mvp:b.mvp||1};let w=0;for(const i of modsOf(e)){const it=MODS[i],m=it.mod;for(const q in m.ml)o[q]=(o[q]??1)*m.ml[q];for(const q in m.ad)o[q]=(o[q]??1)+m.ad[q];for(const q of['sil','lamp','las','bip','sc2','brk','auto','ign','th','bay'])if(m[q])o[q]=m[q];if(m.slug&&b.pel){o.dmg*=b.pel*.74;o.pel=0;o.pierce=2}w+=it.w}o.mag=Math.round(o.mag);o.dmg=Math.round(o.dmg*10)/10;o.w=+(b.w+w).toFixed(2);if(/long/.test(e.m))o.muz+=.09;if(/sil/.test(e.m))o.muz+=.15;return GC[k]=o}
+const GC={};export function gs(e){if(!e)return WEAPONS.fist;const b=WEAPONS[e.id];if(!e.m||b.t!='gun')return b;const k=e.id+'|'+e.m;if(GC[k])return GC[k];const o={...b,mvp:b.mvp||1};let w=0;for(const i of modsOf(e)){const it=MODS[i],m=it.mod;for(const q in m.ml)o[q]=(o[q]??1)*m.ml[q];for(const q in m.ad)o[q]=(o[q]??1)+m.ad[q];for(const q of['sil','lamp','las','bip','sc2','brk','auto','ign','th','bay'])if(m[q])o[q]=m[q];if(m.slug&&b.pel){o.dmg*=b.pel*.74;o.pel=0;o.pierce=2}w+=m.gw??it.w}o.mag=Math.round(o.mag);o.dmg=Math.round(o.dmg*10)/10;o.w=+(b.w+w).toFixed(2);if(/long/.test(e.m))o.muz+=.09;if(/sil/.test(e.m))o.muz+=.15;return GC[k]=o}
 // 武器放進櫃子時的代號：w:種類:耐久:配件
 export const wkey=e=>{const w=WEAPONS[e.id],d=w.dur?Math.round(e.dur):'';return'w:'+e.id+(e.m?`:${d}:${e.m}`:d!==''?':'+d:'')};
 
@@ -514,7 +514,7 @@ for(const k of['a22','a45','a762','a50'])AMR.add(k);
 const ALL='pis rev smg sg ar sr lmg gl xb fl fg nail rk dt en',GN='pis rev smg ar sr lmg';
 const N={
  m_brk:M('防火帽','muz',.15,120,'槍口火光變小，聲音少一成，比較準','pis smg ar lmg sr',{noise:.9,spr:.9},0,{i:'at_brk'}), m_bayo:M('刺刀','muz',.4,110,'推開殭屍時會刺下去，傷害很高','smg ar sr sg',{},0,{bay:58,i:'at_bayo'}),
- m_short:M('短槍管','bar',-.4,130,'走動時準很多、換彈快一點，射程短兩成','smg sg ar lmg',{range:.8,mvp:.55,rel:.92,dmg:.96},0,{i:'at_short'}), m_match:M('比賽級槍管','bar',.4,420,'散布少四成，威力多一點','rev smg ar sr sg',{spr:.6,dmg:1.05},0,{i:'at_match'}),
+ m_short:M('短槍管','bar',.3,130,'走動時準很多、換彈快一點，射程短兩成','smg sg ar lmg',{range:.8,mvp:.55,rel:.92,dmg:.96},0,{i:'at_short',gw:-.4}), m_match:M('比賽級槍管','bar',.4,420,'散布少四成，威力多一點','rev smg ar sr sg',{spr:.6,dmg:1.05},0,{i:'at_match'}),
  m_trg:M('輕扳機','trg',.05,170,'射速快一成五',GN+' sg gl xb',{rate:.86},0,{i:'at_trg'}), m_auto:M('全自動改裝','trg',.1,520,'改成按住就連發，比較不準','pis ar sr sg',{spr:1.25,rate:.82},0,{auto:1,i:'at_auto'}),
  m_ap:M('穿甲彈','amm',.1,260,'多打穿一隻，對穿護甲的殭屍很有用',GN,{},{pierce:1},{i:'at_ap'}), m_hp:M('空尖彈','amm',.1,220,'威力多兩成',GN,{dmg:1.2},0,{i:'at_hp'}), m_inc:M('燃燒彈頭','amm',.1,300,'打中會燒起來，威力少一成',GN,{dmg:.9},0,{ign:3,i:'at_inc'}), m_sub:M('亞音速彈','amm',.1,150,'聲音少四成，威力少一成','pis rev smg ar sr',{noise:.6,dmg:.9},0,{i:'at_sub'}),
  m_slug:M('獨頭彈','amm',.1,190,'整把散彈變成一大顆，打得遠又準','sg',{spr:.22,range:1.7},0,{slug:1,i:'at_slug'}), m_drag:M('龍息彈','amm',.1,280,'噴出一片火花，打中就燒起來','sg',{dmg:.85},0,{ign:4,i:'at_drag'}),

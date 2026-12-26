@@ -55,7 +55,7 @@ function exec(m){const S=G.S,L=free(spots().filter(s=>!busyC(s)));
  const all={};for(const s of L){for(const k in s.c){all[k]=(all[k]||0)+s.c[k];delete s.c[k]}s.free=s.cap}
  for(const k of byG(all)){const r=place(L,k,all[k],1);if(r>0){const s=L.reduce((a,b)=>b.free>a.free?b:a);s.c[k]=(s.c[k]||0)+r;s.free-=r*O.itm(k).w}}clean(L);return 0}
 export function recv(m){if(G.auth)exec(m)}
-const run=m=>{if(G.auth)return exec(m);G.ev({e:'wh',...m});return 0};
+const run=m=>{if(G.auth)return exec(m);/* 先把剛剛的拿放送出去，房主才不會用到舊的 */G.net?.flushOps?.();G.ev({e:'wh',...m});return 0};
 
 // mode：bag 背包、car 後車廂、both 兩個一起、tidy 整理
 export function start(mode){const S=G.S,P=G.P,ui=G.ui;if(G.drv)return g.say('先下車',1);if(P.busy)return;if(!atHome())return g.say('回到家才能用',1);const bag=mode=='bag'||mode=='both',car=mode=='car'||mode=='both';ui.close();ui.hideMore?.();

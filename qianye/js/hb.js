@@ -21,7 +21,7 @@ const free=()=>{const b=bar();let i=b.indexOf(null);if(i<0)i=b.findIndex(r=>!cnt
 // 每次畫面更新時整理：不在了的武器清掉，新拿到的武器、投擲物、繃帶自動放進空格
 export function norm(){const S=G.S;if(!S)return;const b=bar();if(lastS!==S){lastS=S;lastC=null}for(let i=0;i<N;i++)if(isW(b[i])&&!wepOf(b[i]))b[i]=null;
  for(const w of S.weps){const r=wref(w);if(w.nb||b.includes(r))continue;const i=!b[S.hi]&&S.cur<0?S.hi:free();if(i<0)break;b[i]=r;if(i==S.hi&&S.cur<0){S.cur=S.weps.indexOf(w);G.P?.setW()}}
- for(const k in S.inv)if(!S.hk[k]&&S.inv[k]>0&&(THR.has(k)||k=='bandage'||k=='aid')){S.hk[k]=1;if(!b.includes(k)){const i=b.indexOf(null);if(i>=0&&b.filter(r=>!r).length>1)b[i]=k}}
+ for(const k in S.inv)if(!S.hk[k]&&S.inv[k]>0&&(THR.has(k)||k=='bandage'||k=='aid')){S.hk[k]=1;if(!b.includes(k)){/* 不放進現在選到的那一格，不然下一次按攻擊就用掉了 */const i=b.findIndex((r,i)=>r===null&&i!==S.hi);if(i>=0&&b.filter(r=>!r).length>1)b[i]=k}}
  // 別的地方換了武器（背包、沒子彈自動換）：選到的格子跟著走
  const w=S.weps[S.cur],r=w?wref(w):null;if(r!==lastC){lastC=r;if(r&&b[S.hi]!==r){let i=b.indexOf(r);if(i<0){i=!cnt(b[S.hi])?S.hi:free();if(i<0)i=S.hi;b[i]=r;delete w.nb}S.hi=i}else if(!r&&isW(b[S.hi])){const i=b.indexOf(null);if(i>=0)S.hi=i}}}
 export const held=()=>{const S=G.S;if(!S||S.cur>=0)return null;const e=at(S.hi);return e&&e.k&&e.n>0?e.k:null};
