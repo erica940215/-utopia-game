@@ -117,6 +117,7 @@ const oldD=new Map();export function cleanDrop(d){const S=G.S;const c=S.cont['d'
 export function killDrop(d){const S=G.S,i=S.drops.indexOf(d);if(i<0)return;S.drops.splice(i,1);oldD.set(String(d.id),[d.x,d.z]);if(oldD.size>60)oldD.delete(oldD.keys().next().value);G.dropM.get(d.id)?.removeFromParent();G.dropM.delete(d.id)}
 // 剛收掉的那堆又有東西進來（隊友同時放的）：放回原處
 export function reDrop(id,at=oldD.get(String(id))){const S=G.S;if(!at||S.drops.some(d=>String(d.id)===String(id)))return;const d={id:+id,x:at[0],z:at[1]};S.drops.push(d);dropMesh(d)}
+export const dropPos=id=>oldD.get(String(id));
 G.hooks.drop=dropAt;
 
 // ---- 傷口與感染
