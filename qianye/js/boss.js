@@ -115,7 +115,7 @@ export function play(z,n,d,ld){const a=z.k.act(n);if(!a)return;a.setLoop(T.LoopO
 // ---- 首領的腦袋（只有房主跑）。回傳 true 表示這一格由招式接手
 export const sp=(z,k,t)=>{z.S=k;z.sT_=t;z.pend=0};
 // 頭目出招的傷害：整體加一成，第二階段再加一成半
-export const pw=z=>1.1*(z.ph2?1.15:1);
+export const pw=z=>1.1*(z.ph2?1.15:1)*(z.ck||1);
 export const sb=(z,k,o)=>send(k,o.d!=null?{...o,d:+(o.d*pw(z)).toFixed(1)}:o);
 // 血量剩一半：吼一聲，進入第二階段。所有頭目共用
 export const ph2=z=>{if(z.ph2||z.dead||z.jp||z.hp>=z.max*.5)return false;z.ph2=1;z.weak=0;z.brk_=0;z.cT=.7;sp(z,'roar',1.7);send('ph2',{i:z.id,x:F2(z.x),z:F2(z.z),big:z.t.big?1:0,an:['Zombie_Idle_Loop',1.7]});return true};
