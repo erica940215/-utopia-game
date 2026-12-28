@@ -95,3 +95,4 @@
 #uz .ub{display:flex;gap:7px}#uz .ub button{flex:1;min-height:44px;border-radius:7px;font-weight:900;font-size:14px;border:2px solid #8a7f63;padding:0 6px;color:var(--ink)}#uz .ub .go{background:var(--red);border-color:var(--red);color:#fff}
 .uzm #gl{cursor:auto!important}.uzm #hud{pointer-events:auto}.uzm #lkh{display:none}.uzm #prompt[hidden]{display:flex!important}.uzm.building #prompt{display:flex!important}.uzs{outline:3px solid var(--am)!important;outline-offset:4px;border-radius:6px}.uzm #pad.uzs{border-radius:20px}.uzm.touch.cmp #stick,.uzm.touch.cmp #pad{opacity:1}
 @media(max-height:460px){#uz{width:min(400px,60vw);padding:7px 12px 9px}#uz h4{margin-bottom:2px;font-size:14px}#uz .un>div{min-height:36px}#uz .un small{display:none}#uz .un button,#uz .ur button{height:38px}#uz .ur{margin-top:4px}#uz input{height:36px}#uz em{margin:0 0 5px}#uz .ub button{min-height:38px}}
+.touch.cmp #npb{top:-3px;min-height:30px;font-size:12px;padding:3px 8px 3px 5px}
