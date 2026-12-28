@@ -302,3 +302,8 @@ body:has(#more:not([hidden])) #banner{opacity:0!important}
 
 #obj p.qh{color:var(--am);opacity:1;text-decoration:none;padding-left:0;font-weight:900;margin-top:2px}#obj p.qh::before{display:none!important}
 .tub{border:2px solid var(--am);border-radius:7px;padding:8px 12px 10px;margin:0 0 12px;background:#d9a44122}.tub h3{margin-top:0!important}.tub p{margin:4px 0!important;font-size:13.5px;line-height:1.5;display:flex;gap:8px}.tub p b{flex:0 0 72px}
+/* 4.5 */
+.blk{display:flex;flex-wrap:wrap;gap:7px;margin:0 0 8px}.blk button{width:86px;padding:4px;border:2.5px solid #7d7457;border-radius:7px;background:none;color:inherit;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer}.blk button.on{border-color:var(--red);box-shadow:0 0 0 1.5px var(--red)}.blk i{display:block;height:30px;border-radius:4px;box-shadow:inset 0 0 0 1px #0003}.blk span{display:block;padding:3px 0 1px;line-height:1.25}.blt{margin:8px 0 4px}
+.nlr{display:flex;gap:10px;padding:6px 2px;border-bottom:1px solid #0002;font-size:14.5px;line-height:1.45}.nlr i{flex:none;width:44px;font-style:normal;opacity:.7;font-variant-numeric:tabular-nums}.nlr.k1 span,.nlr.k3 span{color:var(--red)}.nlr.k2 span,.nlr.k3 span{font-weight:800}.nlr small{opacity:.7}
+.dgh.out::after{content:'放開就丟下';position:absolute;left:50%;top:100%;transform:translateX(-50%);white-space:nowrap;background:var(--red);color:#fff;font-size:13px;font-weight:800;padding:3px 9px;border-radius:5px}.dgout #panel,.dgout{cursor:grabbing}
+

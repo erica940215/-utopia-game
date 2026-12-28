@@ -2,7 +2,7 @@
 import {G,clamp} from './actors.js';
 import {TN} from './town.js';
 import {bldAt,dirty} from './stream.js';
-import {ITEMS,WEAPONS,BUILD,FT,wkey,gs} from './data.js';
+import {ITEMS,WEAPONS,BUILD,FT,COOK,wkey,gs} from './data.js';
 import * as O from './ops.js';
 import * as g from './game.js';
 import * as Bm from './base.js';
@@ -88,3 +88,6 @@ export function take(k,n){let m=0;const w=O.itm(k).w||.001;const L=spots().filte
 // 第一次帶東西回家時提醒一次
 let ht=0;
 export function hint(){if(G.M.hw||G.paused||G.drv||G.title||performance.now()-ht<1500)return;ht=performance.now();if(!atHome()||G.P.busy)return;if(outW()+trunks().reduce((s,c)=>s+O.wt(goods(G.S.cont['c'+c.id])),0)<14)return;G.M.hw=1;g.saveMeta();g.say('按倉庫鈕，可以一次把背包和車上的東西收進櫃子')}
+// 倉庫總覽的分類：食材和做好的料理分開，近戰、遠程、彈藥分開
+const RAWP=new Set(['flour','feed','sugar','tofu','cloth','cheese','butter','jam','pickle','kimch','bacon','ham','noodl']);let CKS=null;
+export function kind(k){const g=group(k),i=O.itm(k);if(g=='gun'){if(i.wp)return WEAPONS[i.wp].t=='gun'?'range':'melee';return i.cat=='投擲'?'range':'ammo'}if(g=='fresh'||g=='food'){if(k.startsWith('d.')||i.dish)return'dish';if(!CKS)CKS=new Set(COOK.map(c=>c.id).filter(c=>!RAWP.has(c)));const b=i.base||k;return CKS.has(b)&&!i.raw?'dish':'ing'}return g=='book'?'misc':g}

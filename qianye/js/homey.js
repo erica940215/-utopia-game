@@ -2,12 +2,12 @@
 import {A,T,U,prop} from './assets.js';
 import {X} from './gfx.js';
 import {G,rn,pick,clamp} from './actors.js';
-import {ITEMS} from './data.js';
+import {ITEMS,FNEW} from './data.js';
 import {bldAt} from './stream.js';
 import * as O from './ops.js';
 import {ask,RX} from './bus.js';
 import {sfx} from './sfx.js';
-export const CAP=6,LIVE=new Set('f_gld f_koi f_moo f_bln f_lch f_shr f_ayu f_cru f_til f_mut f_snk'.split(' '));
+export const CAP=6,LIVE=new Set([...'f_gld f_koi f_moo f_bln f_lch f_shr f_ayu f_cru f_til f_mut f_snk'.split(' '),...Object.keys(FNEW).filter(k=>FNEW[k].li)]);
 const say=(t,b)=>G.say(t,b),fish=b=>b.ex?.f||[];
 RX.tk=d=>{const b=G.B.find(b=>b.id==d.b);if(!b)return;const f=[...fish(b)];if(d.k){if(f.length<CAP)f.push(d.k)}else f.splice(d.i,1);b.ex={...b.ex,f}};
 export const title=b=>{const f=fish(b);if(!f.length)return'空的魚缸';const n={};for(const k of f)n[k]=(n[k]||0)+1;return'魚缸・'+Object.entries(n).map(([k,c])=>ITEMS[k].n+(c>1?' ×'+c:'')).join('、')};
