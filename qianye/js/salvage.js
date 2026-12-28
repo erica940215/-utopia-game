@@ -1,5 +1,5 @@
 // 4.5 拆解：武器、裝備、「其他」分類的東西拆成材料；報廢車和自己的車拆零件
-import {ITEMS,WEAPONS,modsOf,wkey} from './data.js';
+import {ITEMS,WEAPONS,RECIPES,modsOf,wkey} from './data.js';
 import {G,rn,lvl,gain} from './actors.js';
 import * as O from './ops.js';
 import * as g from './game.js';
@@ -19,13 +19,16 @@ const X_={smokes:{cloth:1},tag:{metal:1},watch:{parts:1,glassp:1},note:{cloth:1}
 const WD=/^(bat|sawbat|bokken|spear|axe|shovel|pickax|hammerw|scythe|pitch|sickle|oar|hockey|guitar|golf|torch|tomah|umbr|cleaver|sniper|dbl|lever|hunt22|shotgun|sawed|bow|cbow|slshot|xbow|rxbow|tommy|ak|akm|pipeg|stops)$/,EL=/^(taser|shockb|zapg|gauss|chainsaw|flamet)$/;
 const HARD=/^(helm|mhelm|rhelm|moto|hardh|fireh|vest|kevlar|platec|riot|legar|kneep|workb|spikg|weldg)$/,ELE=/^(nvg|headl)$/,LT=/^(jacket|leath|boots|workb|gloves|tglov|saddle|amj)$/,GL=/^(goggl|sungl|gasm|moto)$/;
 // 這樣東西拆得出什麼。不能拆就回傳 null
-export function yieldOf(k){const i=O.itm(k);if(!i?.n||i.live||i.cat=='任務')return null;const o={},ad=(a,n)=>{if(ITEMS[a]&&n>0)o[a]=(o[a]||0)+n};
- if(i.wp){const w=WEAPONS[i.wp];if(!w||i.wp=='fist'||i.wp=='c4')return null;const q=w.dur&&i.dur!=null?.45+.55*Math.min(1,i.dur/w.dur):1,W=i.w||1;if(w.t=='gun'){const wd=WD.test(i.wp);if(w.bow||/^(bow|cbow|slshot)$/.test(i.wp)){ad('wood',2);ad('rope',1)}else{ad('metal',R1(W*(wd?.6:.85)));if(wd)ad('wood',R1(W*.35));ad('parts',R1(W*.35));if(w.auto||W>4)ad('spring',2)}}else{const wd=WD.test(i.wp);if(wd){ad('wood',R1(W*.8*q));if(W>.9&&!/bokken|bat$|oar|guitar|torch|umbr/.test(i.wp))ad('metal',R1(W*.4*q))}else ad('metal',R1(W*.8*q));if(/umbr|torch/.test(i.wp))ad('cloth',1)}if(EL.test(i.wp)){ad('parts',2);ad('wire',1)}return o}
+// 做得出來的東西，同一種材料最多拿回七成五，不然可以一直做、一直拆來刷材料
+let RC=null;const rcp=k=>{if(!RC){RC={};for(const r of RECIPES){const id=r.w||r.id,o=RC[id]||(RC[id]={});for(const m in r.c){const v=r.c[m]/(r.q||1)*.75;o[m]=Math.min(o[m]??1e9,v)}}}return RC[k]};
+export function yieldOf(k){const y=raw(k);if(!y)return null;const c=rcp(O.itm(k).wp||O.itm(k).base||k);if(c)for(const m in y)if(c[m]!=null&&y[m]>c[m])y[m]=c[m]>=1?Math.floor(c[m]):+c[m].toFixed(2);return y}
+function raw(k){const i=O.itm(k);if(!i?.n||i.live||i.cat=='任務')return null;const o={},ad=(a,n)=>{if(ITEMS[a]&&n>0)o[a]=(o[a]||0)+n};
+ if(i.wp){const w=WEAPONS[i.wp];if(!w||i.wp=='fist'||i.wp=='c4')return null;const q=w.dur&&i.dur!=null?.45+.55*Math.min(1,i.dur/w.dur):1,W=i.w||1;if(w.t=='gun'){const wd=WD.test(i.wp);if(w.bow||/^(bow|cbow|slshot)$/.test(i.wp)){ad('wood',2);ad('rope',1)}else{ad('metal',R1(W*(wd?.6:.85)));if(wd)ad('wood',R1(W*.35));ad('parts',R1(W*.35));if(w.auto||W>4)ad('spring',2)}}else{const wd=WD.test(i.wp);if(wd){ad('wood',R1(W*.8*q));if(W>.9&&!/bokken|bat$|oar|guitar|torch|umbr|spear/.test(i.wp))ad('metal',R1(W*.4*q))}else ad('metal',R1(W*.8*q));if(/umbr|torch/.test(i.wp))ad('cloth',1)}if(EL.test(i.wp)){ad('parts',2);ad('wire',1)}return o}
  if(i.cat=='裝備'||i.cat=='狗用品'){if(X_[k])return{...X_[k]};const W=i.w||.3;if(HARD.test(k)){ad('metal',R1(W*.7));ad('cloth',1)}else if(LT.test(k)){ad('lthr',R1(W*.9));ad('cloth',1)}else ad('cloth',R1(W*2.6+.6));if(/^(vest|kevlar|platec|riot)$/.test(k))ad('cloth',2);if(ELE.test(k)){ad('parts',k=='nvg'?3:1);ad('batt',1)}if(GL.test(k))ad('glassp',1);if(/^(rainc|rainb|hazmat|goggl)$/.test(k))ad('plas',2);return o}
  if(k in X_)return X_[k]?{...X_[k]}:null;if(i.cat=='書')return{cloth:2,glue:1};if(k.startsWith('sp_'))return{wood:R1((i.w||.3)*.4+.6),cloth:1};if(k.startsWith('reel'))return{plas:2,metal:1};if(i.cat=='種子')return null;if(i.cat=='收藏')return{metal:1,plas:1};return null}
 // 拆 n 個。技能高一點，拿回來的多一點
 const gainOf=(k,n)=>{const y=yieldOf(k);if(!y)return null;const o={},m=Math.max(lvl('mech'),lvl('carp'));for(const a in y){let v=y[a]*n*(1+.03*m);v=Math.floor(v)+(Math.random()<v%1?1:0);if(v>0)o[a]=v}const i=O.itm(k);if(i.wp&&i.m)for(const q of modsOf({id:i.wp,m:i.m}))o[q]=(o[q]||0)+n;return o};
-export const text=(k,n=1)=>{const y=yieldOf(k);return y?Object.entries(y).map(([a,v])=>`${ITEMS[a].n} ${v*n}`).join('、'):''};
+export const text=(k,n=1)=>{const y=yieldOf(k);return y?Object.entries(y).map(([a,v])=>v<1?`${ITEMS[a].n}（不一定有）`:`${ITEMS[a].n} ${v*n}`).join('、'):''};
 // 從背包拆：k 是東西的編號，武器用 #第幾把
 export function bag(k,n=1){const S=G.S;let id=k,w=null;if(k[0]=='#'){w=S.weps[+k.slice(1)];if(!w)return;id=wkey(w);n=1}else n=Math.min(n,S.inv[k]||0);if(!(n>0)||!yieldOf(id))return;run(id,n,()=>{if(w){const i=S.weps.indexOf(w);if(i<0)return null;const am=WEAPONS[w.id].ammo;S.weps.splice(i,1);if(S.cur==i)S.cur=-1;else if(S.cur>i)S.cur--;G.P.setW();const o=gainOf(id,1);if(am&&w.mag>0)o[am]=(o[am]||0)+w.mag;return o}n=Math.min(n,S.inv[k]||0);if(!n)return null;O.take(k,n);return gainOf(id,n)},o=>{for(const a in o)O.give(a,o[a])})}
 // 從倉庫拆：材料直接放回倉庫

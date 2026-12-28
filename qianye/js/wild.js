@@ -23,6 +23,8 @@ export function gen(X0=0){const r=R0({v:77123+X0}),L=[['herb4','herb',X0?34:64,1
  // 鹿群住的地方
  SP.length=0;const q=R0({v:5511+X0});for(let t=0;SP.length<(X0?4:9)&&t<6000;t++){const x=X0+14+q()*(gw()-X0-28),z=14+q()*(H-28);if(!frst(x,z)||!open(x,z,1.5)||SP.some(s=>Math.hypot(s.x-x,s.z-z)<62)||[[14,0],[-14,0],[0,14],[0,-14]].some(([a,b])=>onRoad(x+a,z+b)))continue;const n=2+(q()*3|0),i=SP.length;SP.push({i,x,z,n,st:q()<.55})}}
 const SP=[];export const spots=()=>SP;
+// 鹿群的地方後來蓋了別的（煉油廠、新街區）：那一群就不出現。只做記號，編號不變
+export function clean(bad){let n=0;for(const s of SP){s.no=bad(s.x,s.z)||bldAt(s.x,s.z)||onRoad(s.x,s.z)||TN.pads.some(p=>!p.y&&(p.m=='concrete'||p.m=='asphalt')&&Math.abs(s.x-p.x)<p.w/2&&Math.abs(s.z-p.z)<p.d/2)?1:0;n+=s.no}return n}
 const BACK=6; // 打到的鹿幾天後又有新的
 const alive=(i,j)=>{const v=G.S.px?.['w'+i+'_'+j];return!v||G.S.day-v>=BACK};
 // ---- 一隻野生動物
@@ -41,7 +43,7 @@ class Wild{constructor(k,s,x,z,id){this.k=k;this.id=id;this.b=animal(k,s);this.x
 let al=0;const AC=new Map();let sT=0,fox=null,F_=null;
 export function clear(){for(const e of AC.values())e.kill();AC.clear();fox?.a.kill();fox=null;G.wl=[];sT=0}
 export function tick(dt){const S=G.S,P=G.P;if(!S||G.title)return;if(G.un){G.wl=[];return}
- if((sT-=dt)<=0){sT=.6;const see=new Set();for(const s of SP){if(Math.hypot(s.x-P.x,s.z-P.z)>86)continue;for(let j=0;j<s.n;j++){const id='w'+s.i+'_'+j;const e=AC.get(id);if(e){if(!e.dead||e.dT<150)see.add(id);continue}if(!alive(s.i,j)||G.phase=='prep')continue;const a=j*2.4+s.i,r=2+j*1.6;let x=s.x+Math.sin(a)*r,z=s.z+Math.cos(a)*r;if(Gd.blocked(x,z)){x=s.x;z=s.z}AC.set(id,new Wild(j==0&&s.st?'stag':'deer',j>1?1:0,x,z,id));see.add(id)}}
+ if((sT-=dt)<=0){sT=.6;const see=new Set();for(const s of SP){if(s.no||Math.hypot(s.x-P.x,s.z-P.z)>86)continue;for(let j=0;j<s.n;j++){const id='w'+s.i+'_'+j;const e=AC.get(id);if(e){if(!e.dead||e.dT<150)see.add(id);continue}if(!alive(s.i,j)||G.phase=='prep')continue;const a=j*2.4+s.i,r=2+j*1.6;let x=s.x+Math.sin(a)*r,z=s.z+Math.cos(a)*r;if(Gd.blocked(x,z)){x=s.x;z=s.z}AC.set(id,new Wild(j==0&&s.st?'stag':'deer',j>1?1:0,x,z,id));see.add(id)}}
   for(const[id,e]of AC)if(!see.has(id)&&Math.hypot(e.x-P.x,e.z-P.z)>60||e.gone){e.kill();AC.delete(id)}}
  G.wl=[];for(const e of AC.values()){const d=Math.hypot(e.x-P.x,e.z-P.z);e.b.root.visible=d<70;if(d<90){e.ac=(e.ac||0)+dt;if(d>30&&e.ac<.08)continue;e.update(e.ac);e.ac=0}if(!e.dead)G.wl.push(e)}
  foxTick(dt);if(fox&&!fox.a.dead)G.wl.push(fox.a)}
