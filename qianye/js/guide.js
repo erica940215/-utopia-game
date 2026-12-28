@@ -76,9 +76,9 @@ const T=[
  {s:'B',k:'nail',t:'加固所有門窗',d:()=>{const m=mats(),n=openings().length,d=nailed(),g_=openings().some(o=>o.gone),wd_=Math.max(0,m.wood[0]-m.wood[1]-have('wood')),nl=Math.max(0,m.nails[0]-m.nails[1]-have('nails'));return`靠近門或窗戶，按「釘木板」，每一扇至少一次。材料會自己從櫃子拿。已經釘好 ${d}/${n} 扇。${g_?'門板沒了的要先重做門板。':''}${wd_||nl?`材料還差${wd_?` 木板 ${wd_} 片`:''}${nl?` 釘子 ${nl} 根`:''}。`:''}`},ok:()=>nailed()>=openings().length,at:()=>{if(G.un)return null;const o=best(openings().filter(o=>!bd(o)),o=>dist(o.x,o.z));return o&&dist(o.x,o.z)<60?[o.x,1.9,o.z,o.k=='win'?'窗戶':'門']:null},end:['加固任務完成','家裡每一扇門窗都釘好了']},
  {s:'C',k:'stat',t:'看身體狀況',d:()=>`打開「身體」${touch()?'':`（按 ${Ks.t('KeyK')}）`}，上面會寫飽食度、水分、精神、心情各要怎麼恢復。看完按「看懂了」。`,ok:S=>S.flags.tbo},
  {s:'C',k:'bench',t:'用工作台做布繃帶',d:()=>`走到工作台按「製作」，選「醫療」的布繃帶，做一次。${have('cloth')>0?'':'要 1 塊布，拆床或沙發就有。'}`,ok:S=>S.flags.tbd,at:bench},
- {s:'C',k:'sew',t:'去下水道搜一次',d:()=>G.un&&!Bm.now()?'走到箱子、櫃子旁邊按「翻找」，搜一次就好。水裡也可以打撈，偶爾會有肥料。走在水裡比較吵。':'馬路上的圓形人孔蓋，走過去按「掀開人孔蓋」，再爬下去。底下很暗，記得帶手電筒。',ok:S=>S.flags.tsw,w:S=>S.phase=='prep'||day(S),at:()=>{if(G.un&&!Bm.now()){const c=Sw.nearCT(G.P.x,G.P.z);return c?[c.x,c.y+.7,c.z+Sw.UZ_,c.n]:null}if(G.un||G.drv)return null;const m=Sw.nearMH(G.P.x,G.P.z,400,m=>!Sw.covered(m));return m?[m.x,.6,m.z,'人孔蓋']:null}},
- {s:'C',k:'bld',t:'去別的房子搜一次',d:()=>'挑一棟房子走進去，靠近櫃子按「翻找」，搜一次就好。黃色小菱形是還沒翻的。門鎖著可以爬窗戶或撬開。',ok:S=>S.flags.tbl,w:S=>S.phase!='prep'&&day(S),at:()=>{const P=G.P,h=bldAt(P.x,P.z);if(G.drv||G.un)return null;if(h&&!h.own){const f=best(Sr.rest(h),f=>dist(f.x,f.z));if(f)return[f.x,(f.h||1)+.6,f.z,FT[f.t].n]}const b=best(TN.blds.filter(b=>b.kind=='house'&&!b.own&&!Sr.stat(b).ok),b=>dist(b.cx,b.cz));const d=b&&door(b);return d?[...d,'這家可以搜']:null}},
- {s:'D',k:'dusk',t:'等天黑',d:()=>`晚上 19:00 災變，大家都會變成殭屍。還有空可以再去買東西，或在院子種菜。${left().length?'剩下的功能引導，災變後再做。':''}${G.net?'':'準備好了就按快轉。'}`,ok:S=>S.phase!='prep',w:S=>S.phase=='prep'},
+ {s:'C',k:'sew',t:'去下水道搜一次',d:()=>G.un&&!Bm.now()?'走到箱子、櫃子旁邊按「翻找」，搜一次就好。水裡也可以打撈，偶爾會有肥料。走在水裡比較吵。':'馬路上的圓形人孔蓋，走過去按「掀開人孔蓋」，再爬下去。底下很暗，記得帶手電筒。',ok:S=>S.flags.tsw,lk:1,w:S=>S.phase!='prep'&&day(S),at:()=>{if(G.un&&!Bm.now()){const c=Sw.nearCT(G.P.x,G.P.z);return c?[c.x,c.y+.7,c.z+Sw.UZ_,c.n]:null}if(G.un||G.drv)return null;const m=Sw.nearMH(G.P.x,G.P.z,400,m=>!Sw.covered(m));return m?[m.x,.6,m.z,'人孔蓋']:null}},
+ {s:'C',k:'bld',t:'去別的房子搜一次',d:()=>'挑一棟房子走進去，靠近櫃子按「翻找」，搜一次就好。黃色小菱形是還沒翻的。門鎖著可以爬窗戶或撬開。',ok:S=>S.flags.tbl,lk:1,w:S=>S.phase!='prep'&&day(S),at:()=>{const P=G.P,h=bldAt(P.x,P.z);if(G.drv||G.un)return null;if(h&&!h.own){const f=best(Sr.rest(h),f=>dist(f.x,f.z));if(f)return[f.x,(f.h||1)+.6,f.z,FT[f.t].n]}const b=best(TN.blds.filter(b=>b.kind=='house'&&!b.own&&!Sr.stat(b).ok),b=>dist(b.cx,b.cz));const d=b&&door(b);return d?[...d,'這家可以搜']:null}},
+ {s:'D',k:'dusk',t:'等天黑',d:()=>`晚上 19:00 災變，大家都會變成殭屍。還有空可以再去買東西，或在院子種菜。${left().length?'另外兩項功能引導（下水道、房子搜索），屍變後才會開啟。':''}${G.net?'':'準備好了就按快轉。'}`,ok:S=>S.phase!='prep',w:S=>S.phase=='prep'},
  {s:'D',k:'night',t:'災變了，先躲在家裡',d:()=>`現在外面都是殭屍。第一晚先別出門：關門、關燈、拉上窗簾。累了走到床邊按「睡覺」，${G.net?'大家都睡下':'睡著後'}時間會走得很快。`,ok:S=>S.min>1440+300,w:S=>S.phase!='prep',at:()=>{const f=home().fur.find(f=>FT[f.t].sleep>=.9&&!f.gone);return f&&G.S.en<72&&bldAt(G.P.x,G.P.z)===home()?[f.x,1.2,f.z,'床']:null}},
  {s:'D',k:'horde',t:'準備第一波屍群',d:()=>'第 3 天晚上 22:00，一群殭屍會直接找上門，躲在哪都一樣。白天先補防禦：左邊的「家裡防禦」要到 100% 才夠，點它就會告訴你先補哪裡最有用。',ok:S=>S.hordes[0]?.done&&!G.atk,w:S=>S.day>=3||S.day==2&&S.flags.tg?.back},
  {s:'D',k:'loot',t:'天亮了，多搜幾棟',d:()=>`每一棟房子都能進去，不用錢。已經翻了 ${Math.min(6,cnt())}/6 個櫃子。`,ok:()=>cnt()>=6,w:S=>S.phase!='prep'&&day(S)},
@@ -95,6 +95,8 @@ let el=null,sh='',ex=0,cT=0,dn=0,ck=null;
 export const on=()=>!!(G.S&&!G.M.tut&&!G.title&&!G.over);
 const tg=S=>{if(!S.flags.tg||typeof S.flags.tg!='object'){const o=S.flags.tg={};/* 舊存檔：災變後才更新的，前面的採購就不用補了 */if(S.phase!='prep')for(const e of T)if(e.s=='A'||e.s=='B')o[e.k]=1}return S.flags.tg};
 const of=s=>T.filter(e=>e.s==s),fin=(S,s)=>of(s).every(e=>tg(S)[e.k]);
+// 下水道、房子搜索：屍變後才開啟
+const openC=S=>of('C').filter(e=>!e.lk||S.phase!='prep'||tg(S)[e.k]);
 const left=()=>of('C').filter(e=>!tg(G.S)[e.k]);
 // 災變後就買不到了，沒做完的初始任務算過去
 const late=S=>{const o=tg(S);if(S.phase!='prep'&&!fin(S,'A'))for(const e of of('A'))o[e.k]=1};
@@ -109,25 +111,26 @@ function next(){const S=G.S;if(ck?.k=='goal'){done(S,ck);return finish()}if(ck)d
 function finish(){G.M.tut=1;g.saveMeta();hide()}
 export function hide(){if(el&&!el.hidden){el.hidden=true;document.body.classList.remove('teach')}sh='';dn=0}
 export function skip(){finish();G.ui.hud();g.say('教學關掉了。設定裡可以再打開')}
-export function again(){G.M.tut=0;g.saveMeta();if(G.S){delete G.S.flags.tg;for(const k of['tst','tbo','tbd','tsw','tbl'])delete G.S.flags[k];ck=null;sh=''}flowSeen=false;end=0}
+export function again(){G.M.tut=0;g.saveMeta();if(G.S){delete G.S.flags.tg;for(const k of['tst','tbo','tbd','tsw','tbl','tul'])delete G.S.flags[k];ck=null;sh=''}flowSeen=false;end=0}
 export const saw=()=>{flowSeen=true};
 export function reset(){sh='';ck=null;dn=0;mv=0;lx=null;flowSeen=false;end=0;ex=0;bL=null}
 // 4.4 的教學是新的：以前學過的人，第一次開新的一輪時再帶一次
 export function fresh(){if(G.M.tv!==44){G.M.tv=44;if(G.M.tut){G.M.tut=0}g.saveMeta()}}
 // 做到了什麼：翻櫃子、做東西、入庫
-G.hooks.did=(k,a)=>{const S=G.S;if(!S||G.title)return;const F=S.flags;if(k=='store')F.tst=(F.tst||0)+1;else if(k=='bld'){if(g.live()&&a?.b&&!a.b.own)F.tbl=1}else if(k=='sew')F.tsw=1;else if(k=='craft'){if(a=='bandage'&&G.ui.benchNear?.())F.tbd=1}else if(k=='body')F.tbo=1};
+G.hooks.did=(k,a)=>{const S=G.S;if(!S||G.title)return;const F=S.flags;if(k=='store')F.tst=(F.tst||0)+1;else if(k=='bld'){if(g.live()&&a?.b&&!a.b.own)F.tbl=1}else if(k=='sew'){if(g.live())F.tsw=1}else if(k=='craft'){if(a=='bandage'&&G.ui.benchNear?.())F.tbd=1}else if(k=='body')F.tbo=1};
 // 正在教這一步嗎。下水道那一步，白天也可以掀人孔
 export const at=k=>on()&&ck?.k===k;
-G.hooks.tuSew=()=>on()&&fin(G.S,'B')&&!tg(G.S).sew;
+G.hooks.tuSew=()=>on()&&g.live()&&fin(G.S,'B')&&!tg(G.S).sew;
 // ---- 左邊清單。沒開教學的人只看到災變前的採購和加固
 export function tasks(S){const L=[],pre=S.phase=='prep',o=tg(S);late(S);const A=!fin(S,'A'),n=openings().length,d=nailed();
  if(pre&&(A&&on()||!on()&&!bought())){L.push({h:'初始任務'});L.push({ok:S.flags.vet&&S.flags.loan,t:'打電話籌錢（客廳）'});for(const e of buy())L.push({ok:e.ok,t:`${e.n} ${Math.min(e.have,e.need)}/${e.need} ${e.u}`,z:e.z});if(on()){L.push({ok:o.base||bought()&&parked(),t:'開車回地下室，下車'});L.push({ok:o.store,t:'東西放進倉庫'})}return L}
  if(d<n&&(pre||on()&&!o.nail)){L.push({h:'加固任務'});L.push({t:`加固門窗 ${d}/${n}`});return L}
- if(on()&&fin(S,'B')&&!fin(S,'C')){const C=of('C');L.push({h:`功能引導 ${C.filter(e=>o[e.k]).length}/4`});const nm={stat:'看身體狀況',bench:'工作台做布繃帶',sew:'下水道搜一次',bld:'房子搜一次'};for(const e of C)L.push({ok:o[e.k],t:nm[e.k]+(!o[e.k]&&e.w&&!e.w(S)?e.k=='bld'&&pre?'（19:00 後）':'（天亮再去）':'')})}
+ if(on()&&fin(S,'B')&&!fin(S,'C')){const C=openC(S);L.push({h:`功能引導 ${C.filter(e=>o[e.k]).length}/${C.length}`});const nm={stat:'看身體狀況',bench:'工作台做布繃帶',sew:'下水道搜一次',bld:'房子搜一次'};for(const e of C)L.push({ok:o[e.k],t:nm[e.k]+(!o[e.k]&&e.w&&!e.w(S)?'（天亮再去）':'')})}
  return L}
-function draw(ok){const S=G.S,e=ck;if(!e)return;const L=of(e.s),n=e.s=='C'?L.filter(q=>tg(S)[q.k]).length+(ok?0:1):L.indexOf(e)+1;el.hidden=false;el.classList.toggle('ok',!!ok);el.classList.toggle('min',!ok&&ex<=0);document.body.classList.toggle('teach',!ok&&ex>0);el.children[0].innerHTML=`<i>${ok?'✓':NM[e.s]}${ok||L.length<2?'':` ${n}/${L.length}`}</i>${ok?'做到了':e.t}`;const d=ok?e.t:e.d(S);if(el.children[1].textContent!==d)el.children[1].textContent=d;sh=e.k}
+function draw(ok){const S=G.S,e=ck;if(!e)return;const L=e.s=='C'?openC(S):of(e.s),n=e.s=='C'?L.filter(q=>tg(S)[q.k]).length+(ok?0:1):L.indexOf(e)+1;el.hidden=false;el.classList.toggle('ok',!!ok);el.classList.toggle('min',!ok&&ex<=0);document.body.classList.toggle('teach',!ok&&ex>0);el.children[0].innerHTML=`<i>${ok?'✓':NM[e.s]}${ok||L.length<2?'':` ${n}/${L.length}`}</i>${ok?'做到了':e.t}`;const d=ok?e.t:e.d(S);if(el.children[1].textContent!==d)el.children[1].textContent=d;sh=e.k}
 let ar=null;
-export function tick(dt){if(!el){el=$('#guide');el.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(e.target.closest('.gx'))return skip();ex=ex>0?0:12;draw()})}
+let uT=0;
+export function tick(dt){if((uT-=dt)<0){uT=2;const S=G.S;/* 屍變後過一下子，說一聲又多了兩項 */if(S&&on()&&g.live()&&!S.flags.tul&&S.min>1165){S.flags.tul=1;if(S.day<=1&&fin(S,'B')&&!fin(S,'C'))g.say('功能引導開啟了兩項：下水道、房子搜索。天亮再去比較安全')}}if(!el){el=$('#guide');el.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(e.target.closest('.gx'))return skip();ex=ex>0?0:12;draw()})}
  const S=G.S;if(!on()||!G.P){if(!el.hidden)hide();return}
  const P=G.P;if(lx!=null&&!P.car)mv+=Math.min(1,Math.hypot(P.x-lx,P.z-lz));lx=P.x;lz=P.z;if(G.paused&&!G.net)return;
  if(dn>0){dn-=dt;if(dn<=0)next();return}
