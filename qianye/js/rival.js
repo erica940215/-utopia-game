@@ -5,7 +5,7 @@ import {X,fx,puff} from './gfx.js';
 import {G,rn,pick,clamp,angd,minD,people} from './actors.js';
 import {AO,TN,Gd} from './town.js';
 import {bldAt} from './stream.js';
-import {ITEMS,WEAPONS} from './data.js';
+import {ITEMS,WEAPONS,FT} from './data.js';
 import {Folk,V as FV,route,photo,look} from './folk.js';
 import {Field} from './nav.js';
 import {Track} from './net.js';
@@ -19,6 +19,7 @@ import * as U_ from './dogup.js';
 import * as Df from './def.js';
 import * as Hs from './stash.js';
 import * as Sw from './sewer.js';
+import * as Bm from './base.js';
 import * as Kit from './kit.js';
 import * as g from './game.js';
 import {character} from './assets.js';
@@ -127,13 +128,12 @@ export function hour(h){const S=G.S;let r=S.rv;if(!g.live()||!G.auth||S.lr===0)r
 function morning(){const S=G.S,r=st();r.pt=0;restock();if(S.day%2==0)for(let i=0;i<3;i++)fillBox(i);
  if(alive().length<=1)return disband();
  const i=r.m.findIndex(d=>d&&S.day-d>=2);if(i>=0){r.m[i]=0;r.gn[i]=(r.gn[i]||0)+1}
- if(r.ms>0){/* 箱子少了東西 */if(Math.random()<.35+Math.min(.35,r.ms/400)){rep(-12);grudge(18);say('廢車場的人發現箱子被翻過，他們懷疑是你',1);news('rvsteal',{n:0})}r.ms=0}
  if(!r.q&&S.day>r.qd)newQ();else if(r.q&&!r.q.o&&S.day-r.qd>=2)newQ()}
 export function disband(){const r=st();if(!r||r.ax)return;r.ax=G.S.day+4;r.al=0;r.rd=null;r.q=null;say('廢車場剩下的人連夜走了');log('廢車場的人散了。');for(const q of R.values())if(!q.dead&&q.md=='camp')q.leave_()}
 // 三個箱子
 const BX=i=>'rvs'+i;
 function fillBox(i,all){const S=G.S,o=S.cont[BX(i)]||(S.cont[BX(i)]={});if(!all&&Object.keys(o).length>5)return;const sd='rv'+i+'.'+S.day+'.'+(st().gn[0]||0);const A_=O.roll(['armory','tools','ward'][i],sd,1.4),B_=O.roll(['drawer','kitchen','kitchen'][i],sd+'b',1.2);for(const q of[A_,B_])for(const k in q)if(ITEMS[k]?.cat!='任務')o[k]=(o[k]||0)+q[k];bv=null}
-let bv=null;const boxV=()=>{let v=0;for(let i=0;i<3;i++){const c=G.S.cont[BX(i)]||{};for(const k in c)v+=val(k)*c[k]}return v};
+let bv=null;
 
 // ---- 據點的樣子。離得夠近才擺出來
 const PR=[['rv_flag',467.2,503.6,0,.16,.16],['rv_wall',476.6,503.9,.04,1.15,.12,1],['rv_wall',479,504,-.03,1.15,.12,1],['rv_wall',465.2,501.2,HP+.05,.12,1.15,1],['rv_wall',465.1,498.8,HP,.12,1.15,1],['rv_stall',481.4,500.9,-HP,.55,1.15],['rv_fire',477.6,498.6,.4,.32,.32],['rv_tower',484.1,502.6,0,.86,.86],['tcrate',485.6,498.4,HP,.4,.55],['scrate',472.6,496.2,.5,.45,.45],['tcrate',485.5,490.6,.3,.55,.45],['u_radio',482.05,501.6,-1.2]];
@@ -244,18 +244,25 @@ let warnT=0,aimT=0,melT=0;
 
 // ---- 得罪他們。回傳 true 表示真的翻臉
 function offend(k,r,P){const s=st(),t=G.S.min;if(!s)return true;if(k=='shot'||k=='car'){if(!(s.wn>t-120)){s.wn=t;rep(-6);r?.say2(k=='car'?'會不會開車啊！':'喂！看好你的槍！');say('廢車場的人警告你，再一次就翻臉',1);return false}}rep(k=='steal'?-22:-16);grudge(k=='steal'?30:20);s.hs=t+300;s.al=0;for(const q of R.values())if(!q.dead&&q.md=='camp'){q.saw=8;q.lx=P?.x;q.lz=P?.z;q.act=null;q.path=null}sfx('mad1',.6,1,r?.x,r?.z);say('他們翻臉了！離開廢車場，或把他們打倒',1);return true}
-// 有沒有人看到你翻箱子
-function theft(v){const s=st();let i=0,bd=9,P=null;for(const p of people())BXP.forEach((b,j)=>{const d=Math.hypot(p.x-b[0],p.z-b[1]);if(d<bd){bd=d;P=p;i=j}});if(!P||hostile())return;let w=null;for(const r of R.values()){if(r.dead||r.md!='camp')continue;const dx=P.x-r.x,dz=P.z-r.z,d=Math.hypot(dx,dz)||.01;if(d>(P.crouch?8.5:13)+(r.tw?5:0))continue;const f=Math.sin(r.ry)*dx/d+Math.cos(r.ry)*dz/d;if(d>2.6&&f<-.1)continue;if(d>1.2&&Gd.los(r.x,r.z,dx/d,dz/d,d)<d-.5)continue;w=r;break}if(w){w.say2('小偷！');offend('steal',w,P);news('rvsteal',{n:w.p.n})}else{s.ms+=v;if(P===G.P)g.say('沒有人看到……')}}
+// 拿了據點裡的東西。被看到會翻臉；沒被看到他們也會發現少了東西，好感度照樣扣，只是扣得比較少
+export const LOW=-20;
+function theft(v,q,P){const s=st();if(!P||hostile())return;let w=null;for(const r of R.values()){if(r.dead||r.md!='camp')continue;const dx=P.x-r.x,dz=P.z-r.z,d=Math.hypot(dx,dz)||.01;if(d>(P.crouch?8.5:13)+(r.tw?5:0))continue;const f=Math.sin(r.ry)*dx/d+Math.cos(r.ry)*dz/d;if(d>2.6&&f<-.1)continue;if(d>1.2&&Gd.los(r.x,r.z,dx/d,dz/d,d)<d-.5)continue;w=r;break}
+ if(w){w.say2('小偷！');offend('steal',w,P);news('rvsteal',{n:w.p.n});return}const n=Math.min(12,Math.max(2,Math.round(v/22)));grudge(n*.7);rep(-n);say(`沒有人看到，但他們會發現東西少了。好感度 −${n}（現在 ${s.rep}）${s.rep<=LOW?'。太低了，他們會去你家算帳':''}`,1)}
+// 據點裡每一個能放東西的地方：三個箱子、辦公室和院子裡的櫃子
+let YF=null,YT=null;const yardF=()=>{if(YT===TN.fur&&YF)return YF;YT=TN.fur;YF=[];const y=TN.blds.find(b=>b.name=='廢車場辦公室');for(const f of TN.fur.values())if(FT[f.t]?.cap&&(f.b===y&&y||Math.hypot(f.x-C.x,f.z-C.z)<24))YF.push(f);return YF};
+const vals=()=>{const m=new Map(),sm=c=>{let v=0;for(const k in c||{})if(c[k]>0&&ITEMS[k.startsWith('w:')?'':k]?.cat!='任務')v+=val(k)*c[k];return v};for(let i=0;i<3;i++)m.set(BX(i),[sm(G.S.cont[BX(i)]),BXP[i][0],BXP[i][1]]);for(const f of yardF())if(!f.gone)m.set(f.id,[sm(O.peek(f)),f.x,f.z]);return m};
+function watch(){const V=vals();if(bv)for(const[k,q]of V){const o=bv.get(k);if(!o||q[0]>=o[0]-.5)continue;const P=people().filter(p=>!p.dead).sort((a,b)=>Math.hypot(a.x-q[1],a.z-q[2])-Math.hypot(b.x-q[1],b.z-q[2]))[0];if(P&&Math.hypot(P.x-q[1],P.z-q[2])<5)theft(o[0]-q[0],q,P)}bv=V;
+ /* 第一次靠近他們的櫃子：先講清楚 */if(!G.S.flags.rvw&&!hostile()&&!G.P.dead)for(const q of V.values())if(Math.hypot(G.P.x-q[1],G.P.z-q[2])<1.9){G.S.flags.rvw=1;g.ui_.toast('這裡的東西是廢車場的人的。拿了會扣好感度，太低他們會去攻擊你家',1);break}}
 
 // ---- 夜襲
-function plan(){const S=G.S,r=st(),n=alive().length;if(n<3||S.day-r.ld<2||r.al||r.rd)return;if((S.hordes||[]).some(q=>!q.done&&q.day==S.day)||G.atk)return;const w=war();if(!(r.gr>=25||w))return;if(Math.random()>(w?.72:.3+r.gr/130))return;r.rd={t:Math.round(S.min+rn(150,385)),n:clamp(2+Math.floor(r.gr/28)+(S.day>10?1:0)-(S.diff==3?1:0),2,Math.min(6,n-1))}}
+function plan(){const S=G.S,r=st(),n=alive().length,w=war(),low=r.rep<=LOW;if(n<3||S.day-r.ld<2||r.al||r.rd)return;if((S.hordes||[]).some(q=>!q.done&&q.day==S.day)||G.atk)return;if(!(r.gr>=25||low))return;/* 好感度太低：隔一晚就來一次，幾乎一定會來。只是記仇的話看機率 */if(Math.random()>(low?[.92,1,1,.75][S.diff]:.3+r.gr/130))return;r.rd={t:Math.round(S.min+rn(low?70:150,low?300:385)),n:clamp((low?3:2)+(w?1:0)+Math.floor(r.gr/28)+(S.day>10?1:0)-(S.diff==3?1:0),2,Math.min(6,n-1)),w:low?1:0};if(low){say('廢車場的人今晚在收拾傢伙，像是要去什麼地方。把門窗顧好',1);log('廢車場的人對你很不滿，今晚可能會打過來。')}}
 // 從櫃子裡抓一把最值錢的。任務物品、擺出來的收藏不會動
 function swipe(c,m){const L_=Object.keys(c).filter(k=>c[k]>0&&okK(k)).map(k=>{const v=val(k)*Math.min(c[k],pack(k)*2);return[k,(v>220?v*.3:v)*rn(.5,1.5)]}).sort((a,b)=>b[1]-a[1]).slice(0,m),o=[];for(const[k]of L_){const n=clamp(Math.ceil([45,70,100,30][G.S.diff]/val(k)),1,Math.min(c[k],Math.max(1,Math.floor(7/(O.itm(k).w||.01)))));c[k]-=n;if(c[k]<=0)delete c[k];o.push([k,n])}G.src=null;return o}
 const spots=()=>Wh.spots().map(s=>({c:s.c,x:s.x,z:s.z,v:Object.keys(s.c).reduce((a,k)=>a+(okK(k)?val(k)*Math.min(s.c[k],12):0),0)})).filter(s=>s.v>8).map(s=>({...s,q:s.v*rn(.4,1.6)})).sort((a,b)=>b.q-a.q);
 const lst=o=>{const L_=Object.entries(o).sort((a,b)=>val(b[0])*b[1]-val(a[0])*a[1]);return L_.slice(0,3).map(([k,n])=>`${O.itm(k).n} ×${n}`).join('、')+(L_.length>3?` 等 ${L_.length} 樣`:'')};
 function guards(){const d=G.S.dog,H=TN.home,dh=d&&G.S.ldg&&d.st!='down'&&(d.st=='home'||Math.hypot((Dg.pos()?.x??d.x)-H.cx,(Dg.pos()?.z??d.z)-H.cz)<26);return{d:dh?d:null,k:dh&&U_.knows('guard'),w:F.on()?F.watch():0}}
-export function strike(n){const r=st(),S=G.S,H=TN.home;r.rd=null;r.ld=S.day;const who=people().filter(p=>!p.dead&&!Sw.isU(p.z)&&Math.hypot(p.x-H.cx,p.z-H.cz)<46);if(!who.length)return away(n);const a=Math.atan2(C.x-H.cx,C.z-H.cz)+rn(-.8,.8),L_=alive().filter(i=>i!=1&&i!=3&&(i!=0||war())),o=[];while(o.length<n&&L_.length)o.push(L_.splice(Math.floor(Math.random()*L_.length),1)[0]);if(!o.length)return;
- const tg=spots().slice(0,5);if(!tg.length)tg.push({c:{},x:H.cx,z:H.cz,v:0});Ra={t:0,k:0,n:o.length,got:{},tg,al:0,fx:H.cx+Math.sin(a)*31,fz:H.cz+Math.cos(a)*31};const G_=guards(),fm=F.on()?F.home().find(p=>p.ij<2&&F.task(p)=='guard'):null;if(G_.w)Ra.wn=[`${fm?.n||'守夜的人'}：外面有人影！`,'廢車場的人來了'];else if(G_.k)Ra.wn=[`${G_.d.n}對著外面叫個不停`,'有人靠近你家'];else if(G_.d)Ra.wt=[`${G_.d.n}突然站起來叫`,'有人在外面'];
+export function strike(n){const r=st(),S=G.S,H=TN.home;r.rd=null;r.ld=S.day;const who=people().filter(p=>!p.dead&&!Sw.isU(p.z)&&Math.hypot(p.x-H.cx,p.z-H.cz)<46);if(!who.length)return away(n);const a=Math.atan2(C.x-H.cx,C.z-H.cz)+rn(-.8,.8),L_=alive().filter(i=>i!=1&&i!=3&&(i!=0||war()||r.rep<=LOW)),o=[];while(o.length<n&&L_.length)o.push(L_.splice(Math.floor(Math.random()*L_.length),1)[0]);if(!o.length)return;
+ /* 東西在地下室的話，走到地板門那裡去拿 */const hat=Bm.hb()?.hat,tg=spots().map(s=>Sw.isU(s.z)?hat?{...s,x:hat.x,z:hat.z}:null:s).filter(Boolean).slice(0,5);if(!tg.length)tg.push({c:{},x:H.cx,z:H.cz,v:0});Ra={t:0,k:0,n:o.length,got:{},tg,al:0,fx:H.cx+Math.sin(a)*31,fz:H.cz+Math.cos(a)*31};const G_=guards(),fm=F.on()?F.home().find(p=>p.ij<2&&F.task(p)=='guard'):null;if(G_.w)Ra.wn=[`${fm?.n||'守夜的人'}：外面有人影！`,'廢車場的人來了'];else if(G_.k)Ra.wn=[`${G_.d.n}對著外面叫個不停`,'有人靠近你家'];else if(G_.d)Ra.wt=[`${G_.d.n}突然站起來叫`,'有人在外面'];
  o.forEach((i,j)=>{const p=L.spot(H.cx+Math.sin(a)*43,H.cz+Math.cos(a)*43,0,9,true)||[H.cx+Math.sin(a)*40,H.cz+Math.cos(a)*40];const q=R.get(i);if(q){q.kill();R.delete(i)}const m=new(Man())(i,'raid');m.x=m.px=p[0];m.z=m.pz=p[1];m.rl=j<(o.length>3?3:Math.max(1,o.length-1))?'loot':'cov';m.ti=j%Math.max(1,Math.min(tg.length,3));R.set(i,m);m.inZ(1)});if(Ra.wn)setTimeout(()=>{if(Ra)alarm(...Ra.wn)},900)}
 function alarm(t,s,net){if(!net){if(!Ra||Ra.al)return;Ra.al=1;send({a:'wk',t,s})}G.hooks.wake?.(t);G.ui.banner(t,s,true);sfx('sting',.7);if(G.S.dog&&Dg.live())sfx('bark1',.6,1,Dg.pos()?.x,Dg.pos()?.z)}
 function finish(){const q=Ra,r=st();Ra=null;FO=null;if(!r)return;for(const m of R.values())if(m.md=='raid'&&m.dead&&!m.cnt)m.cnt=1;const lost=Object.keys(q.got).length;if(lost){const t=lst(q.got);grudge(-32);rep(2);g.wban('他們跑了','被拿走 '+t,true);log(`廢車場的人半夜闖進來，拿走 ${t}。`);news('raid',{r:'lose',t,k:q.k})}else{grudge(-14);g.wban('把他們趕走了',q.k?`${q.k} 個人沒有回去`:'什麼都沒被拿走');log('廢車場的人半夜來過，被趕走了。');sfx('win',.6);for(const p of people())if(p===G.P)G.S.mood=Math.min(100,G.S.mood+6);news('raid',{r:'win',k:q.k})}}
@@ -276,7 +283,7 @@ export function tick(dt){const S=G.S;if(!S||G.title){if(R.size||P_)clear();retur
  if((wT-=dt)<0){wT=.5;const nb=on&&Math.hypot(G.P.x-C.x,G.P.z-C.z)<(P_?125:112)||on&&G.auth&&D_<100;if(nb&&!P_)build();else if(!nb&&P_)unbuild();
   if(G.auth&&g.live()){const r=st();if(on&&r.rd&&S.min>=r.rd.t){if(S.min>r.rd.t+200||G.atk)r.rd=null;else strike(r.rd.n)}
    for(let i=0;i<RO.length;i++){const q=R.get(i),w=on&&!r.m[i]&&D_<66;if(w&&!q){const m=new(Man())(i);m.place();m.px=m.x;m.pz=m.z;R.set(i,m)}else if(q&&(q.gone||q.md=='camp'&&!q.dead&&(!on||D_>74))){q.kill();R.delete(i)}else if(q?.dead&&!q.inz&&q.dn>70){q.kill();R.delete(i)}}
-   if(on){if(bv==null)bv=boxV();else{const v=boxV();if(v<bv-.5)theft(bv-v);bv=v}}}}
+   if(on&&D_<34)watch();else bv=null}}
  aimN=0;for(const r of R.values())if(r.aimq&&!r.aimq.m)aimN++;
  for(const r of R.values())r.update(dt);
  if(Ra){Ra.t+=dt;const L_=[...R.values()].filter(r=>r.md=='raid'),up=L_.filter(r=>!r.dead&&!r.gone);if(Ra.t>170||Ra.k>=Math.ceil(Ra.n*.6))for(const r of up)r.run_();if(!up.length)finish()}
@@ -305,4 +312,4 @@ export function rows(M){if(!R.size)return null;const o=[],c=CL();for(const r of 
 export function recvRows(L_,t){if(!G.S)return;const c=CL(),sn=new Set();for(const q of L_||[]){sn.add(q[0]);let r=R.get(q[0]);const x=q[1]/20,z=q[2]/20,f=q[8],n=name(q[0]);if(r&&(r.p.n!==n||r.dead&&!(f&4))){r.kill();R.delete(q[0]);r=null}if(!r){r=new(Man())(q[0]);r.tr=new Track(3);r.x=r.px=x;r.z=r.pz=z;R.set(q[0],r)}r.sn=performance.now();r.tr.push(t,[x,z,q[3]/30]);r.tw=q[4]/50;if(f&4&&!r.dead)r.dead_();r.lo=c[q[5]]||'Idle_Loop';r.up=c[q[6]]||r.lo;r.ts=q[7]/20;r.dr=!!(f&1);r.hidN=!!(f&2);r.saw=f&16?1:0;r.md=['camp','raid','aid','go'][f>>5&3];if(!r.dead)r.inZ(f&8?1:0);else r.inZ(1);r.tool(TL[q[9]]||'');r.hp=q[10]*r.max/100;r.aP=r.dr?{x:q[11]/10,z:q[12]/10,y:1.25}:null;r.hid=r.hidN}
  for(const[i,r]of R)if(!sn.has(i)&&performance.now()-(r.sn||0)>1500){r.kill();R.delete(i)}}
 export const mark=()=>here()?{x:C.x,z:C.z,c:hostile()?'#b5342a':st().al?'#2f8f6a':'#8a5a1c',nm:G.hooks.nmDay?.()?1:0,n:G.hooks.nmDay?.()?'今晚有夜市':hostile()?'廢車場的人（敵對）':st().al?'盟友':'廢車場的人'}:null;
-export const dbg=()=>({RO,Ra,plan,morning,appear,offend,theft,away,boxV,rep,grudge,newQ,restock,build,P_});
+export const dbg=()=>({RO,Ra,plan,morning,appear,offend,theft,away,vals,watch,rep,grudge,newQ,restock,build,P_});

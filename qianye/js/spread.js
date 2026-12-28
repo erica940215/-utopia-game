@@ -15,7 +15,7 @@ const cells=()=>{const l=TN.lab;if(CL===l&&C)return C;CL=l;C=[];let w=0;for(let 
 export const radius=f=>{if(f>=1)return 1e9;const c=cells(),q=f*(c.length-1),i=Math.floor(q),a=c[i][0],b=c[Math.min(c.length-1,i+1)][0];return Math.max(34,a+(b-a)*(q-i))};
 let rF=-1,rR=0,rL=null;
 export const R=()=>{const f=frac();if(f!==rF||rL!==TN.lab){rF=f;rL=TN.lab;rR=radius(f)}return rR};
-export const infd=(x,z)=>{const r=R();if(r>1e8)return true;if(z>UZ-2)z-=UZ;const l=TN.lab;return (x-l.cx)**2+(z-l.cz)**2<=r*r};
+export const infd=(x,z)=>{const r=R();if(r>1e8)return true;if(z>UZ-2)z-=UZ;for(const h of G.hot||[])if((x-h[0])**2+(z-h[1])**2<h[2]*h[2])return true;const l=TN.lab;return (x-l.cx)**2+(z-l.cz)**2<=r*r};
 G.hooks.infd=ST.infd=infd;G.hooks.going=going;
 // ---- 開始、讀檔
 let T0=0,was=null,sp=0,inn=false,vT=0;

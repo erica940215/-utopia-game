@@ -33,11 +33,21 @@ export const early=()=>!!G.S?.flags?.qg&&G.S.day<4;
 const fq=f=>f.q&&early()?f.q.filter(k=>!EQ.includes(k)):f.q;
 // 第 4 天早上：已經翻過的櫃子也要補進去
 export function lateQ(){const S=G.S;if(!S.flags.qg||S.flags.q4||S.day<4)return;S.flags.q4=1;for(const f of TN.fur.values()){const q=(f.q||[]).filter(k=>EQ.includes(k));if(!q.length)continue;f._g=null;const m=G.B.find(b=>b.fid==f.id);if(f.gone&&!m){const it={};for(const k of q)it[k]=1;G.hooks.dropAt?.(f.x,f.z,it);continue}if(!S.cont[f.id]&&!S.rg?.[f.id]&&!f.gone)continue;const c=S.cont[f.id]||(S.cont[f.id]=peek(f));for(const k of q)c[k]=(c[k]||0)+1}}
-export function peek(f){const S=G.S;if(!S)return null;if(S.cont[f.id])return S.cont[f.id];const n=Math.floor(Math.abs(S.rg?.[f.id]||0));if(f._s===S.seed&&f._n===n&&f._d===S.diff&&f._e===early()&&f._g)return f._g;const d=FT[f.t]||{};f._s=S.seed;f._n=n;f._d=S.diff;f._e=early();if(n)return f._g=reroll(f,n);const sh=LOOT[d.c]?.shop;return f._g=roll(d.c,f.id,(sh?1:[1.3,1.1,.85,1.55][S.diff])*(f.b?.own?1.2:1),fq(f))}
+// ---- 4.4 頭目區物資 +20%；建材倉庫另外 +10%、軍營的子彈另外 +20%。都照原本的數量各算各的再相加
+const PC=64;let zT=null,zL=null;
+const zones=()=>{if(zL&&zT===TN.blds)return zL;zT=TN.blds;const L=[],B=p=>TN.blds.find(b=>b.plan==p),ce=(b,k,o={})=>b&&L.push({k,x0:Math.floor(b.cx/PC)*PC,z0:Math.floor(b.cz/PC)*PC,x1:Math.floor(b.cx/PC)*PC+PC,z1:Math.floor(b.cz/PC)*PC+PC,...o});
+ for(const p of['hosp','police','church','lab','hsch'])ce(B(p),p);ce(B('ware'),'ware',{all:.1});ce(B('hangar'),'base',{am:.2});const t=B('term');if(t)L.push({k:'airport',x0:t.cx-140,z0:0,x1:t.cx+120,z1:PC*2});if(TN.plant){const p=TN.plant;L.push({k:'plant',x0:p.x0-2,z0:p.z0-2,x1:p.x1+2,z1:p.z1+4})}
+ for(const[x,z]of G.hooks.bossAt?.()||[])L.push({k:'port',x0:x-30,z0:z-30,x1:x+30,z1:z+30});return zL=L};
+export const zoneOf=f=>{const x=f.x,z=f.z;return zones().find(q=>x>=q.x0&&x<q.x1&&z>=q.z0&&z<q.z1)||null};
+// 某個櫃子裡的某樣東西是原本的幾倍
+export const mult=(f,k)=>{const z=f._bz===undefined?(f._bz=zoneOf(f)):f._bz;if(!z||f.b?.own)return 1;return 1+.2+(z.all||0)+(z.am&&ITEMS[k]?.cat=='彈藥'?z.am:0)};
+// 不是整數的部分用機率補，平均起來剛好。同一個櫃子每次算出來都一樣，多人才不會對不上。任務要用的東西不加
+const boost=(f,n,o)=>{if((f._bz===undefined?(f._bz=zoneOf(f)):f._bz)==null)return o;for(const k in o){if(ITEMS[k]?.cat=='任務'||ITEMS[k]?.one)continue;const v=o[k]*mult(f,k),i=Math.floor(v+1e-9);o[k]=i+(v-i>1e-9&&rng(f.id+'+'+n+k)()<v-i?1:0)}return o};
+export function peek(f){const S=G.S;if(!S)return null;if(S.cont[f.id])return S.cont[f.id];const n=Math.floor(Math.abs(S.rg?.[f.id]||0));if(f._s===S.seed&&f._n===n&&f._d===S.diff&&f._e===early()&&f._g)return f._g;const d=FT[f.t]||{};f._s=S.seed;f._n=n;f._d=S.diff;f._e=early();if(n)return f._g=reroll(f,n);const sh=LOOT[d.c]?.shop;return f._g=boost(f,0,roll(d.c,f.id,(sh?1:[1.3,1.1,.85,1.55][S.diff])*(f.b?.own?1.2:1),fq(f)))}
 // 還沒有人動過的樣子（多人對帳用）
-export const fresh=f=>{const n=Math.floor(Math.abs(G.S.rg?.[f.id]||0));if(n)return reroll(f,n);const d=FT[f.t]||{};return roll(d.c,f.id,(LOOT[d.c]?.shop?1:[1.3,1.1,.85,1.55][G.S.diff])*(f.b?.own?1.2:1),fq(f))};
+export const fresh=f=>{const n=Math.floor(Math.abs(G.S.rg?.[f.id]||0));if(n)return reroll(f,n);const d=FT[f.t]||{};return boost(f,0,roll(d.c,f.id,(LOOT[d.c]?.shop?1:[1.3,1.1,.85,1.55][G.S.diff])*(f.b?.own?1.2:1),fq(f)))};
 // 過幾天後補進來的：比原本少，任務物品不會再出現
-export const reroll=(f,n)=>roll(FT[f.t]?.c,f.id+'~'+n,[.75,.6,.5,.95][G.S.diff]);
+export const reroll=(f,n)=>boost(f,n,roll(FT[f.t]?.c,f.id+'~'+n,[.75,.6,.5,.95][G.S.diff]));
 export const cont=f=>{const S=G.S;return S.cont[f.id]||(S.cont[f.id]=peek(f))};
 ST.cont=peek;
 export const capOf=f=>f.cap||FT[f.t]?.cap||20;

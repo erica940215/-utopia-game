@@ -65,7 +65,7 @@ export function start(mode){const S=G.S,P=G.P,ui=G.ui;if(G.drv)return g.say('先
   if(bag){const o=out();const T=trial(L,o.it);const got={};for(const k in o.it){const n=o.it[k]-(T[k]||0);if(n>0){got[k]=n;kinds++}left+=T[k]||0}
    const cw=S.weps[S.cur],dead=new Set(),q={...got};for(const i of o.wi){const e=S.weps[i],x=WEAPONS[e.id],k=wkey(e);if(!(q[k]>0))continue;q[k]--;dead.add(e);if(x.ammo&&e.mag)O.give(x.ammo,e.mag)}S.weps=S.weps.filter(e=>!dead.has(e));S.cur=cw?S.weps.indexOf(cw):-1;P.setW();for(const k in got)if(!k.startsWith('w:'))O.take(k,got[k]);sent=got}
   const tr=car?trunks():[];for(const c of tr)kinds+=Object.keys(goods(S.cont['c'+c.id])).length;let r;if(G.auth)r=run({a:'in',it:sent,tr:tr.map(c=>'c'+c.id),x:P.x,z:P.z});else{r=0;for(const c of tr){const T=trial(L,goods(S.cont['c'+c.id]));for(const k in T)r+=T[k]}run({a:'in',it:sent,tr:tr.map(c=>'c'+c.id),x:+P.x.toFixed(1),z:+P.z.toFixed(1)})}
-  left+=r;sfx('drop',.8);sfx('pack',.6);g.say(left?`${kinds} 種東西入庫。櫃子滿了，還有 ${left} 個放不下`:`${kinds} 種東西入庫了`,left>0);ui.hud();ui.carUI?.()})}
+  left+=r;sfx('drop',.8);sfx('pack',.6);g.say(left?`${kinds} 種東西入庫。櫃子滿了，還有 ${left} 個放不下`:`${kinds} 種東西入庫了`,left>0);G.hooks.did?.('store');ui.hud();ui.carUI?.()})}
 // 試算：放不下的會剩多少。會用掉 L 的 free
 function trial(L,it){const T={};for(const k of byG(it)){const r=place(L,k,it[k],0);if(r>0)T[k]=r}return T}
 

@@ -67,7 +67,7 @@ function aimAt(R,b){const p=.05,lo=[b.x-b.hw-p,b.y0,b.z-b.hd-p],hi=[b.x+b.hw+p,b
 // ---- 容器
 // 搜索技能：第一次翻開時，有機會多拿到一些
 const more=f=>{if(f.b?.own)return;gain('srch',1.2);if(Math.random()>=extraP(lvl('srch')))return;const c=O.cont(f),L=Object.keys(c).filter(k=>c[k]>0&&!k.startsWith('w:')&&ITEMS[k]&&!ITEMS[k].one&&ITEMS[k].cat!='任務'&&!ITEMS[k].car&&!ITEMS[k].mod);if(!L.length)return;const k=pick(L);c[k]+=Math.max(1,Math.round(c[k]*.4))};
-const openC=(f,n,cap,o={})=>{const S=G.S;const nw=!Sr.opened(f);const go=()=>{O.cont(f);const e=nw||o.buy?Sr.open(f,o.buy):0;if(nw&&!o.buy)more(f);if(e)say(`${f.b.n||'這棟'}搜完了。大約 ${Sr.days()} 天後，可能又會有東西`);G.ui.open('cont',{id:f.id,n,cap,f,...o})};if(!nw||o.buy)return go();g.busy(.95*(1-.04*lvl('srch'))*(lvl('srch')>=3?.6:1),'翻找'+n,()=>{go();sfx('open',.5)},{anim:'Interact'})};
+const openC=(f,n,cap,o={})=>{const S=G.S;const nw=!Sr.opened(f);const go=()=>{O.cont(f);const e=nw||o.buy?Sr.open(f,o.buy):0;if(nw&&!o.buy)G.hooks.did?.('bld',f);if(nw&&!o.buy)more(f);if(e)say(`${f.b.n||'這棟'}搜完了。大約 ${Sr.days()} 天後，可能又會有東西`);G.ui.open('cont',{id:f.id,n,cap,f,...o})};if(!nw||o.buy)return go();g.busy(.95*(1-.04*lvl('srch'))*(lvl('srch')>=3?.6:1),'翻找'+n,()=>{go();sfx('open',.5)},{anim:'Interact'})};
 const lights=(b)=>{const S=G.S;S.off[b.id]=S.off[b.id]?0:1;G.ltT=0;sfx('click',.7);say(S.off[b.id]?'關燈':g.powered(G.P.x,G.P.z)?'開燈':'沒電，燈不會亮')};
 function furT(f,m){const d=FT[f.t],S=G.S,P=G.P,b=f.b||bldAt(f.x,f.z),L_=[],prep=!g.live();const q=(n,do_,off)=>L_.push({n,do:do_,off:off||null});const pw=g.powered(f.x,f.z),mine=!!m||b?.own,pub=prep&&!mine;const c=S.cont[f.id];const emp=c&&!Object.keys(c).length;
  const sit=()=>{sitOn(f);say('坐下休息。往任何方向走就會站起來')};
