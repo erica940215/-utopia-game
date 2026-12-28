@@ -78,7 +78,7 @@ export const ZT={
  rat:{n:'感染老鼠',hp:1,spd:4.3,dmg:3.4,rate:1.25,v:['rat'],s:.3,rat:1,xp:.5},
 };
 // 聲音傳多遠（乘在原本的公尺數上）。喇叭、爆炸、誘餌照舊
-export const VERS='4.5';// 標題畫面上的版本
+export const VERS='4.5.1';// 標題畫面上的版本
 export const NZK={step:.8,hit:.8,build:.8,hammer:.8,bang:.85,break:.85,glass:.85,voice:.8,gun:.9,car:.88,crash:.9};
 export const HORDES=[{day:3,n:'便利街屍群',size:18,mix:{walker:9,runner:1}},{day:5,n:'地鐵站屍群',size:26,mix:{walker:8,runner:2}},{day:7,n:'體育館屍群',size:36,mix:{walker:7,runner:2,brute:1}},{day:9,n:'高速公路屍群',size:44,mix:{walker:6,runner:2,armor:2,scream:1}},{day:11,n:'市政廳屍群',size:50,mix:{walker:6,runner:3,armor:2,brute:1,scream:1}},{day:14,n:'百萬屍潮',size:68,mix:{walker:6,runner:3,armor:3,brute:2,scream:1},boss:1}];
 export const PERKS={money:{n:'先見之明',d:'開局多 $400',max:5,c:3},pack:{n:'負重訓練',d:'背包多背 4 公斤',max:4,c:2},gun:{n:'射擊記憶',d:'槍械傷害 +8%，開局射擊技能 +1',max:4,c:3},hand:{n:'工兵本能',d:'建造省 8% 材料，開局木工、機械 +1',max:4,c:3},body:{n:'老兵體魄',d:'生命上限 +10，耐力消耗 -6%',max:5,c:2},immune:{n:'抗體',d:'被咬後感染機率 -12%，惡化變慢',max:4,c:4},clue:{n:'記得的地方',d:'開局就知道 2 個藏匿點的位置',max:3,c:3},gear:{n:'床底的箱子',d:'開局帶手槍和 48 發子彈，再升一級換成霰彈槍',max:2,c:5}};
@@ -757,3 +757,6 @@ LOOT.seafd.t.push(['f_hom',4,1,3],['f_sau',4,1,4],['f_swc',2,1,2],['f_bbr',1.6,1
 // 所有家具都能搬。只有固定在牆上、或和任務有關的除外
 export const FIXD=new Set(['tank','vlt','bars','pump','sdep','carou']);
 {const W={fridge:70,stovek:55,ksink:45,kd:28,kc2:30,kup:18,tvst:20,tvst2:20,fire:90,toilet:30,bsink:22,bath:75,shower:40,dump:80,mail:12,wbench:45,mapt:30,radio:30,phone:3,server:60,vend:85,stove:70,counter:60,ktable:35,desk2:32,cooler:75,swing:45,slide:45,rug:6,rugr:6,piano:95,gsafe:70,atm:90,xray:95,board:14,altar:45,altar2:35,drm2:18,fcr:6,gearb:14,canpl:60,pdrum:35,flws:14,mirw:22,drumb:26};for(const k in FT)if(!FT[k].wt&&!FIXD.has(k))FT[k].wt=W[k]||(FT[k].cap>60?48:34)}
+// 4.5.1 近戰打得到的範圍：量過每把武器揮動時尖端掃到哪裡，照模型放大 5%～10%。[距離 +%, 左右 +%]
+const MRG={fist:[5,5],knife:[7,5],hammerw:[6,10],crow:[10,10],wrenchw:[9,10],machete:[6,7],bat:[9,7],axe:[7,10],spear:[7,5],shovel:[7,10],pan:[9,5],baton:[7,5],pipew:[8,10],cleaver:[6,5],katana:[8,7],sawbat:[9,10],guitar:[9,7],pickax:[8,10],chainsaw:[8,5],taser:[7,5],chainw:[5,5],flail:[5,7],sickle:[6,5],scythe:[6,5],golf:[10,10],knuck:[6,5],torch:[6,10],shieldw:[5,5],pitch:[7,5],bokken:[10,10],rapier:[5,5],saber:[9,5],mace:[8,10],tomah:[6,10],icep:[8,10],hook:[7,5],stops:[6,5],oar:[8,5],hockey:[9,7],umbr:[9,5],gsword:[7,5],anchorw:[9,5],shockb:[9,10],hookw:[7,10]};
+for(const k in WEAPONS){const w=WEAPONS[k];if(w.t!='melee')continue;const[r,a]=MRG[k]||[7,7];/* 一次能打幾隻不變 */w.mx=w.mx||(w.arc>1?3:1);w.range=+(w.range*(1+r/100)).toFixed(3);w.arc=+(w.arc*(1+a/100)).toFixed(3)}
