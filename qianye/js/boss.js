@@ -213,3 +213,5 @@ export function tick(dt){const S=G.S,P=G.P;if((hoT-=dt)<0){hoT=1;hot()}
  if(minD(clamp(P.x,PL.x0,PL.x1),clamp(P.z,PL.z0,PL.z1))<1||pl){const k='rg'+(S.flags.bncol||0);if(!S.flags[k]&&people().some(p=>Math.hypot(p.x-PL.gx,p.z-PL.gz)<60)){S.flags[k]=1;for(const[x,z,ty]of[[168,550,'armor'],[158,555,'walker'],[172,560,'brute'],[143,546,'runner'],[131,548,'walker'],[121,540,'armor'],[110,549,'walker'],[104,536,'armor'],[98,549,'runner'],[93,556,'brute'],[86,540,'walker'],[90,551,'armor'],[128,552,'crawler'],[114,558,'walker'],[162,536,'walker']]){const p=free(x,z);G.mz.push({x:p[0],z:p[1],t:ty})}}}}
 // 首領不會變成遠處的普通殭屍
 export const isB=z=>!!z.t?.bid;
+// 4.5 大門兩旁的牆原本各少了一公尺，人鑽得過去。補上，一定要刷卡才進得去
+export function seal(){for(const s of[-1,1]){const p=prop('x_wallh',PL.gx+s*4.98,PL.z0+s*.012,PI,{see:true,pad:1,k:1});if(p?.c)Gd.solid(PL.gx+s*5.45,PL.z0,.62,.24,{see:true})}}

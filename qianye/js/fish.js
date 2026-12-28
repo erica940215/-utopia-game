@@ -2,7 +2,7 @@
 import {A,T,prop} from './assets.js';
 import {X,fx} from './gfx.js';
 import {G,rn,pick,lvl,gain,clamp,angd,shm} from './actors.js';
-import {ITEMS} from './data.js';
+import {ITEMS,FNEW} from './data.js';
 import * as O from './ops.js';
 import * as g from './game.js';
 import * as Wt from './water.js';
@@ -19,9 +19,9 @@ export const FI={f_cru:{p:.12,kg:[.15,.7],lake:3,wood:3,park:5,farm:6,town:5},f_
  f_shr:{p:.05,kg:[.01,.05],lake:1.5,wood:3,farm:2,town:1,park:1},f_lch:{p:.1,kg:[.04,.16],wood:2,farm:5,town:3,park:1},f_ayu:{p:.3,kg:[.08,.32],wood:5,t:'d'},f_crb:{p:.3,kg:[.1,.36],lake:2,wood:2.5,t:'n'},f_snk:{p:.66,kg:[.8,3.6],lake:1.6,wood:1,farm:2,town:1,t:'nr'},f_gra:{p:.74,kg:[2,11],lake:2.2,farm:2.5,town:1},f_tur:{p:.55,kg:[.6,3.2],farm:1.2,town:1.2,park:.8,lake:.8},f_gld:{p:.05,kg:[.02,.09],park:2.2},f_moo:{p:.62,kg:[.3,1.3],wood:1.3,lake:.45,t:'N'},f_stu:{p:1,kg:[18,72],lake:.24,t:'n'},f_bln:{p:.22,kg:[.08,.45],sewer:6},f_mut:{p:.72,kg:[.5,4.4],sewer:2.4},
  // 4.2 霧港的海
  f_mac:{p:.4,kg:[.3,1.2],sea:6,t:'d'},f_squ:{p:.15,kg:[.1,.5],sea:4,t:'n'},f_grp:{p:.72,kg:[1.2,9],sea:2.6},f_tun:{p:1,kg:[40,190],sea:.36,t:'d'}};FI.f_crb.sea=2;FI.f_shr.sea=1.6;
-FI.f_eel.sewer=2.2;FI.f_cat.sewer=1.6;FI.f_lch.sewer=1.5;
+for(const k in FNEW)FI[k]=FNEW[k].f;FI.f_eel.sewer=2.2;FI.f_cat.sewer=1.6;FI.f_lch.sewer=1.5;
 const BAIT={worm:[1.25,'蚯蚓'],lure:[1.05,'假餌'],corn:[.9,'玉米'],bread:[.8,'吐司'],none:[.4,'空鉤']};
-const HUNT=new Set(['f_mac','f_grp','f_tun','f_bas','f_tro','f_big','f_cat','f_snk','f_stu','f_mut','f_moo']); // 吃假餌的掠食魚
+const HUNT=new Set(['f_mac','f_grp','f_tun','f_bas','f_tro','f_big','f_cat','f_snk','f_stu','f_mut','f_moo',...Object.keys(FNEW).filter(k=>FNEW[k].hu)]); // 吃假餌的掠食魚
 let F=null,view=null,MV=new Map(),bait=null,held=false,back=null;
 // 鏡頭往浮標那邊讓；直式手機畫面窄，改成把水面轉到上方
 export const look=()=>F?[Math.sin(F.a)*2.6,Math.cos(F.a)*2.6]:null;

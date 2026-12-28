@@ -14,23 +14,23 @@ import * as Rd from './ride.js';
 const say=(t,b)=>G.say(t,b),H=Math.PI/2;
 // it 物品 w 佔幾格 $ 災變前的價錢 grow 幾天長大 eat、drink 一天吃喝幾份 r 半徑 v 走路速度 st 一步的速度
 export const K={
- hen:{n:'雞',b:'小雞',it:'a_hen',pen:'coop',w:1,$:25,grow:3,eat:.4,drink:.3,muck:.3,br:.4,r:.16,v:.42,meat:{cmeat:2},out:'一天生 1 顆蛋',yh:.35},
- sheep:{n:'羊',b:'小羊',it:'a_sheep',pen:'pen',w:1,$:90,grow:4,eat:1.4,drink:.8,muck:.45,br:.24,r:.5,v:.42,st:.47,graze:1,meat:{mmeat:4,wool:1},out:'一天擠 1 瓶奶，每 3 天剪一次毛',yh:.95},
- pig:{n:'豬',b:'小豬',it:'a_pig',pen:'pen',w:1,$:80,grow:3,eat:1.8,drink:1,muck:.7,br:.34,r:.5,v:.36,st:.33,meat:{pmeat:6},out:'會拱出蘑菇，長得快、肉多',yh:.75},
- cow:{n:'牛',b:'小牛',it:'a_cow',pen:'pen',w:2,$:170,grow:5,eat:2.6,drink:2,muck:1,br:.2,r:.95,v:.46,st:.58,graze:1,meat:{steakr:8},out:'一天擠 2 瓶奶',yh:1.45},
+ hen:{n:'雞',b:'小雞',it:'a_hen',pen:'coop',w:1,$:25,grow:2,eat:.4,drink:.3,muck:.3,br:.4,r:.16,v:.42,meat:{cmeat:2},out:'一天生 1 顆蛋',yh:.35},
+ sheep:{n:'羊',b:'小羊',it:'a_sheep',pen:'pen',w:1,$:90,grow:2,eat:1.4,drink:.8,muck:.45,br:.24,r:.5,v:.42,st:.47,graze:1,meat:{mmeat:4,wool:1},out:'一天擠 1 瓶奶，每 3 天剪一次毛',yh:.95},
+ pig:{n:'豬',b:'小豬',it:'a_pig',pen:'pen',w:1,$:80,grow:2,eat:1.8,drink:1,muck:.7,br:.34,r:.5,v:.36,st:.33,meat:{pmeat:6},out:'會拱出蘑菇，長得快、肉多',yh:.75},
+ cow:{n:'牛',b:'小牛',it:'a_cow',pen:'pen',w:2,$:170,grow:2,eat:2.6,drink:2,muck:1,br:.2,r:.95,v:.46,st:.58,graze:1,meat:{steakr:8},out:'一天擠 2 瓶奶',yh:1.45},
  // 2.7。an 用新的骨架；bird 小隻的，身體、頭、腳分開
- duck:{n:'鴨',b:'小鴨',it:'a_duck',pen:'coop',w:1,$:30,grow:3,eat:.5,drink:.6,muck:.35,br:.36,r:.17,v:.38,bird:1,meat:{dmeat:2},out:'一天生 1 顆鴨蛋，下雨天多一顆',yh:.36},
- goose:{n:'鵝',b:'小鵝',it:'a_goose',pen:'coop',w:1,$:45,grow:3.5,eat:.7,drink:.6,muck:.45,br:.26,r:.24,v:.42,bird:1,meat:{gomeat:3},out:'有殭屍靠近會大叫，也會趕走狐狸',yh:.6},
+ duck:{n:'鴨',b:'小鴨',it:'a_duck',pen:'coop',w:1,$:30,grow:2,eat:.5,drink:.6,muck:.35,br:.36,r:.17,v:.38,bird:1,meat:{dmeat:2},out:'一天生 1 顆鴨蛋，下雨天多一顆',yh:.36},
+ goose:{n:'鵝',b:'小鵝',it:'a_goose',pen:'coop',w:1,$:45,grow:2,eat:.7,drink:.6,muck:.45,br:.26,r:.24,v:.42,bird:1,meat:{gomeat:3},out:'有殭屍靠近會大叫，也會趕走狐狸',yh:.6},
  rabbit:{n:'兔子',b:'小兔子',it:'a_rabbit',pen:'coop',w:1,$:20,grow:2,eat:.35,drink:.25,muck:.25,br:.7,r:.15,v:.62,bird:1,meat:{rabm:2,cloth:1},out:'生得很快，每 3 天梳一次毛，可以做布',yh:.3},
- alpaca:{n:'羊駝',b:'小羊駝',it:'a_alpaca',pen:'pen',w:1,$:160,grow:5,eat:1.4,drink:.8,muck:.5,br:.2,r:.42,v:.42,st:.5,an:1,graze:1,meat:{mmeat:3,wool:2},out:'每 2 天剪一次毛。會對靠近的殭屍吐口水',yh:1.55},
- donkey:{n:'驢子',b:'小驢子',it:'a_donkey',pen:'pen',w:2,$:150,grow:5,eat:1.8,drink:1.2,muck:.8,br:.16,r:.6,v:.46,st:.55,an:1,graze:1,meat:{steakr:4},out:'牽著牠的時候，可以多帶 45 公斤',yh:1.45},
- horse:{n:'馬',b:'小馬',it:'a_horse',pen:'pen',w:2,$:320,grow:6,eat:2.4,drink:2,muck:1,br:.14,r:.75,v:.5,st:.75,an:1,graze:1,meat:{steakr:5},out:'有馬鞍就能騎。跑得快、安靜、不用汽油',yh:1.9}};
+ alpaca:{n:'羊駝',b:'小羊駝',it:'a_alpaca',pen:'pen',w:1,$:160,grow:2,eat:1.4,drink:.8,muck:.5,br:.2,r:.42,v:.42,st:.5,an:1,graze:1,meat:{mmeat:3,wool:2},out:'每 2 天剪一次毛。會對靠近的殭屍吐口水',yh:1.55},
+ donkey:{n:'驢子',b:'小驢子',it:'a_donkey',pen:'pen',w:2,$:150,grow:2,eat:1.8,drink:1.2,muck:.8,br:.16,r:.6,v:.46,st:.55,an:1,graze:1,meat:{steakr:4},out:'牽著牠的時候，可以多帶 45 公斤',yh:1.45},
+ horse:{n:'馬',b:'小馬',it:'a_horse',pen:'pen',w:2,$:320,grow:2,eat:2.4,drink:2,muck:1,br:.14,r:.75,v:.5,st:.75,an:1,graze:1,meat:{steakr:5},out:'有馬鞍就能騎。跑得快、安靜、不用汽油',yh:1.9}};
 // 抱得動的小動物
 export const SMALL=new Set(['hen','duck','goose','rabbit']);
 const BR={hen:{b:'henb',h:'henh',l:'henl',hy:.262,hz:.1,lx:.042,ly:.147,k:2},duck:{b:'dukb',h:'dukh',l:'dukl',hy:.23,hz:.135,lx:.045,ly:.115,k:2},goose:{b:'goob',h:'gooh',l:'gool',hy:.31,hz:.19,lx:.055,ly:.15,k:2},rabbit:{b:'rabb',h:'rabh',hy:.135,hz:.125}};
 const UN={hen:'隻',duck:'隻',goose:'隻',rabbit:'隻',horse:'匹',cow:'頭'};
 export const un=k=>UN[k]||'隻';
-export const P_={coop:{cap:6,feed:12,water:12},pen:{cap:4,feed:30,water:30}};
+export const P_={coop:{cap:10,feed:18,water:18},pen:{cap:8,feed:48,water:48}};
 export const NM='花花 阿福 豆豆 米米 胖胖 黑糖 布丁 麻糬 湯圓 芋頭 可可 毛毛 小虎 大白 阿寶 妞妞 栗子 奶茶 年糕 花生 饅頭 石頭 球球 圓圓 阿土 春捲 紅豆 綠豆 地瓜 丸子 旺旺 來福 阿嬌 小黑 金寶 樂樂'.split(' ');
 export const on=()=>!!G.S?.la;
 // b.an 裡一隻動物的欄位
@@ -50,14 +50,14 @@ const newA=(k,s,a=9)=>{const L=new Set(G.B.flatMap(b=>(b.an||[]).map(a=>a[nm])))
 
 // ---- 每小時：吃、喝、心情；早上六點結算生蛋、擠奶、生小孩
 export const qual=a=>.04+.5*(a[care]/100)**2+.015*lvl('rear');
-export function hour(h){if(!on())return;const S=G.S,sum={},bad=new Set();let born=0;
+export function hour(h){if(!on())return;const S=G.S,bad=new Set();
  for(const b of G.B){if(!isPen(b)||!(b.hp>0))continue;const C=P_[b.t],L=b.an||(b.an=[]);if(S.rain)b.wt=fix(Math.min(C.water,(b.wt||0)+1.5));
   if(h==5&&(b.wt||0)<C.water*.7)for(const r of G.B)if(r.t=='rain'&&r.hp>0&&Math.hypot(r.x-b.x,r.z-b.z)<8)while(r.wtr>0&&b.wt<C.water-1){r.wtr--;b.wt=fix((b.wt||0)+2)}
   if(!L.length)continue;let e=0,d=0;for(const a of L){const q=K[a[k_]],y=grown(a)?1:.5;if(!(q.graze&&h>7&&h<18&&!S.rain))e+=q.eat*y/(q.graze?13:24)*(lvl('rear')>=10?.7:1);d+=q.drink*y/24}
   const f=(b.fd||0)>0,w=(b.wt||0)>0;b.fd=fix(Math.max(0,(b.fd||0)-e),2);b.wt=fix(Math.max(0,(b.wt||0)-d),2);b.mn=fix(Math.min(9,(b.mn||0)+L.reduce((s,a)=>s+K[a[k_]].muck,0)/24),2);if(!(b.fd>0)&&f)bad.add('fd');if(!(b.wt>0)&&w)bad.add('wt');
   for(let i=L.length-1;i>=0;i--){const a=L[i],gz=K[a[k_]].graze&&h>7&&h<18;a[full]=clamp(a[full]+((f||gz)&&w?6:f||w||gz?-2.5:-5),0,100);a[zero]=a[full]<=0?a[zero]+1:0;a[age]=fix(a[age]+(a[full]>20?1/24:0),3);a[care]=fix(clamp(a[care]+(a[full]<25?-1.2:a[full]>60?.12:0)-(b.mn>4?.3:0),0,100));
    if(a[zero]>60){L.splice(i,1);g.wsay(`${NM[a[nm]]}餓太久，從${b.d.n}跑掉了`,1)}}
-  if(h==6)daily(b,L,sum)&&born++}
+  if(h==6)daily(b,L);breed(b,L)}
  if(h==7){const o=Object.entries(all());if(o.length)g.wsay('牲畜今天有東西可以收：'+Ck.list(Object.fromEntries(o)))}
  if(bad.size)g.wsay(`牲畜沒${[...bad].map(k=>k=='fd'?'飼料':'水').join('和')}了`,1);
  if(h==5&&S.day>0&&S.day%5==0&&Object.keys(S.al||{}).length<12)stray()}
@@ -65,9 +65,14 @@ const all=()=>{const o={};for(const b of G.B)if(isPen(b)&&b.hp>0)for(const k in 
 export const ready=b=>Object.values(b.pr||{}).reduce((s,n)=>s+n,0);
 function daily(b,L){const p=b.pr||(b.pr={});for(const a of L){if(!grown(a)||a[full]<30)continue;if(ready(b)>=L.length*6)break;const q=qual(a),c=a[care],k=a[k_];for(let rr=lvl('rear')>=6&&Math.random()<.25?2:1;rr--;)
   if(k=='hen'){if(Math.random()<.6+.004*c)Ck.rolls(p,'gegg',c>80&&Math.random()<.3?2:1,q)}else if(k=='duck'){if(Math.random()<.6+.004*c)Ck.rolls(p,'degg',G.S.rain||c>85&&Math.random()<.3?2:1,q)}else if(k=='goose'){if(Math.random()<.3)Ck.rolls(p,'degg',1,q)}else if(k=='rabbit'||k=='alpaca'){a[wool]=(a[wool]||0)+1;if(a[wool]>=(k=='rabbit'?3:2)){a[wool]=0;const m=k=='rabbit'?'cloth':'wool';p[m]=(p[m]||0)+(k=='rabbit'?1:2)+(c>70?1:0)}}else if(k=='donkey'||k=='horse'){}else if(k=='cow')Ck.rolls(p,'milk',c>75?3:2,q);else if(k=='pig'){if(Math.random()<.5+.004*c)Ck.rolls(p,'shroom',c>70?2:1,q)}
-  else{Ck.rolls(p,'smilk',c>75?2:1,q);a[wool]=(a[wool]||0)+1;if(a[wool]>=3){a[wool]=0;p.wool=(p.wool||0)+1+(c>70?1:0)}}}
- // 生小孩：同一種有兩隻以上大的、吃得飽、心情好、還有位子
- for(const k in K){if(!room(b,k))continue;const A_=L.filter(a=>a[k_]==k&&grown(a)&&a[full]>=50&&a[care]>=40);if(A_.length<2||Math.random()>K[k].br*(1+.05*lvl('rear')))continue;const c=newA(k,pick(A_)[s_],0);c[care]=50;L.push(c);g.wsay(`${b.d.n}多了一隻${K[k].b}，叫${NM[c[nm]]}`);return true}}
+  else{Ck.rolls(p,'smilk',c>75?2:1,q);a[wool]=(a[wool]||0)+1;if(a[wool]>=3){a[wool]=0;p.wool=(p.wool||0)+1+(c>70?1:0)}}}}
+// 生小孩：同一間有兩隻以上同品種、長大的，最多四天一定會生。餓著的時候先不算
+const BD={rabbit:2,hen:2.5,duck:2.5,goose:3,pig:3,sheep:3.5,alpaca:3.8,cow:4,donkey:4,horse:4};
+function breed(b,L){const B=b.bd||(b.bd={});for(const k in K){if(K[k].pen!=b.t)continue;const A_=L.filter(a=>a[k_]==k&&grown(a));if(A_.length<2){delete B[k];continue}const T=(BD[k]||3.5)*(1-.02*lvl('rear'));if(B[k]==null)B[k]=fix(Math.random()*.25*T,2);if(A_.filter(a=>a[full]>=20).length<2)continue;B[k]=fix(B[k]+1/24,3);if(B[k]<T)continue;
+  if(!room(b,k)){if(G.S.flags['pf'+b.id]!==G.S.day){G.S.flags['pf'+b.id]=G.S.day;g.wsay(`${b.d.n}滿了，${K[k].n}生不出小的。再蓋一間，或搬幾隻走`,1)}continue}
+  B[k]=0;const c=newA(k,pick(A_)[s_],0);c[care]=50;L.push(c);G.S.flags['pf'+b.id]=0;gain('rear',6);g.wsay(`${b.d.n}多了一隻${K[k].b}，叫${NM[c[nm]]}。兩天就會長大`)}if(!Object.keys(B).length)delete b.bd}
+// 還要幾天會生：給圍欄的說明用
+export const due=b=>{const o=[];for(const k in b.bd||{}){const T=(BD[k]||3.5)*(1-.02*lvl('rear'));o.push(`${K[k].n}再 ${Math.max(.1,T-b.bd[k]).toFixed(1)} 天會生${K[k].b}`)}return o}
 
 // ---- 圍欄：能做的事
 const wcan=()=>G.S.flags.wcan||0;
@@ -129,7 +134,10 @@ const looseT=(id,r,e)=>{const S=G.S,k=r[0],q=K[k],L=[],prep=!g.live(),ok=()=>S.a
  if(prep&&!r[4])n(`買下（$${q.$}）`,()=>{if(!ok())return;if(S.money<q.$)return say('錢不夠',1);S.money-=q.$;S.al[id]=[...r.slice(0,4),1];sfx('coin',.8);say(SMALL.has(k)?`買到一隻${q.n}，抱回家吧`:`買到一${un(k)}${q.n}。用繩子牽，或把皮卡開過來載`);G.ui.hud()});
  else if(SMALL.has(k))n('抱起來',()=>g.busy(.9,'抓'+q.n,()=>{if(!ok())return;if(O.bagW()+ITEMS[q.it].w>O.bagCap()*1.5)return say('背不動了',1);gone();O.give(q.it);voice(k,e.x,e.z);gain('rear',3);say(`抱起一隻${q.n}。帶回家放進禽舍`);G.ui.hud()},{anim:'Farm_Harvest'}));
  else{const c=carRoom(k);if(c)n('趕上車',()=>g.busy(2,'趕上車',()=>{if(!ok())return;gone();gain('rear',4);toCar(k,c)},{anim:'Push_Loop'}));if(k=='horse')n('騎上去',()=>{if(!ok())return;if(Rd.off())return say(Rd.off(),1);gone();Rd.mount(r[1],r[5]||newA(k,r[1]),e.x,e.z)},Rd.off());n('用繩子牽',()=>g.busy(1,'綁繩子',()=>{if(!ok()||S.ld)return;gone();lead(k,r[1],r[5]);gain('rear',3);say(`牽著${q.n}慢慢走。上車前要先趕上車或放開`)},{anim:'Farm_Harvest'}),S.ld?'手上已經牽了一隻':O.tool('rope')?null:'要有繩子')}
+ if(!(prep&&!r[4]))n('直接宰殺',()=>cull(id,r,e),O.blade()?null:'要有刀、斧頭或鋸子');
  n('摸一摸',()=>{voice(k,e.x,e.z);e.joy=1.2;if(S.flags.pt!==S.day){S.flags.pt=S.day;S.mood=Math.min(100,S.mood+3)}});return{x:e.x,z:e.z,y:q.yh+.3,n:(prep&&!r[4]?'農家的':'')+(r[5]?NM[r[5][nm]]:k=='hen'?r[1]?'白雞':'土雞':q.n),acts:L}};
+// 在野外直接宰殺，不用先帶回家
+function cull(id,r,e){const S=G.S,k=r[0],q=K[k],x=e.x,z=e.z;g.busy(SMALL.has(k)?1.6:3.2,'宰殺'+q.n,()=>{if(S.al?.[id]!==r)return say('牠跑掉了',1);delete S.al[id];if(r[5]?.[9])O.give('saddle');const o={};for(const m in q.meat){const n=q.meat[m];if(m=='wool'||m=='cloth')o[m]=(o[m]||0)+n;else Ck.rolls(o,m,n,.06+.015*lvl('rear'))}for(const m in o)O.give(m,o[m]);S.mood=Math.max(0,S.mood-2);sfx('chop',.8);fx.blood(x,.5,z,0,1,5);gain('rear',5);gain('cook',2);g.tickMin(12);G.nz(x,z,8,'hit');say('得到 '+Ck.list(o));G.ui.hud()},{anim:'Fixing_Kneeling'})}
 export function release(q){const S=G.S;if(!S.ld)return;const p=me||G.P;loose(S.ld[0],S.ld[1],p.x,p.z,1,S.ld[2]);S.ld=null;if(!q)say('放開了，牠會留在這附近')}
 // 從背包放下雞
 export function free1(n=1,k='hen'){for(let i=0;i<n;i++)loose(k,Math.random()<.35?1:0,G.P.x+rn(-1,1),G.P.z+rn(-1,1),1)}

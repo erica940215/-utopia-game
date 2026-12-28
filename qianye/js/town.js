@@ -363,3 +363,15 @@ export function tidy(){const X0=RG.x0;const S=6,g=new Map();const put=(o,x,z,r)=
  // 椅子前面要放得下腳；馬桶前面不能是淋浴間
  const front=(f,r)=>{const s=Math.sin(r),c=Math.cos(r),d=(Math.abs(s)>.7?f.hw:f.hd);let bad=false;for(const u of[.12,.32]){const x=f.x+s*(d+u),z=f.z+c*(d+u);if(Gd.near(x,z,.05,q=>{if(q.f===f)return false;if(q.f&&q.f.h<1.1&&!/bed|bunk/.test(q.f.t))return false;bad=q.f||true;return true})||Gd.los(f.x,f.z,s,c,d+u)<d+u-.05){bad=bad||true;break}}return bad};
  for(const f of TN.fur.values()){if(f.x<X0||f.z>=UZ)continue;if(f.t=='chair'&&front(f,f.r)){for(const a of[Math.PI/2,-Math.PI/2,Math.PI])if(!front(f,f.r+a)){f.r+=a;break}}else if(f.t=='toilet'){const q=front(f,f.r);if(q&&q.t=='shower'){if(q.c)Gd.unsolid(q.c);TN.fur.delete(q.id);q.b.fur.splice(q.b.fur.indexOf(q),1)}}}}
+// 4.5 房子門前的走道和車道：全部生成完再巡一次，擋路的東西拿掉。只藏不刪，編號不變
+export const lotWalks=()=>TN.pads.filter(p=>!p.walk&&(p.m=='paving'&&Math.min(p.w,p.d)<3.2||p.m=='concrete'&&Math.min(p.w,p.d)<4.8)&&TN.blds.some(b=>(b.kind=='house'||b.own)&&p.x+p.w/2>b.x0-1.2&&p.x-p.w/2<b.x1+1.2&&p.z+p.d/2>b.z0-1.2&&p.z-p.d/2<b.z1+1.2));
+export function clearWalks(){const L=lotWalks(),n={pole:0,prop:0,tree:0,fur:0,ruin:0,car:0},G_=new Map();for(const p of L)for(let a=Math.floor((p.x-p.w/2-4)/8);a<=Math.floor((p.x+p.w/2+4)/8);a++)for(let b=Math.floor((p.z-p.d/2-4)/8);b<=Math.floor((p.z+p.d/2+4)/8);b++){const k=a+b*4096;(G_.get(k)||G_.set(k,[]).get(k)).push(p)}
+ const on=(x,z,hw,hd)=>(G_.get(Math.floor(x/8)+Math.floor(z/8)*4096)||[]).some(p=>Math.abs(x-p.x)<p.w/2+hw-.06&&Math.abs(z-p.z)<p.d/2+hd-.06);
+ // 電線桿立在車道上的，沿著路邊往旁邊挪，電線跟著走
+ for(const p of TN.props){if(p.m!='upole'||p.hid||!on(p.x,p.z,.3,.3))continue;const c=p.c,x0=p.x;if(c)Gd.unsolid(c);let x=null;for(let k=.5;k<=13&&x==null;k+=.5)for(const s of[1,-1]){const v=x0+s*k;if(on(v,p.z,k>7?.4:.75,.5)||Gd.blocked(v,p.z)||onRoad(v,p.z))continue;x=v;break}if(x!=null){p.x=x;n.pole++;for(const w of TN.wires)if(!w.lo&&Math.abs(w.z-p.z)<.01){if(w.a===x0)w.a=x;if(w.b===x0)w.b=x;w.x=(w.a+w.b)/2}}if(c)p.c=Gd.solid(p.x,p.z,c.hw,c.hd,{see:false})}
+ for(const p of TN.props){if(p.hid||p.y>1||p.crop||/slight|tlight|upole|pole|stop/.test(p.m))continue;const c=p.c||p.soft;if(!c||c.off)continue;if(on(p.x,p.z,c.hw||.3,c.hd||.3)){p.hid=1;Gd.unsolid(c);p.soft=null;n.prop++}}
+ for(const t of TN.trees){if(t.hid)continue;const r=t.t=='bush'?.42*t.s:.24;if(on(t.x,t.z,r,r)){t.hid=1;if(t.c)Gd.unsolid(t.c);if(t.q)Gd.unsolid(t.q);t.c=t.q=null;n.tree++}}
+ for(const f of[...TN.fur.values()])if(f.yard&&!f.q&&f.c&&on(f.x,f.z,f.hw,f.hd)){Gd.unsolid(f.c);TN.fur.delete(f.id);f.b.fur.splice(f.b.fur.indexOf(f),1);n.fur++}
+ for(const q of TN.ruin)if(!q.hid&&!/blood|book|towel|mapr|paper|leaf/.test(q.m)&&on(q.x,q.z,.3,.3)){q.hid=1;n.ruin++}
+ return n}
+
