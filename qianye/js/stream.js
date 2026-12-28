@@ -78,12 +78,12 @@ function* chunkS(cx,cz,D){const x0=cx*CS,z0=cz*CS,x1=x0+CS,z1=z0+CS;const G=new 
  yield;for(const p of D.pads){const m=p.m=='line'?ln:p.m=='asphalt'?as:surf(p.m,p.c?{color:p.c,wet:'.7'}:{wet:'.7'});flat(b,m,p.x-p.w/2,p.z-p.d/2,p.x+p.w/2,p.z+p.d/2,p.y,p.uv)}
  for(const p of D.props)if(!p.hid&&!p.crop&&!p.veg&&!p.soft&&!p.sf0)b.add(p.m,p.x,p.y,p.z,p.r,p.s,p.tint);
  for(const w of D.wires){const n=6,L=(w.b-w.a)/n,y=u=>(w.lo?4.66:7.86)-(w.lo?.55:1.05)*(1-(2*u-1)**2);for(const s of w.lo?[0]:[-1,-.45,.45,1])for(let i=0;i<n;i++){const u=i/n,v=(i+1)/n,dy=y(v)-y(u);b.add('wire',w.a+(u+v)/2*(w.b-w.a),(y(u)+y(v))/2+.08,w.z+s,0,[Math.hypot(L,dy)+.02,1,1],null,0,Math.atan2(dy,L))}}
- if(ST.ruin)for(const p of D.ruin)if(!p.hid)b.add(p.m,p.x,p.y,p.z,p.r,p.s,null,p.rx);
  for(const o of D.out)if(o.t=='canopy'){b.box(new T.MeshStandardMaterial({color:0x9c9a92,roughness:.85}),o.w,.35,o.d,o.x,4.05,o.z);b.box(new T.MeshStandardMaterial({color:0xc0392b,roughness:.6}),o.w+.1,.22,o.d+.1,o.x,4.1,o.z);G.userData.can=o}else if(o.t=='bill'){b.box(new T.MeshStandardMaterial({color:0x4a4d4c,roughness:.7,metalness:.3}),o.w+.24,2.84,.16,o.x,3.9,o.z);const m=new T.Mesh(new T.PlaneGeometry(o.w,2.6),billMat(o.s));m.position.set(o.x,3.9,o.z+.1);G.add(m)}
  const B_=yield* b.job(isPhone?14:24);B_.children.forEach(m=>{if(m.material===A.mats.prop)m.castShadow=true;else if(!o_canopy(m))m.castShadow=false});G.add(B_);
- if(G.userData.can){G.userData.roofs=B_.children.filter(m=>o_canopy(m))}still(G);return G}
+ if(G.userData.can){G.userData.roofs=B_.children.filter(m=>o_canopy(m))}/* 災後的雜物自己一組：屍變蔓延到這一塊才拿出來 */if(D.ruin.length){const q=new Batch();for(const p of D.ruin)if(!p.hid)q.add(p.m,p.x,p.y,p.z,p.r,p.s,null,p.rx);const r=yield* q.job(isPhone?14:24);r.children.forEach(m=>m.castShadow=m.material===A.mats.prop);r.userData.at=[x0+CS/2,z0+CS/2];r.visible=ruOn(r);G.add(r);G.userData.ru=r}
+ still(G);return G}
 function* chunkJob(cx,cz){const k0=cx+','+cz,x0=cx*CS,z0=cz*CS,x1=x0+CS,z1=z0+CS,D=ST.D.get(k0)||EMP;let sd=(cx+40)*7919+(cz+40)*104729+1;const rnd=()=>{sd=(sd*16807)%2147483647;return (sd-1)/2147483646};
- let S_=CC.get(k0);if(S_)CC.delete(k0);else S_=yield* chunkS(cx,cz,D);yield;const G=new T.Group();G.add(S_);G.userData.S=S_;if(S_.userData.can){G.userData.can=S_.userData.can;G.userData.roofs=S_.userData.roofs}
+ let S_=CC.get(k0);if(S_)CC.delete(k0);else S_=yield* chunkS(cx,cz,D);if(S_.userData.ru)S_.userData.ru.visible=ruOn(S_.userData.ru);yield;const G=new T.Group();G.add(S_);G.userData.S=S_;if(S_.userData.can){G.userData.can=S_.userData.can;G.userData.roofs=S_.userData.roofs}
  const crops=[],veg={};for(const p of D.props){if(p.hid)continue;if(p.crop){crops.push(p);continue}if(p.veg){(veg[p.m]=veg[p.m]||[]).push(p);continue}if(p.soft||p.sf0){p.sf0=1;if(!p.dead){const m=prop(p.m);m.position.set(p.x,p.y,p.z);m.rotation.y=p.r;m.scale.setScalar(p.s);m.userData.sh=1;m.updateMatrix();m.matrixAutoUpdate=false;G.add(m);p.mesh=m}}}
  const vi=[];const inst=(key,mat,list,dep,cast=true)=>{if(!list.length)return;const p=ST.pools['v_'+key]||(ST.pools['v_'+key]=new Pool(A.geo[key],mat,512,{dep,cast,grow:1,far:FAR('v_'+key)}));const L=new Int32Array(list.length);list.forEach((t,n)=>{const i=L[n]=p.get();if(t.it){t.vi=[p,i];if(ST.picked(t))return p.hide(i)}p.set(i,t.x,t.y||0,t.z,t.r,t.s,t.sy||t.s,t.s)});vi.push([p,L])};for(const k in veg)inst(k,A.mats.crop,veg[k]);
  if(crops.length){const L=crops.filter(p=>rnd()<.5+ST.dens*.5||p.it);inst('corn4',A.mats.crop,L.filter(p=>p.m=='corn4'),null,!isPhone);inst('corn3',A.mats.crop,L.filter(p=>p.m!='corn4'),null,!isPhone)}
@@ -176,7 +176,9 @@ function deco(b,B,Wl){let k=b.idx*131+17;const R_=()=>(k=(k*16807)%2147483647,(k
  for(const r of b.rooms)if(r.k=='B'&&R_()<.4&&b.kind=='house'){const x=r.x0+.8+R_()*(r.x1-r.x0-1.6),z=r.z0+.8+R_()*(r.z1-r.z0-1.6);if(!Gd.blocked(x,z))B.add(R_()<.5?'blocks':'teddy',x,.05,z,R_()*6,1)}}
 const freeAo=e=>{if(e.ia)for(const i of e.ia)ST.pools.aoB.put(i);e.ia=null};
 // 災變後把街區重蓋一次，撒上血跡和雜物
-export function setRuin(v){if(!!ST.ruin===!!v)return;ST.ruin=!!v;redo();wipe(CC)}
+const ruOn=r=>!!ST.ruin&&(!ST.infd||ST.infd(r.userData.at[0],r.userData.at[1]));
+export function ruVis(){for(const c of ST.ch?.values()||[]){const r=c.g?.userData.S?.userData.ru;if(!r)continue;const v=ruOn(r);if(r.visible!==v){r.visible=v;X.shd?.()}}}
+export function setRuin(v){ST.ruin=!!v;ruVis()}
 // 換畫質：草的密度、街區、室內全部重蓋
 export function restyle(q,x,z){ST.dens=isPhone&&q<2?.45:1;if(!ST.root)return;wipe(CC);wipe(IC_);redo();JR=null;RE.clear();for(const e of ST.bl.values())if(e.inn)buildInner(e);for(const k in ST.pools)ST.pools[k].dirty=true;stream(x,z,true)}
 function redo(){while(J)step_();for(const[k,c]of ST.ch){for(const f of c.fi){ST.pools[f.k].put(f.pi);f.pi=null}drop(c);ST.ch.delete(k)}ST.lc=null}

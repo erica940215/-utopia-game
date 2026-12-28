@@ -6,6 +6,7 @@ import {G,rn,pick,clamp} from './actors.js';
 import {TN,Gd} from './town.js';
 import {ITEMS,WEAPONS} from './data.js';
 import {bldAt} from './stream.js';
+import * as O from './ops.js';
 import * as Ev from './events.js';
 import * as F from './fam.js';
 import * as Sw from './sewer.js';
@@ -111,10 +112,15 @@ const LUCK=['宜：待在家。忌：按喇叭。','宜：釣魚。忌：把腳�
 export function issue(day){const S=G.S,N=nd(),L=stories(N),sd=(day*7919+(S.seed||0))%1e6,p=(a,k)=>a[(sd*31+k*977)%a.length];const f=(e,i)=>({h:p(e.h,i),b:p(e.b,i+3)});let lead,rest=L;if(L.length&&L[0].s>=19){lead=f(L[0],0);rest=L.slice(1)}else{const q=p(QUIET,1);lead={h:q[0],b:q[1]}}const seen=new Set([lead.h]);const mi=[];for(const e of rest){const q=f(e,mi.length+1);if(seen.has(q.h))continue;seen.add(q.h);mi.push(q);if(mi.length>=3)break}
  const hd=(S.hordes||[]).filter(h=>!h.done&&h.day>=S.day).sort((a,b)=>a.day-b.day)[0];const wx=(S.rain?'有雨，記得收集雨水':'晴，視線良好');const a0=sd%AD.length,ads=[AD[a0],AD[(a0+5)%AD.length]];if(mi.length<2)ads.push(AD[(a0+9)%AD.length]);if(g.gridOut()){const n=cn(Math.max(1,Math.round(g.gridNext()/60)));ads.unshift(['停電公告',g.gridOn()?`目前有電，大約${n}個小時後會停。要煮飯、要加油的人請把握。`:`目前停電，大約${n}個小時後恢復。冰箱門請少開。`])}
  const o={d:day,n:(S.npn_||0)+1,l:lead,m:mi,a:ads,k:p(LUCK,5),w:wx,f:hd?hd.day==S.day?`今晚十點，${hd.n}。請提早回家。`:`距離下一波屍群還有 ${hd.day-S.day} 天。`:'近期沒有屍群消息。',p:photo(day)?.k||''};S.npn_=o.n;S.np=[...(S.np||[]).slice(-6),o];S.nd=null;nd();S.npu=S.day;best=0;return o}
-export function morning(){const S=G.S;if(!on()||S.day<2||S.phase=='prep'){S.nd=null;return}issue(S.day-1)}
-export const unread=()=>on()&&G.S?.npu===G.S?.day?G.S.np?.at(-1):null;
-export const read=()=>{if(G.S)G.S.npu=0};
-export const list=()=>G.S?.np||[];
+export function morning(){const S=G.S;if(!on()&&S.day!=4||S.day<2||S.phase=='prep'){S.nd=null;return}const o=issue(S.day-1);if(S.day==4)special(o)}
+// 第 4 天的特別頭條：撤離和根除要用的東西在哪裡。看過之後報紙會收進背包
+export const EV=[['r_bat','庫房'],['r_board','庫房'],['r_ant','天線塔下的置物櫃']],RT=[['disc1','辦公室'],['disc2','辦公室'],['disc3','倉庫'],['c4','']];
+function special(o){const S=G.S,at=[];for(const[L,g_]of[[EV,'e'],[RT,'r']])for(const[k,rm]of L)for(const f of TN.fur.values()){if(!f.q?.includes(k))continue;const b=f.b,n=b?.yard||k=='r_ant'?'軍營':b?.name||'軍營';if(at.some(a=>a[1]==k&&a[2]==n))continue;at.push([g_,k,n,rm||{gun:'槍櫃',police:'軍械室'}[b?.plan]||(/獵|槍/.test(n)?'槍櫃':/警/.test(n)?'軍械室':'倉庫'),Math.round(b?.cx??f.x),Math.round(b?.cz??f.z)])}
+ o.sp=1;if(!QUIET.some(q=>q[0]==o.l.h))o.m=[o.l,...o.m].slice(0,3);o.l={h:'離開這裡，或者讓它停下來',b:'本報查了三天，這份頭版沒有笑話。軍方還有直升機在天上找人：把軍用無線電修好，就能叫一台下來，把人「撤離」。另外，屍變是從恆生生技大樓的培養槽出來的，拿到三份資料碟和兩顆 C4，就能把它「根除」。東西在哪裡，本報都問到了，照著下面的地圖去拿。'};o.at=at;S.np4=o}
+// 還沒看的報紙：第 4 天那份會一直等到你看過
+export const unread=()=>{const S=G.S;if(!S)return null;if(S.np4&&!S.np4r)return S.np4;return on()&&S.npu===S.day?S.np?.at(-1):null};
+export const read=o=>{const S=G.S;if(!S)return;const l=S.np?.at(-1);if(!o||o.n===l?.n)S.npu=0;if(o?.sp&&!S.np4r){S.np4r=1;O.give('news4');G.ui.toast?.('報紙收進背包了，隨時可以再打開看')}};
+export const list=()=>{const L=G.S?.np||[],q=G.S?.np4;return q&&!L.some(o=>o.n===q.n)?[q,...L]:L};
 
 // ---- 門口的報紙、每一格
 let ob=null,wT=0,was=null,told=0;
@@ -124,24 +130,29 @@ export function tick(dt){const S=G.S;if(!S||G.title){if(ob)clear();return}if(was
  if(u&&told!==S.npu&&!G.sleep&&!G.paused&&!G.P.dead){told=S.npu;G.ui.newsCard?.(u);sfx('page',.6)}}
 export function acts(add){if(!ob)return;const P=G.P,d=Math.hypot(ob.position.x-P.x,ob.position.z-P.z);if(d<1.5)add(d*.4,ob.position.x,ob.position.z,0,()=>({x:ob.position.x,z:ob.position.z,y:.35,n:'門口的報紙',acts:[{n:'看早報',do:()=>G.ui.open('news'),off:null}]}))}
 
+// ---- 特別頭條的地圖：黑白的小鎮，編號對應下面的清單
+async function where(x,o,{y,M,CW,INK,PA,ft,text,rule}){const mp=G.ui.newsMap?.();const pt=[];for(const a of o.at){let p=pt.find(p=>Math.hypot(p.x-a[4],p.z-a[5])<26);if(!p)pt.push(p={x:a[4],z:a[5],i:pt.length+1});a.i=p.i}
+ rule(y,5);y+=24;if(mp){const h=Math.round(CW*mp.h/mp.w),k=CW/mp.w;x.save();x.filter='grayscale(1) contrast(1.15)';x.drawImage(mp.c,mp.sx,mp.sy,mp.sw,mp.sh,M,y,CW,h);x.filter='none';x.globalCompositeOperation='multiply';x.fillStyle='#ece4cc';x.fillRect(M,y,CW,h);x.restore();x.strokeStyle=INK;x.lineWidth=3;x.strokeRect(M,y,CW,h);x.textAlign='center';for(const q of[...pt].reverse()){const a=M+(q.x-mp.x0)*k,b=clamp(y+(q.z-mp.z0)*k,y+32,y+h-32);x.beginPath();x.arc(a,b,27,0,7);x.fillStyle='#a5281c';x.fill();x.lineWidth=5;x.strokeStyle=PA;x.stroke();x.fillStyle='#fff';ft(800,38,1);x.fillText(q.i,a,b-20)}const H=TN.home,a=M+(H.cx-mp.x0)*k,b=y+(H.cz-mp.z0)*k;ft(900,30);const w=x.measureText('你家').width+20;x.fillStyle=INK;x.fillRect(a-w/2,b-20,w,40);x.fillStyle=PA;x.fillText('你家',a,b-15);x.textAlign='left';x.fillStyle=INK;y+=h+24}
+ const w=(CW-46)/2;let my=y;[['e','撤離','三樣湊齊，用家裡的無線電叫直升機（第 5 天起）'],['r','根除','三份資料碟和兩顆 C4，帶去恆生生技大樓地下的培養槽']].forEach(([g_,n,t],i)=>{const a=M+i*(w+46);ft(900,46);x.fillStyle='#a5281c';x.fillText(n,a,y);x.fillStyle=INK;ft(500,31);let q=text(t,a,y+62,w,46)+10;for(const e of o.at){if(e[0]!=g_)continue;x.beginPath();x.arc(a+20,q+22,20,0,7);x.fillStyle='#a5281c';x.fill();x.fillStyle='#fff';x.textAlign='center';ft(800,28,1);x.fillText(e.i,a+20,q+7);x.textAlign='left';x.fillStyle=INK;ft(900,34);q=text(ITEMS[e[1]].n,a+54,q+2,w-54,44);ft(500,31);q=text(e[2]+(e[3]?'・'+e[3]:''),a+54,q,w-54,42)+14}my=Math.max(my,q)});x.fillRect(M+w+22,y,2,my-y-10);return my+18}
 // ---- 印出來：一張 1080 寬的圖
 const TF='"Qianye TC","Noto Sans TC","PingFang TC",sans-serif',NF='"Qianye Num","Qianye TC",sans-serif';
 export async function paper(o){try{await Promise.all([document.fonts.load('900 60px "Qianye TC"','小鎮早報'),document.fonts.load('500 40px "Qianye TC"','小鎮早報'),document.fonts.load('800 40px "Qianye Num"','0123')])}catch{}
- const W=1080,M=56,CW=W-M*2,cv=document.createElement('canvas');cv.width=W;cv.height=2600;const x=cv.getContext('2d');const INK='#24211a',PA='#e8e1cb';const ft=(w,s,n)=>x.font=`${w} ${s}px ${n?NF:TF}`;
+ const W=1080,M=56,CW=W-M*2,cv=document.createElement('canvas');cv.width=W;cv.height=o.sp?4200:2600;const x=cv.getContext('2d');const INK='#24211a',PA='#e8e1cb';const ft=(w,s,n)=>x.font=`${w} ${s}px ${n?NF:TF}`;
  // 中文斷行：標點不放行首
- const SG=self.Intl?.Segmenter?new Intl.Segmenter('zh-Hant',{granularity:'word'}):null;const wrap=(t,w,wd)=>{const L=[];let l='';for(const ch of wd&&SG?[...SG.segment(t)].map(s=>s.segment):t){if(ch=='\n'){L.push(l);l='';continue}if(x.measureText(l+ch).width>w&&!'，。、；：？！」』）…'.includes(ch)&&l){L.push(l);l=ch.trimStart()}else l+=ch}if(l)L.push(l);return L};
+ const SG=self.Intl?.Segmenter?new Intl.Segmenter('zh-Hant',{granularity:'word'}):null;const wrap=(t,w,wd)=>{const L=[];let l='';for(const ch of wd&&SG?[...SG.segment(t)].map(s=>s.segment):t){if(ch=='\n'){L.push(l);l='';continue}if(x.measureText(l+ch).width>w&&!'，。、；：？！」』）…'.includes(ch)&&l){let h='';if(/[「『（《]$/.test(l)&&l.length>1){h=l.at(-1);l=l.slice(0,-1)}L.push(l);l=h+ch.trimStart()}else l+=ch}if(l)L.push(l);return L};
  /* 標題：每行長短差不多，不會只剩一個字掉到下一行 */const bal=(t,w)=>{const n=wrap(t,w,1).length;if(n<2)return w;let a=w*.4,b=w;for(let i=0;i<9;i++){const m=(a+b)/2;wrap(t,m,1).length<=n?b=m:a=m}return b+2};const text=(t,a,y,w,lh,wd)=>{for(const l of wrap(t,w,wd)){x.fillText(l,a,y);y+=lh}return y};const rule=(y,h=3,a=M,w=CW)=>{x.fillRect(a,y,w,h)};
- x.fillStyle=PA;x.fillRect(0,0,W,2600);x.fillStyle=INK;x.textBaseline='top';let y=46;
+ x.fillStyle=PA;x.fillRect(0,0,W,cv.height);x.fillStyle=INK;x.textBaseline='top';let y=46;
  ft(500,27);x.textAlign='left';x.fillText(`第 ${o.n} 號`,M,y+8);x.textAlign='right';x.fillText(`第 ${o.d+1} 天早上`,W-M,y+8);x.textAlign='center';x.fillText('售價：一顆子彈',W/2,y+8);y+=52;rule(y,3);y+=16;
  ft(900,150);const tl='小鎮早報',tw=[...tl].map(q=>x.measureText(q).width),gap=(CW-60-tw.reduce((a,b)=>a+b,0))/3;x.textAlign='left';let tx=M+30;[...tl].forEach((q,i)=>{x.fillText(q,tx,y);tx+=tw[i]+gap});y+=172;rule(y,8);y+=13;rule(y,2);y+=17;
  ft(500,28);x.textAlign='left';x.fillText(`天氣：${o.w}`,M,y);x.textAlign='right';x.fillText(o.f,W-M,y);y+=50;rule(y,2);y+=34;
  x.textAlign='left';let hs=92;ft(900,hs);while(hs>62&&wrap(o.l.h,CW).length>2){hs-=6;ft(900,hs)}y=text(o.l.h,M,y,bal(o.l.h,CW),hs*1.22,1)+18;
  const ph=photo(o.d);if(ph?.u){const im=new Image();await new Promise(r=>{im.onload=r;im.onerror=r;im.src=ph.u});if(im.width){const h=Math.round(CW*im.height/im.width*.93);x.save();x.beginPath();x.rect(M,y,CW,h);x.clip();const sc=CW/im.width;x.drawImage(im,M,y-(im.height*sc-h)/2,CW,im.height*sc);x.globalCompositeOperation='multiply';x.fillStyle='#ece4cc';x.fillRect(M,y,CW,h);x.restore();x.strokeStyle=INK;x.lineWidth=3;x.strokeRect(M,y,CW,h);y+=h+14;ft(500,29);x.fillStyle='#57513f';const cp=CAP[ph.k]||['本報記者攝。'];y=text(`▲ ${ph.w}。${cp[(o.d+o.n)%cp.length]}`,M,y,CW,42)+16;x.fillStyle=INK}}
  ft(500,42);y=text(o.l.b,M,y+4,CW,66)+26;
+ if(o.sp&&o.at)y=await where(x,o,{y,M,CW,INK,PA,ft,text,rule});
  if(o.m.length){rule(y,5);y+=30;const n=Math.min(2,o.m.length),g_=46,w=(CW-g_*(n-1))/n;let my=y;o.m.slice(0,n).forEach((m,i)=>{const a=M+i*(w+g_);ft(900,48);let q=text(m.h,a,y,bal(m.h,w),60,1)+12;ft(500,35);q=text(m.b,a,q,w,54);my=Math.max(my,q)});if(n>1){x.fillRect(M+w+g_/2-1,y,2,my-y-10)}y=my+22;if(o.m[2]){rule(y,2);y+=24;ft(900,46);y=text(o.m[2].h,M,y,CW,58)+8;ft(500,35);y=text(o.m[2].b,M,y,CW,54)+20}}
  rule(y,5);y+=26;ft(900,36);x.fillText('分類廣告',M,y);y+=58;const g2=40,aw=(CW-g2*(o.a.length-1))/o.a.length;let ay=y;o.a.forEach((e,i)=>{const a=M+i*(aw+g2);ft(900,34);const w_=x.measureText(e[0]).width+22;x.fillRect(a,y,w_,48);x.fillStyle=PA;x.fillText(e[0],a+11,y+6);x.fillStyle=INK;ft(500,32);ay=Math.max(ay,text(e[1],a,y+60,aw,48))});y=ay+22;
  rule(y,2);y+=22;ft(900,34);x.fillText('今日運勢',M,y);const lw=x.measureText('今日運勢').width;ft(500,34);y=text(o.k,M+lw+26,y,CW-lw-26,50)+18;rule(y,8);y+=26;ft(500,27);x.fillStyle='#57513f';x.textAlign='center';x.fillText('《前夜防線》・這份報紙寫的是真的，大部分',W/2,y);y+=64;
  // 紙的紋路與折痕
  const H_=Math.round(y),o2=document.createElement('canvas');o2.width=W;o2.height=H_;const z=o2.getContext('2d');z.drawImage(cv,0,0);const nz=document.createElement('canvas');nz.width=nz.height=180;const nx=nz.getContext('2d'),ni=nx.createImageData(180,180);for(let i=0;i<180*180;i++){const v=110+Math.random()*70;ni.data[i*4]=v;ni.data[i*4+1]=v*.94;ni.data[i*4+2]=v*.8;ni.data[i*4+3]=16}nx.putImageData(ni,0,0);z.fillStyle=z.createPattern(nz,'repeat');z.fillRect(0,0,W,H_);for(const f of[.34,.67]){const gy=z.createLinearGradient(0,H_*f-26,0,H_*f+26);gy.addColorStop(0,'#5a4a2a00');gy.addColorStop(.48,'#5a4a2a1c');gy.addColorStop(.5,'#ffffff30');gy.addColorStop(.56,'#5a4a2a10');gy.addColorStop(1,'#5a4a2a00');z.fillStyle=gy;z.fillRect(0,H_*f-26,W,52)}const vg=z.createRadialGradient(W/2,H_/2,W*.4,W/2,H_/2,H_*.72);vg.addColorStop(0,'#8a6a3000');vg.addColorStop(1,'#8a6a3030');z.fillStyle=vg;z.fillRect(0,0,W,H_);return o2}
-export const alt=o=>`小鎮早報第 ${o.n} 號。${o.l.h}。${o.l.b} ${o.m.map(m=>m.h+'。'+m.b).join(' ')}`;
+export const alt=o=>`小鎮早報第 ${o.n} 號。${o.l.h}。${o.l.b} ${(o.at||[]).map(a=>`${ITEMS[a[1]].n}在${a[2]}${a[3]}`).join('，')} ${o.m.map(m=>m.h+'。'+m.b).join(' ')}`;
 export const fname=o=>`qianye-news-${o.n}.png`;

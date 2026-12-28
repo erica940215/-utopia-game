@@ -25,7 +25,7 @@ export const ITEMS={
  a_hen:{n:'雞',w:2.5,cat:'其他',i:'hen',live:'hen'}, a_sheep:{n:'羊',w:60,cat:'其他',i:'sheep',live:'sheep'}, a_pig:{n:'豬',w:60,cat:'其他',i:'pig',live:'pig'}, a_cow:{n:'牛',w:120,cat:'其他',i:'cow',live:'cow'},
  molo:{n:'燃燒瓶',w:.6,cat:'投擲',i:'molo'}, gren:{n:'破片手榴彈',w:.5,cat:'投擲',i:'gren'}, bait:{n:'噪音誘餌',w:1,cat:'投擲',i:'radio'},
  s_tomato:{n:'番茄種子',w:.01,cat:'種子',p:6,i:'tomato1',seed:'tomato'}, s_carrot:{n:'紅蘿蔔種子',w:.01,cat:'種子',p:5,i:'carrot1',seed:'carrot'}, s_corn:{n:'玉米種子',w:.01,cat:'種子',p:8,i:'corn1',seed:'corn'}, s_pumpkin:{n:'南瓜種子',w:.01,cat:'種子',p:12,i:'pumpkin1',seed:'pumpkin'}, s_lettuce:{n:'高麗菜種子',w:.01,cat:'種子',p:4,i:'lettuce1',seed:'lettuce'}, s_spud:{n:'地瓜苗',w:.02,cat:'種子',p:5,i:'beet1',seed:'spud'}, s_berry:{n:'草莓苗',w:.02,cat:'種子',p:10,i:'sberry1',seed:'berry'}, s_melon:{n:'西瓜種子',w:.01,cat:'種子',p:12,i:'melon1',seed:'melon'}, s_wheat:{n:'小麥種子',w:.01,cat:'種子',p:4,i:'wheat2',seed:'wheat'},
- r_board:{n:'無線電電路板',w:.5,cat:'任務',i:'board',one:1}, r_ant:{n:'軍用天線',w:2,cat:'任務',i:'antenna',one:1}, r_bat:{n:'軍規電池',w:2,cat:'任務',i:'battery',one:1}, disc1:{n:'資料碟 甲',w:.1,cat:'任務',i:'disc',one:1}, disc2:{n:'資料碟 乙',w:.1,cat:'任務',i:'disc',one:1}, disc3:{n:'資料碟 丙',w:.1,cat:'任務',i:'disc',one:1}, c4:{n:'C4 炸藥',w:1.5,cat:'任務',i:'c4'}, tag:{n:'兵籍牌',w:.02,cat:'其他',i:'tag'}, watch:{n:'手錶',w:.1,cat:'其他',i:'compass'}, note:{n:'寫著字的紙條',w:.01,cat:'其他',i:'notep'},
+ r_board:{n:'無線電電路板',w:.5,cat:'任務',i:'board',one:1}, r_ant:{n:'軍用天線',w:2,cat:'任務',i:'antenna',one:1}, r_bat:{n:'軍規電池',w:2,cat:'任務',i:'battery',one:1}, disc1:{n:'資料碟 甲',w:.1,cat:'任務',i:'disc',one:1}, disc2:{n:'資料碟 乙',w:.1,cat:'任務',i:'disc',one:1}, disc3:{n:'資料碟 丙',w:.1,cat:'任務',i:'disc',one:1}, c4:{n:'C4 炸藥',w:1.5,cat:'任務',i:'c4'}, tag:{n:'兵籍牌',w:.02,cat:'其他',i:'tag'}, watch:{n:'手錶',w:.1,cat:'其他',i:'compass'}, note:{n:'寫著字的紙條',w:.01,cat:'其他',i:'notep'}, news4:{n:'第 4 天的早報',w:.05,cat:'其他',i:'notep',d:'上面有「撤離」和「根除」要用的東西在哪裡，隨時可以再打開看'},
 };
 // ---- 品質與自由料理。這些東西不逐一列出來，看名字就算得出是什麼
 // 有品質的食材：番茄 tomato、優質番茄 tomato_1、極品番茄 tomato_2
@@ -78,13 +78,13 @@ export const ZT={
  rat:{n:'感染老鼠',hp:1,spd:4.3,dmg:3.4,rate:1.25,v:['rat'],s:.3,rat:1,xp:.5},
 };
 // 聲音傳多遠（乘在原本的公尺數上）。喇叭、爆炸、誘餌照舊
-export const VERS='4.2.3';// 標題畫面上的版本
+export const VERS='4.3';// 標題畫面上的版本
 export const NZK={step:.8,hit:.8,build:.8,hammer:.8,bang:.85,break:.85,glass:.85,voice:.8,gun:.9,car:.88,crash:.9};
 export const HORDES=[{day:3,n:'便利街屍群',size:18,mix:{walker:9,runner:1}},{day:5,n:'地鐵站屍群',size:26,mix:{walker:8,runner:2}},{day:7,n:'體育館屍群',size:36,mix:{walker:7,runner:2,brute:1}},{day:9,n:'高速公路屍群',size:44,mix:{walker:6,runner:2,armor:2,scream:1}},{day:11,n:'市政廳屍群',size:50,mix:{walker:6,runner:3,armor:2,brute:1,scream:1}},{day:14,n:'百萬屍潮',size:68,mix:{walker:6,runner:3,armor:3,brute:2,scream:1},boss:1}];
 export const PERKS={money:{n:'先見之明',d:'開局多 $400',max:5,c:3},pack:{n:'負重訓練',d:'背包多背 4 公斤',max:4,c:2},gun:{n:'射擊記憶',d:'槍械傷害 +8%，開局射擊技能 +1',max:4,c:3},hand:{n:'工兵本能',d:'建造省 8% 材料，開局木工、機械 +1',max:4,c:3},body:{n:'老兵體魄',d:'生命上限 +10，耐力消耗 -6%',max:5,c:2},immune:{n:'抗體',d:'被咬後感染機率 -12%，惡化變慢',max:4,c:4},clue:{n:'記得的地方',d:'開局就知道 2 個藏匿點的位置',max:3,c:3},gear:{n:'床底的箱子',d:'開局帶手槍和 48 發子彈，再升一級換成霰彈槍',max:2,c:5}};
 export const STORY={
  intro:['你記得很清楚。第十四天的夜裡，彈匣空了，門也倒了。','然後你醒了。早上八點，陽光照在你自己家的地板上。','電視還在播天氣預報。再過十一個小時，晚上七點，這座小鎮就會死。','這一次整座鎮你都能去。開車出門，把該拿的拿回來，老兵。'],
- d:{1:'收音機斷斷續續：「……軍方頻道仍在運作……任何倖存者……需要軍規電池、電路板和天線才能回覆……」',2:'天亮了。街上安靜得不正常。那些昨天還在遛狗的鄰居，現在在院子裡搖搖晃晃地站著。',4:'藥局老闆的語音留言：「恆生生技的人來搬過資料……我偷偷留了一份。超市辦公室和軍營裡，應該還有另外兩份……」',6:'收音機：「感染源頭指向恆生生技大樓地下的培養槽。如果有人能炸掉它……」',8:'屍群開始往同一個方向移動。你認得這個方向。',10:'夜空裡有直升機飛過。它沒有停，可是它在找人。',12:'地圖上所有的紅點，正在匯成一個。',14:'第十四天。你上一次死去的那個晚上。'},
+ d:{1:'收音機斷斷續續：「……軍方頻道仍在運作……任何倖存者……待在屋子裡……等待進一步的消息……」',2:'天亮了。街上安靜得不正常。那些昨天還在遛狗的鄰居，現在在院子裡搖搖晃晃地站著。',4:'門口的早報比平常厚。頭版寫著怎麼離開這裡，還有怎麼讓這一切停下來。',6:'收音機：「感染源頭指向恆生生技大樓地下的培養槽。如果有人能炸掉它……」',8:'屍群開始往同一個方向移動。你認得這個方向。',10:'夜空裡有直升機飛過。它沒有停，可是它在找人。',12:'地圖上所有的紅點，正在匯成一個。',14:'第十四天。你上一次死去的那個晚上。'},
 };
 // 戰利品表：[物品, 權重, 最少, 最多]。w: 開頭是武器
 export const LOOT={

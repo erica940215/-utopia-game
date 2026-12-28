@@ -169,7 +169,7 @@ const pay=(k,n)=>{for(const M of[...mates()].sort((a,b)=>Math.hypot(a.x-G.P.x,a.
 // 這些事其他隊友也要知道，房主會轉過去。NEAR 只給附近的人
 const NEAR=new Set(['fr','an']);const nr=(l,x,z,r=62)=>!l.mate?.on||Math.hypot(l.mate.x-x,l.mate.z-z)<r;
 const setEq=(M,q,l)=>{M.eqc=String(q||'');M.lk=Lk.clean(l);const o=M.mt;M.mt=M.lk?0:1;if(M.mt&&!o)dressUp(M.k,M.no);wear(M,Object.fromEntries(M.eqc.split('.').filter(k=>D.ITEMS[k]?.slot).map(k=>[D.ITEMS[k].slot,k])))};
-const FW=new Set(['y7','say','eq','bx','mg','sn','fz','q','qi','wy','an','fr','th','bm','bn','hn','ct','win','fi','sr','cr']);
+const FW=new Set(['y7','say','eq','bx','mg','sn','fz','q','qi','wy','an','fr','th','bm','bn','hn','ct','win','goon','fi','sr','cr']);
 const EV={
  q(m,M){const t=SAY[m.i];if(!t||!M)return;M.say={t,u:now()+4800};const d=Math.hypot(m.x-G.P.x,m.z-G.P.z);sfx('radio',.6);if(d>11)ui().toast(M.nm+'：'+t,m.i==2);if(m.i<3)G.ping={x:m.x,z:m.z,u:now()+(m.i==1?9000:22000),c:m.i==1?'#ff6a4a':M.c1,d:m.i!=1}},
  qi(m,M){if(M)M.qi=m.d;ui().hud()},eq(m,M){if(M)setEq(M,m.q,m.l)},
@@ -190,7 +190,7 @@ const EV={
  cs(m){const c=G.drv;if(!c||c.id!==m.c)return;if(m.h<c.hp)c.hp=m.h;if(m.g<c.glass){c.glass=m.g;sfx('glass1',.8);if(!c.glass)G.say('車窗全破了，牠們抓得到你！',1)}X.shake=Math.max(X.shake,.06);sfx('metal2',.5,rn(.8,1.1),c.x,c.z);if(c.hp<=0&&c.on){c.on=false;G.say('車子被打壞了！',1)}},
  hn(m){sfx('horn',.9,m.m>1.5?.7:1,m.x,m.z)},he(m){G.heli={t:34,a:m.a}},
  ct(m,M){G.count=75;G.say((M?M.nm:'隊友')+'啟動了炸彈！75 秒內離開大樓！',1);sfx('siren',.7)},
- win(m){G.win=null;rise(true);ui().close();ui().ending(m.w)},
+ win(m){G.win=null;G.count=0;if(m.w=='evac'&&G.evac){G.evac.h?.removeFromParent();const i=G.lamps.indexOf(G.evac.l);if(i>=0)G.lamps.splice(i,1);G.evac=null}rise(true);ui().close();ui().ending(m.w)},goon(){ui().goOn()},
  // 隊友打到殭屍
  zh(m,M){const z=N.byZ(m.i);if(!z||!M)return;z.by=M.id;if(z.mode<2)z.tg=M;z.damage(m.d,m.x,m.z,m.k,m.c);if(!z.dead)z.by=0},
  sh(m){const z=N.byZ(m.i);if(!z)return;const k=z.t.boss?.6:z.t.fat?2:5.2;z.kx+=m.x*k;z.kz+=m.z*k;z.st=Math.max(z.st,.8);z.pend=0;if(m.dn)z.fall()},
