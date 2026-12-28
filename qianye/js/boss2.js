@@ -10,13 +10,13 @@ import * as L from './life.js';
 import * as g from './game.js';
 import {mrx,me,tele,later,sp,sb,ph2,wv,call,play,BA,DEF,F2_ as F2} from './boss.js';
 const PI=Math.PI,H=PI/2,sn=Math.sin,cs=Math.cos;
-const los=(z,a,m)=>Math.min(m,Gd.los(z.x,z.z,sn(a),cs(a),m,1));
+export const los=(z,a,m)=>Math.min(m,Gd.los(z.x,z.z,sn(a),cs(a),m,1));
 const open=(x,z)=>!Gd.blocked(x,z)&&!Gd.blocked(x+.6,z)&&!Gd.blocked(x-.6,z)&&!Gd.blocked(x,z+.6)&&!Gd.blocked(x,z-.6);
 
 // ---- 直線：針筒、燈光、鉤子、電、水柱、紙牌。先畫線，時間到才打
-const BC={ndl:0x9adf4a,lit:0xffe08a,hook:0xff3a20,zap:0x6ac8ff,wat:0x5ac8e8,card:0xff5ad0,spo:0xb0e04a};
+export const BC={ndl:0x9adf4a,lit:0xffe08a,hook:0xff3a20,zap:0x6ac8ff,wat:0x5ac8e8,card:0xff5ad0,spo:0xb0e04a};
 const along=(m,n,f)=>{const s=sn(m.a),c=cs(m.a);for(let i=0;i<n;i++){const u=(i+Math.random())/n*m.len;f(m.x+s*u,m.z+c*u,s,c,u)}};
-const show={
+export const show={
  ndl(m){for(let i=0;i<3;i++){const o=rn(-.3,.3)*m.r;fx.tracer(m.x+cs(m.a)*o,1.3,m.z-sn(m.a)*o,m.x+sn(m.a)*m.len+cs(m.a)*o,1.1,m.z+cs(m.a)*m.len-sn(m.a)*o,0xc8ff8a)}sfx('g_sling',.35,1.5,m.x,m.z)},
  lit(m){along(m,isPhone?8:14,(x,z)=>puff(x,rn(.5,2),z,{c:0xffe6a0,a:.5,s0:m.r*.8,s1:m.r*2.2,life:rn(.25,.45),add:true}));sfx('fbang',.22,1.6,m.x,m.z)},
  hook(m){Ar.bolt(m.x,1.4,m.z,m.x+sn(m.a)*m.len,1.1,m.z+cs(m.a)*m.len,0x9a9488);fx.spark(m.x+sn(m.a)*m.len,1,m.z+cs(m.a)*m.len,6);sfx('metal1',.8,1.2,m.x,m.z)},
@@ -58,13 +58,13 @@ G.hooks.tyr=(z,dt,pd,dx,dz,P)=>{z.cT=(z.cT??2)-dt;if(!z.woke){if(z.mode<2)return
  return false};
 
 // ==== 霧港的六隻
-const line=(z,o)=>sb(z,'beam',{i:z.id,x:F2(o.x??z.x),z:F2(o.z??z.z),r:o.r,len:F2(o.len),a:F2(o.a),t:o.t,d:o.d,f:o.f,...o.o});
+export const line=(z,o)=>sb(z,'beam',{i:z.id,x:F2(o.x??z.x),z:F2(o.z??z.z),r:o.r,len:F2(o.len),a:F2(o.a),t:o.t,d:o.d,f:o.f,...o.o});
 // 往某個方向找得到空位的地方
-const away=(z,P,r0,r1)=>{for(let k=0;k<30;k++){const a=rn(0,6.283),r=rn(r0,r1),x=P.x+sn(a)*r,y=P.z+cs(a)*r;if(open(x,y)&&Gd.los(P.x,P.z,sn(a),cs(a),r,1)>=r-.4)return[x,y]}return null};
-const go=(z,p,c)=>{sb(z,'blink',{i:z.id,x0:F2(z.x),z0:F2(z.z),x:F2(p[0]),z:F2(p[1]),c})};
-const toss=(z,x,y,o)=>sb(z,'throw',{x0:F2(z.x),z0:F2(z.z),y0:2.1,x:F2(x),z:F2(y),...o});
-const aim=(P,t,r=0)=>{const a=rn(0,6.3);return[P.x+(P.vx||0)*t+sn(a)*r,P.z+(P.vz||0)*t+cs(a)*r]};
-const near_=(z,r)=>G.Z.filter(e=>!e.dead&&!e.t.boss&&Math.hypot(e.x-z.x,e.z-z.z)<r).length;
+export const away=(z,P,r0,r1)=>{for(let k=0;k<30;k++){const a=rn(0,6.283),r=rn(r0,r1),x=P.x+sn(a)*r,y=P.z+cs(a)*r;if(open(x,y)&&Gd.los(P.x,P.z,sn(a),cs(a),r,1)>=r-.4)return[x,y]}return null};
+export const go=(z,p,c)=>{sb(z,'blink',{i:z.id,x0:F2(z.x),z0:F2(z.z),x:F2(p[0]),z:F2(p[1]),c})};
+export const toss=(z,x,y,o)=>sb(z,'throw',{x0:F2(z.x),z0:F2(z.z),y0:2.1,x:F2(x),z:F2(y),...o});
+export const aim=(P,t,r=0)=>{const a=rn(0,6.3);return[P.x+(P.vx||0)*t+sn(a)*r,P.z+(P.vz||0)*t+cs(a)*r]};
+export const near_=(z,r)=>G.Z.filter(e=>!e.dead&&!e.t.boss&&Math.hypot(e.x-z.x,e.z-z.z)<r).length;
 Object.assign(BA,{
  // 守燈人：掃燈光、丟油燈。第二階段躲進霧裡換位置，燈光變成十字
  lit(z,{pd,dx,dz,P,see,near,df,B2,R}){const a=Math.atan2(dx,dz);

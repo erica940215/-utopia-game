@@ -3,7 +3,7 @@ import {A,T,U,prop as mesh} from './assets.js';
 import {X,fx,puff} from './gfx.js';
 import {G,Zombie,rn,pick,clamp,angd,blast,burn,people,nearP,minD,eqv,eqh,gain,lvl,shm} from './actors.js';
 import {pick as tpick,TN,Gd,seed,rr,prop,pad,addFur} from './town.js';
-import {ZT,ITEMS,WEAPONS} from './data.js';
+import {ZT,ITEMS,WEAPONS,OUTBREAK} from './data.js';
 import {bldAt} from './stream.js';
 import {sfx,music,loop} from './sfx.js';
 import * as O from './ops.js';
@@ -12,7 +12,9 @@ import * as g from './game.js';
 import * as Ec from './echo.js';
 const PI=Math.PI,H=PI/2;
 // 出現的地方。plan 哪一種建築 lead 線索 day 第幾天開始
-export const DEF=[{id:'doc',plan:'hosp',day:3,re:7,w:'鎮立醫院',tip:'會丟毒氣罐。戴防毒面具，或別站在綠煙裡',t2:'一次丟三罐，還會射一整排針筒。站在兩條紅線中間'},{id:'cap',plan:'police',day:3,re:7,w:'警察局',tip:'正面有盾，子彈打不穿。引牠衝去撞牆，再打背後',t2:'會連衝兩次。砸地後有一圈震波往外跑，往外退'},{id:'que',plan:'church',day:4,re:7,w:'教堂',tip:'尖叫會叫來一群殭屍。先清小的，叫之前打斷牠',t2:'一次尖叫兩聲，第二聲比較大，叫來的也更多'},{id:'hun',plan:'ware',day:4,re:7,w:'倉庫',tip:'躲在暗處，跳很遠。看到地上的紅圈就閃開，落地時會停一下',t2:'連跳三次才停。被抓到會流血'},{id:'col',day:1,re:12,w:'第九煉油廠',big:1,tip:'傷口在背後。引牠衝去撞牆，或引到紅油桶旁邊開槍',t2:'砸地會有震波，血更少時還會發狂'},
+export const DEF=[{id:'doc',plan:'hosp',day:3,re:7,w:'鎮立醫院',tip:'會丟毒氣罐。戴防毒面具，或別站在綠煙裡',t2:'一次丟三罐，還會射一整排針筒。站在兩條紅線中間'},{id:'cap',plan:'police',day:3,re:7,w:'警察局',tip:'正面有盾，子彈打不穿。引牠衝去撞牆，再打背後',t2:'會連衝兩次。砸地後有一圈震波往外跑，往外退'},{id:'que',plan:'church',day:4,re:7,w:'教堂',tip:'尖叫會叫來一群殭屍。先清小的，叫之前打斷牠',t2:'一次尖叫兩聲，第二聲比較大，叫來的也更多'},{id:'hun',plan:'ware',day:1,hr:2,re:7,w:'建材倉庫',tip:'躲在暗處，跳很遠。看到地上的紅圈就閃開，落地時會停一下',t2:'連跳三次才停。被抓到會流血'},{id:'col',day:1,re:12,w:'第九煉油廠',big:1,tip:'傷口在背後。引牠衝去撞牆，或引到紅油桶旁邊開槍',t2:'砸地會有震波，血更少時還會發狂'},
+ // 4.4 建材倉庫第二隻、廢棄軍營、前夜高中、前夜機場。hr：屍變開始後幾小時出現。of：相對於建築中心站在哪裡
+ {id:'bld',plan:'ware',of:[7,17],day:1,hr:2,re:7,w:'建材倉庫',tip:'大錘砸下來前會舉很久，那時候往後退。鐵球甩一圈會打到旁邊所有人',t2:'每次砸地都有震波，還會連砸三下。看準空隙再靠近'},{id:'cmd',plan:'hangar',of:[13,20],day:1,hr:3,re:7,w:'廢棄軍營',tip:'地上的紅線是機槍的彈道，站到線外面。火箭彈落點會先畫圈',t2:'會呼叫砲擊，圈圈一個接一個追著你。一直跑，不要停'},{id:'pe',plan:'hsch',of:[-9,26],day:3,re:7,w:'前夜高中',tip:'吹哨子會叫學生過來。衝刺前地上會畫線，往旁邊閃，撞到東西牠會暈',t2:'會來回衝三趟，每一趟都會重新瞄準你'},{id:'pil',plan:'term',of:[24,-19],day:3,re:7,w:'前夜機場',tip:'揮指揮棒的方向，就是跑道亮起來的方向。離開亮的地方',t2:'兩條跑道會交叉亮起來，行李箱從天上掉下來。站在四個角落'},
  // 4.2 霧港的六隻。at 是待的地方
  {id:'lit',at:[1697,481],day:1,re:9,w:'霧港燈塔',tip:'燈光掃過來之前地上會先亮線。站到兩條線中間',t2:'牠會躲進霧裡換位置，燈光變成八個方向'},{id:'but',at:[1600,347],day:1,re:9,w:'海安罐頭廠',tip:'被鉤子鉤到會被拉過去挨一刀。看到長線就往旁邊閃',t2:'會甩著鏈子轉圈，一圈一圈往外退'},{id:'war',at:[1600,84],day:1,re:9,w:'霧港監獄',tip:'地上的藍線是電。會吹哨子叫囚犯，先清小的',t2:'橫的電完換直的。站在格子中間，不要亂跑'},
  {id:'clo',at:[1560,440],day:1,re:9,w:'樂園的馬戲團',tip:'會變出分身，打一下就消失的是假的',t2:'炸彈會滿場掉。一直跑，不要停'},{id:'spo',at:[1504,150],day:1,re:9,w:'第七隔離站',tip:'走得很慢，但觸手會從你腳下冒出來。一直動，戴防毒面具',t2:'觸手會圍成一圈，然後打中間。從縫隙鑽出去'},{id:'lev',at:[1701,220],day:1,re:12,w:'霧港碼頭',big:1,tip:'海浪一條一條捲進來，浪和浪中間有空隙。背後比較軟',t2:'浪會來兩次，第二次打在第一次的空隙'}];
@@ -60,13 +62,17 @@ export function move(S){const fx_=(x,z,m=.6)=>{if(!inPl(x,z)||![[0,0],[m,0],[-m,
  // 車子和人原本停在圍牆裡的話，移到大門外的路邊，才不會被關在裡面
  let n=0;for(const k in S.cars||{}){const a=S.cars[k];if(inPl(a[1],a[2])){a[1]=PL.gx-30-n++*6;a[2]=517.5;a[3]=H}}if(S.pos&&inPl(S.pos.x,S.pos.z)&&!S.flags.rgate){S.pos.x=PL.gx;S.pos.z=518}}
 // 每隻首領待的位置
-export function spots(){if(places)return places;places={};for(const d of DEF){if(d.at){const p=free(...d.at);places[d.id]={x:p[0],z:p[1]};continue}if(d.big){places.col={x:PL.ax,z:PL.az};continue}const b=TN.blds.find(b=>b.plan==d.plan);if(!b)continue;const R=[...b.rooms].filter(r=>r.x1>r.x0).sort((a,b)=>(b.x1-b.x0)*(b.z1-b.z0)-(a.x1-a.x0)*(a.z1-a.z0));let q=null;for(const r of R){for(let k=0;k<60&&!q;k++){const h=(n)=>{const v=Math.sin((k+1)*12.9898+n*78.2)*43758.5;return v-Math.floor(v)},x=r.x0+.8+h(1)*(r.x1-r.x0-1.6)*(k<30?.3:1)+(k<30?.35*(r.x1-r.x0-1.6):0),z=r.z0+.8+h(2)*(r.z1-r.z0-1.6)*(k<30?.3:1)+(k<30?.35*(r.z1-r.z0-1.6):0);if([[0,0],[.7,0],[-.7,0],[0,.7],[0,-.7]].every(([u,v])=>!Gd.blocked(x+u,z+v)))q=[x,z]}if(q)break}q=q||[b.cx,b.cz];places[d.id]={x:q[0],z:q[1],b}}return places}
+export function spots(){if(places)return places;places={};for(const d of DEF){if(d.at){const p=free(...d.at);places[d.id]={x:p[0],z:p[1]};continue}if(d.big){places.col={x:PL.ax,z:PL.az};continue}const b=TN.blds.find(b=>b.plan==d.plan);if(!b)continue;if(d.of){const p=free(b.cx+d.of[0],b.cz+d.of[1]);places[d.id]={x:p[0],z:p[1]};continue}const R=[...b.rooms].filter(r=>r.x1>r.x0).sort((a,b)=>(b.x1-b.x0)*(b.z1-b.z0)-(a.x1-a.x0)*(a.z1-a.z0));let q=null;for(const r of R){for(let k=0;k<60&&!q;k++){const h=(n)=>{const v=Math.sin((k+1)*12.9898+n*78.2)*43758.5;return v-Math.floor(v)},x=r.x0+.8+h(1)*(r.x1-r.x0-1.6)*(k<30?.3:1)+(k<30?.35*(r.x1-r.x0-1.6):0),z=r.z0+.8+h(2)*(r.z1-r.z0-1.6)*(k<30?.3:1)+(k<30?.35*(r.z1-r.z0-1.6):0);if([[0,0],[.7,0],[-.7,0],[0,.7],[0,-.7]].every(([u,v])=>!Gd.blocked(x+u,z+v)))q=[x,z]}if(q)break}q=q||[b.cx,b.cz];places[d.id]={x:q[0],z:q[1],b}}return places}
 export const dead=id=>{const k=G.S.flags['bk'+id];return k!=null&&G.S.day<k+by(id).re};
-export const ready=d=>g.live()&&G.S.day>=d.day&&!dead(d.id);
-export const list=()=>{const S=G.S,P=spots();return DEF.filter(d=>P[d.id]).map(d=>({...d,x:P[d.id].x,z:P[d.id].z,n:ZT['b_'+d.id].n,on:ready(d),dead:dead(d.id),back:S.flags['bk'+d.id]!=null?S.flags['bk'+d.id]+d.re:0,k:S.flags['bn'+d.id]||0,seen:!!S.flags['bs'+d.id]}))};
+// 第一天的晚上幾點才出現
+export const since=()=>G.S.day>1?1e9:G.S.min-OUTBREAK;
+const timeOk=d=>G.S.day>=d.day&&(!d.hr||since()>=d.hr*60);
+export const ready=d=>g.live()&&timeOk(d)&&!dead(d.id);
+G.hooks.bossAt=()=>DEF.filter(d=>d.at).map(d=>d.at);
+export const list=()=>{const S=G.S,P=spots();return DEF.filter(d=>P[d.id]).map(d=>({...d,x:P[d.id].x,z:P[d.id].z,n:ZT['b_'+d.id].n,on:ready(d),yet:!timeOk(d),dead:dead(d.id),back:S.flags['bk'+d.id]!=null?S.flags['bk'+d.id]+d.re:0,k:S.flags['bn'+d.id]||0,seen:!!S.flags['bs'+d.id]}))};
 
 // ---- 進場：重建大門、油桶
-export function reset(){for(const t of st.tele)t.m.removeFromParent();st.tele=[];st.fly=[];st.gas=[];st.al.clear();st.hp={};st.mus=0;st.brl=[];st.q=[];st.T=0;G.hooks.b2r?.();const s=X.scene;
+export function reset(){G.hot=null;hoT=0;for(const t of st.tele)t.m.removeFromParent();st.tele=[];st.fly=[];st.gas=[];st.al.clear();st.hp={};st.mus=0;st.brl=[];st.q=[];st.T=0;G.hooks.b2r?.();const s=X.scene;
  for(const b of BR){const m=mesh('x_drumr');m.scale.setScalar(.8);m.position.set(b.x,.02,b.z);m.rotation.y=b.i;s.add(m);const e={...b,m,hp:30,c:Gd.solid(b.x,b.z,.5,.5)};st.brl.push(e)}
  // 廠區自己有發電機，晚上探照燈會亮
  st.lm=[[31,532],[69,532],[31,564],[69,564],[50,546],[152,528],[128,547],[104,546]].map(([x,z])=>{const l={x,y:5.4,z,i:0,r:19,c:0xffe0a8,always:1,core:1};G.lamps.push(l);return l});
@@ -132,7 +138,7 @@ G.hooks.bai=(z,dt,pd,dx,dz,P)=>{const t=z.t,id=t.bid;if(id=='echo')return G.hook
   if(S=='charge'){const v=(t.big?11.5:9.5),s=Math.sin(z.ca),c=Math.cos(z.ca),q=z.rad+.35;let hit=null;for(let k=0;k<2;k++){const nx=z.x+s*v*dt*.5,nz=z.z+c*v*dt*.5;if(Gd.blocked(nx+s*q,nz+c*q)||Gd.blocked(nx+s*q+c*q*.6,nz+c*q-s*q*.6)||Gd.blocked(nx+s*q-c*q*.6,nz+c*q+s*q*.6)){hit=[nx+s*q,nz+c*q];break}z.x=nx;z.z=nz}
    if(!z.hitC)for(const p of people())if(!p.dead&&Math.hypot(p.x-z.x-s*.6,p.z-z.z-c*.6)<z.rad+.95){z.hitC=1;send('hit',{x:F2(z.x-s*.4),z:F2(z.z-c*.4),r:z.rad+2,d:t.big?37:24,kn:9})}
    for(const b of st.brl)if(!b.off&&Math.hypot(b.x-z.x,b.z-z.z)<z.rad+1)boom(b);for(const e of G.Z)if(e!==z&&!e.dead&&!e.t.boss&&Math.hypot(e.x-z.x,e.z-z.z)<z.rad+.6)e.damage(200,s,c,5);
-   if(hit){const br=Gd.brk.get(Gd.i(hit[0],hit[1]));if(br&&br.hp>0)G.hooks.smash(br,t.big?900:260,z);send('crash',{x:F2(hit[0]),z:F2(hit[1]),i:z.id,an:['Hit_Knockback',.8]});sp(z,'stun',t.big?3.6:3.2);z.weak=1;return true}if(z.sT_<=0){if(B2&&id!='col'&&!z.ch2&&!P.dead){z.ch2=1;z.ca=Math.atan2(dx,dz);sp(z,'wind',.6);send('line',{i:z.id,x:F2(z.x),z:F2(z.z),r:t.big?1.7:.95,len:F2(Math.min(t.big?24:14,pd+5)),a:F2(z.ca),t:.6,an:['Idle_Shield_Loop',.6]});return true}z.ch2=0;z.S=null;z.cT=1.4*df}}
+   if(hit){const br=Gd.brk.get(Gd.i(hit[0],hit[1]));if(br&&br.hp>0)G.hooks.smash(br,t.big?900:260,z);send('crash',{x:F2(hit[0]),z:F2(hit[1]),i:z.id,an:['Hit_Knockback',.8]});sp(z,'stun',t.big?3.6:3.2);z.weak=1;return true}if(z.sT_<=0){if(id=='pe'&&G.hooks.peA(z,P))return true;if(B2&&id!='col'&&id!='pe'&&!z.ch2&&!P.dead){z.ch2=1;z.ca=Math.atan2(dx,dz);sp(z,'wind',.6);send('line',{i:z.id,x:F2(z.x),z:F2(z.z),r:t.big?1.7:.95,len:F2(Math.min(t.big?24:14,pd+5)),a:F2(z.ca),t:.6,an:['Idle_Shield_Loop',.6]});return true}z.ch2=0;z.S=null;z.cT=1.4*df}}
   if(S=='jump'){if(z.sT_<=0){if(z.jn>0&&!P.dead&&pd<13){z.jn--;z.S=null;return leap(z,P,pd,dx,dz,.6)}z.S='land';z.sT_=.75;z.weak=1;send('an',{i:z.id,an:['NinjaJump_Land',.75,.7]})}}
   if(S=='flee'){/* 潛獵者打完就跑開 */z.x+=0;if(z.sT_<=0)z.S=null;return false}
   if(z.sT_<=0&&z.S===S){z.S=null;z.weak=0;z.bT=0}return true}
@@ -173,9 +179,16 @@ G.hooks.bkill=z=>{if(z.t.bid=='echo')return G.hooks.eckill(z);G.hooks.nw?.('boss
  if(d.id=='col')for(const f of TN.fur.values())if(f.t=='vlt'){delete S.cont[f.id];f._g=null;S.rg[f.id]=n-1}G.M.pts+=d.big?10:2;g.saveMeta();if(G.net)G.ev({e:'bx',k:'dead',id:d.id,x:F2(z.x),z:F2(z.z),n});fall({id:d.id,x:z.x,z:z.z});S.log.push([S.day,`打倒了${d.w}的${z.t.n}。`]);g.save()};
 function fall(m){const d=by(m.id);if(!d)return;st.mus=0;music(G.nt>.6?'m_night':'m_day');sfx('win',.8);g.ui_.banner(ZT['b_'+d.id].n+'倒下了',d.id=='col'?'保險庫的鎖開了。去西邊牆角看看':d.big?'海面安靜下來了。身上掉了東西':'身上掉了東西',false);G.S.mood=Math.min(100,G.S.mood+(d.big?30:12));if(!G.auth){G.M.pts+=d.big?10:2;g.saveMeta()}for(const f of TN.fur.values())if(f.t=='vlt')f._g=null}
 
+// ---- 4.4 屍變當晚：兩小時後建材倉庫（兩隻＋一群），三小時後廢棄軍營
+const HRD=['walker','walker','walker','walker','runner','runner','armor','crawler','brute'];
+function nights(){const S=G.S,F=S.flags;if(S.day>1){/* 舊存檔不補那一群 */F.nw2??=1;F.nw3??=1;return}const t=since(),P=spots();
+ if(t>=120&&!F.nw2&&P.bld){F.nw2=1;const b=P.hun.b,n=Math.round(16*[.75,1,1.25,.55][S.diff]*(1+.2*(people().length-1)));let k=0;for(let i=0;i<n*6&&k<n;i++){const p=L.spot(b.cx+4,b.cz+8,6,27,false);if(!p||minD(p[0],p[1])<9)continue;G.mz.push({x:p[0],z:p[1],t:HRD[Math.random()*HRD.length|0]});k++}S.log.push([1,'晚上九點，建材倉庫冒出兩個大傢伙，後面跟著一群。']);/* 整點有擴散的公告，等它收起來再說 */later(6,()=>{g.wban('建材倉庫出事了','兩隻首領帶著一群殭屍占住那裡。東西比較多，但是別一個人去',true);sfx('roar2',.4,.7)})}
+ if(t>=180&&!F.nw3&&P.cmd){F.nw3=1;S.log.push([1,'晚上十點，廢棄軍營傳來機槍聲。']);g.wban('廢棄軍營傳來機槍聲','有一隻首領占住軍營。裡面的子彈比別的地方多',true);sfx('siren',.25)}}
+// 倉庫那一帶不等紅圈，時間到就淪陷（大家自己算，不用傳）
+const hot=()=>{const S=G.S,F=S.flags;G.hot=S.phase!='prep'&&S.day<=1&&F.spr?[['hun',2],['cmd',3]].filter(([,h])=>since()>=h*60).map(([k])=>spots()[k]).filter(Boolean).map(p=>[p.b?.cx??p.x,p.b?.cz??p.z,40]):null};
 // ---- 每一格
-let kT=0;
-export function tick(dt){const S=G.S,P=G.P;
+let kT=0,hoT=0;
+export function tick(dt){const S=G.S,P=G.P;if((hoT-=dt)<0){hoT=1;hot()}
  // 大門
  const t=st.gate;if(t){if(S.flags.rgate&&!t.op)openGate();if(t.op&&t.a<1){t.a=Math.min(1,t.a+dt/2.2);t.m.position.x=PL.gx+5.6*t.a;t.m.position.z=PL.z0+.35*Math.min(1,t.a*6)}}
  for(let i=st.tele.length-1;i>=0;i--){const e=st.tele[i];e.t-=dt;const u=1-Math.max(0,e.t)/e.T;if(e.o.len)e.m.children[1].scale.z=e.o.len*u;else e.m.children[1].scale.setScalar(Math.max(.01,e.r*u));e.m.children[0].material.opacity=(e.o.len?.2:.6)+.25*Math.sin(u*30);if(e.t<=0){e.m.removeFromParent();for(const c of e.m.children)c.material.dispose();st.tele.splice(i,1);if(e.kill!==0)e.o.fn?.()}}
@@ -192,9 +205,9 @@ export function tick(dt){const S=G.S,P=G.P;
  // 音樂和血條：附近有醒著的首領
  let bz=null,bd=48;for(const z of G.Z)if(z.t.boss&&!z.dead&&z.mode==2){const d=Math.hypot(z.x-P.x,z.z-P.z);if(d<bd){bd=d;bz=z}}G.bz=bz;if(bz&&!G.atk){if(!st.mus){st.mus=1;music('m_boss');if(bz.t.bid=='echo'){if(!bz.tpd){bz.tpd=1;g.say(Ec.tip(bz),1)}}else if(bz.t.bid&&!S.flags['bs'+bz.t.bid]){S.flags['bs'+bz.t.bid]=1;g.say(bz.t.n+'：'+by(bz.t.bid).tip,1)}}st.mT=3}else if(st.mus&&(st.mT-=dt)<0){st.mus=0;if(!G.atk)music(G.nt>.6?'m_night':'m_day')}
  if(!G.auth||!g.live())return;kT-=dt;if(kT>0)return;kT=.8;
- if(S.day>=3&&!S.flags.bnews){S.flags.bnews=1;const t='收音機裡有人喊：「醫院、警察局、教堂、倉庫……裡面有很大的傢伙！別一個人進去。南邊煉油廠的大門要刷卡，卡片在牠們身上。」';S.log.push([S.day,t]);g.wsay('收音機有新的消息，看看任務日誌')}
- const sps=spots();for(const d of DEF){const s=sps[d.id];if(!s)continue;let z=st.al.get(d.id);if(z&&(z.dead||!G.Z.includes(z))){if(!z.dead)st.hp[d.id]=z.hp/z.max;st.al.delete(d.id);z=null}if(z){/* 沒人在附近就走回去，慢慢恢復 */const m=minD(z.x,z.z);if(m>62){st.hp[d.id]=Math.min(1,z.hp/z.max+.1);z.remove();G.Z.splice(G.Z.indexOf(z),1);st.al.delete(d.id)}else if(z.mode<2&&z.hp<z.max&&m>18)z.hp=Math.min(z.max,z.hp+z.max*.012);continue}
-  if(!ready(d)||minD(s.x,s.z)>(d.big?44:40)||!G.hooks.infd(s.x,s.z))continue;const n=S.flags['bn'+d.id]||0,p=Gd.blocked(s.x,s.z)?free(s.x,s.z):[s.x,s.z];z=Zombie.get('b_'+d.id,p[0],p[1],{home:s.b?.id,s:ZT['b_'+d.id].s});const np=people().length;z.max=z.hp=z.max*(1+.15*n)*(1+.55*(np-1));if(st.hp[d.id])z.hp=z.max*st.hp[d.id];z.ry=rn(0,6);z.woke=0;z.S=null;z.weak=0;z.cT=2;z.p2=z.p3=z.ph2=z.jn=z.ch2=z.x4=0;z.S2=null;z.hx=z.hz=undefined;z.sm=0;z.bT=0;z.jp=null;z.bA=null;z.brk_=0;st.al.set(d.id,z);G.Z.push(z);
+ if(S.day>=3&&!S.flags.bnews){S.flags.bnews=1;const t='收音機裡有人喊：「醫院、警察局、教堂、高中、機場……裡面有很大的傢伙！別一個人進去。南邊煉油廠的大門要刷卡，卡片在牠們身上。」';S.log.push([S.day,t]);g.wsay('收音機有新的消息，看看任務日誌')}
+ nights();const sps=spots();for(const d of DEF){const s=sps[d.id];if(!s)continue;let z=st.al.get(d.id);if(z&&(z.dead||!G.Z.includes(z))){if(!z.dead)st.hp[d.id]=z.hp/z.max;st.al.delete(d.id);z=null}if(z){/* 沒人在附近就走回去，慢慢恢復 */const m=minD(z.x,z.z);if(m>62){st.hp[d.id]=Math.min(1,z.hp/z.max+.1);z.remove();G.Z.splice(G.Z.indexOf(z),1);st.al.delete(d.id)}else if(z.mode<2&&z.hp<z.max&&m>18)z.hp=Math.min(z.max,z.hp+z.max*.012);continue}
+  if(!ready(d)||minD(s.x,s.z)>(d.big?44:40)||!d.hr&&!G.hooks.infd(s.x,s.z))continue;const n=S.flags['bn'+d.id]||0,p=Gd.blocked(s.x,s.z)?free(s.x,s.z):[s.x,s.z];z=Zombie.get('b_'+d.id,p[0],p[1],{home:s.b?.id,s:ZT['b_'+d.id].s});const np=people().length;z.max=z.hp=z.max*(1+.15*n)*(1+.55*(np-1));if(st.hp[d.id])z.hp=z.max*st.hp[d.id];z.ry=rn(0,6);z.woke=0;z.S=null;z.weak=0;z.cT=2;z.p2=z.p3=z.ph2=z.jn=z.ch2=z.x4=0;z.S2=null;z.hx=z.hz=undefined;z.sm=0;z.bT=0;z.jp=null;z.bA=null;z.brk_=0;st.al.set(d.id,z);G.Z.push(z);
   if(!S.flags['bh'+d.id]){S.flags['bh'+d.id]=1;g.wsay(d.big?'地面在震動。裡面有很大的東西':d.at?`${d.w}那邊傳來很低的吼聲……`:`${d.w}裡傳來很低的吼聲……`,1);sfx(d.big?'roar1':'roar2',.6,.8,s.x,s.z)}}
  // 煉油廠裡的守衛：每次重新出現時補一批
  if(minD(clamp(P.x,PL.x0,PL.x1),clamp(P.z,PL.z0,PL.z1))<1||pl){const k='rg'+(S.flags.bncol||0);if(!S.flags[k]&&people().some(p=>Math.hypot(p.x-PL.gx,p.z-PL.gz)<60)){S.flags[k]=1;for(const[x,z,ty]of[[168,550,'armor'],[158,555,'walker'],[172,560,'brute'],[143,546,'runner'],[131,548,'walker'],[121,540,'armor'],[110,549,'walker'],[104,536,'armor'],[98,549,'runner'],[93,556,'brute'],[86,540,'walker'],[90,551,'armor'],[128,552,'crawler'],[114,558,'walker'],[162,536,'walker']]){const p=free(x,z);G.mz.push({x:p[0],z:p[1],t:ty})}}}}

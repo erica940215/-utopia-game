@@ -25,6 +25,7 @@ export const SETS=[
  {id:'mons',n:'釣竿撐得住嗎',need:['sp_stu','sp_gra','sp_snk'],r:'拉線時，線更不容易斷',m:{ten:.9}},
  {id:'dark',n:'看不見的地方',need:['sp_bln','sp_mut','sp_moo'],r:'比較不容易被發現（8%）',m:{vis:.92}},
  {id:'boss',n:'四大首領',need:['tr_doc','tr_cap','tr_que','tr_hun'],r:'對首領的傷害多一成二',m:{boss:1.12}},
+ {id:'four',n:'小鎮的另外四個',need:['tr_bld','tr_cmd','tr_pe','tr_pil'],r:'受到的傷害少 5%',m:{hurt:.95}},
  {id:'port',n:'霧港的六個名字',need:['tr_lit','tr_but','tr_war','tr_clo','tr_spo','tr_lev'],c:5,r:'對首領的傷害再多一成',m:{boss:1.1}},
  {id:'seaf',n:'海的味道',need:['sp_mac','sp_squ','sp_grp','sp_tun'],c:3,r:'魚上鉤又快一成',m:{bite:.9}},
  {id:'col',n:'煉油廠的傳說',need:['trophy','core'],r:'受到的傷害少 6%',m:{hurt:.94}},
