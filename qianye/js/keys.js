@@ -5,7 +5,7 @@ export const ACT=[
  ['移動',[['KeyW','往前','c'],['KeyS','往後','c'],['KeyA','往左','c'],['KeyD','往右','c'],['ShiftLeft','跑步','w'],['KeyC','蹲下','w']]],
  ['戰鬥',[['Mouse0','攻擊、開槍','c'],['Mouse2','瞄準','c'],['KeyR','換彈（擺東西時旋轉）','w'],['Space','翻滾（冷卻 10 秒）','w'],['KeyX','推開殭屍','w'],['KeyQ','換下一把武器（擺東西時反向轉）','w'],['KeyG','丟投擲物','w'],['KeyH','快速治療','w']]],
  ['互動',[['KeyE','互動、放下','w'],['KeyF','更多動作','w'],['KeyZ','叫狗','w'],['KeyL','手電筒','w'],['KeyT','時間加速','w']]],
- ['畫面',[['KeyV','換視角','w'],['AltLeft','按住出現游標','c'],['Tab','背包','c'],['KeyI','倉庫','w'],['KeyB','製作','w'],['KeyM','地圖','c'],['KeyK','身體狀況','c'],['KeyJ','任務','c'],['KeyP','看報紙','w'],['KeyN','聽廣播','c'],['KeyY','喊話（多人）','c']]],
+ ['畫面',[['KeyV','換視角','w'],['AltLeft','按住出現游標','c'],['Tab','背包','c'],['KeyI','倉庫','w'],['KeyB','製作','w'],['KeyM','地圖','c'],['KeyK','身體狀況','c'],['KeyJ','任務','c'],['KeyP','看報紙','w'],['KeyN','聽廣播','c'],['KeyY','喊話（多人）','c'],['KeyU','說話、靜音（語音聊天）','c']]],
  ['開車',[['d.Space','手煞車','d'],['d.KeyE','下車','d'],['d.KeyV','喇叭','d'],['d.KeyL','車燈','d'],['d.KeyX','熄火、接線發動','d'],['d.KeyT','後車廂','d']]]];
 const ALL=ACT.flatMap(g=>g[1]),INF=new Map(ALL.map(a=>[a[0],a])),raw=id=>id.startsWith('d.')?id.slice(2):id;
 const B=()=>G.M.kb||{};
@@ -14,7 +14,7 @@ export const custom=()=>Object.keys(B()).length;
 // 沒被別人占走的話，這些鍵也一樣有用
 const ALIAS={ArrowUp:'KeyW',ArrowDown:'KeyS',ArrowLeft:'KeyA',ArrowRight:'KeyD'},SAME={ShiftRight:'ShiftLeft',AltRight:'AltLeft'};
 let T_=null;export const dirty=()=>{T_=null};
-function table(){if(T_)return T_;const w={},d={};for(const[id,,c]of ALL){const k=code(id);if(!k)continue;if(c!='d')w[k]=id;if(c!='w')d[k]=raw(id)}for(const t of[w,d]){for(const a in ALIAS)if(!t[a])t[a]=ALIAS[a];for(const a in SAME)if(!t[a]&&code(SAME[a])==SAME[a]&&t[SAME[a]]==SAME[a])t[a]=SAME[a]}if(!d.KeyF&&code('d.KeyE')=='KeyE')d.KeyF='KeyE';return T_={w,d}}
+function table(){if(T_)return T_;const w={},d={};for(const[id,,c]of ALL){const k=code(id),me=B()[id]!==undefined;if(!k)continue;/* 新加的鍵撞到玩家自己設過的，以玩家的為準 */if(c!='d'&&(me||!w[k]))w[k]=id;if(c!='w'&&(me||!d[k]))d[k]=raw(id)}for(const t of[w,d]){for(const a in ALIAS)if(!t[a])t[a]=ALIAS[a];for(const a in SAME)if(!t[a]&&code(SAME[a])==SAME[a]&&t[SAME[a]]==SAME[a])t[a]=SAME[a]}if(!d.KeyF&&code('d.KeyE')=='KeyE')d.KeyF='KeyE';return T_={w,d}}
 // 真的按下去的鍵 → 原本的按鍵。沒有用途就是空字串
 export const map=(k,car)=>{const t=table()[car?'d':'w'];return t[k]||''};
 export const mouse=(b,car)=>map('Mouse'+b,car);

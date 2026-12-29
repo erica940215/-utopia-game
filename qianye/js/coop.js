@@ -208,6 +208,7 @@ const EV={
  in(m){if(!N.host&&!G.mates.some(o=>o.id===m.id))newMate(m.id,m.no,N.link,m.nm)},
  kk(){leave();ui().kicked('房主請你離開了房間')},
  out(m){const M=G.mates.find(o=>o.id===m.id);if(M&&!N.host){ui().toast(M.nm+(m.w=='bye'?'離開了':'斷線了'),1);drop(M);chip()}},
+ vc(m,M){G.hooks.vc?.(m,M)},
  wd(m){enter(m.d)}};
 function onMsg(m,l){if(!N)return;if(N.host){if(m.e!='hi'&&!l.rdy)return;m.f=l.peer;if(m.to&&m.to!==N.me){const o=N.links.find(o=>o.peer===m.to);if(o?.rdy)o.send(m);return}if(FW.has(m.e))for(const o of N.links)if(o!==l&&o.rdy&&(!NEAR.has(m.e)||!l.mate||nr(o,l.mate.x,l.mate.z)))o.send(m)}else if(m.e!='wd'&&!l.rdy){N.hold?.push(m);return}
  EV[m.e]?.(m,N.host?l.mate:m.f?G.mates.find(o=>o.id===m.f):G.mates.find(o=>!o.no),l)}
@@ -254,12 +255,12 @@ const fc=c=>c.slice(0,3)+' '+c.slice(3);
 // 距離、狀態的文字
 const stx=M=>M.dead?'倒下了！':M.l.weak?'訊號不穩':M.car&&M.car===(G.ride||G.drv)?'同車':Sw.isU(M.z)!==!!G.un||Sw.where(M)!==Sw.where(G.P)?Sw.where(M):(M.far|0)+' 公尺',badM=M=>M.dead||M.l.weak,hpb=M=>`<u class="${M.hp/M.mx<.3?'lo':''}"><i style="width:${clamp(M.hp/M.mx,0,1)*100}%"></i></u>`;
 // 名單：完整資料給面板用
-export const roster=()=>[...G.mates].sort((a,b)=>b.dead-a.dead||a.far-b.far).map(M=>({id:M.id,n:M.nm,c:M.c1,on:M.on,hp:hpb(M),st:M.on?stx(M):'正在進來…',bad:badM(M),sl:M.sl,net:N.host?`${M.l.way?'直連':'轉送'} ${Math.round(M.l.rtt)} 毫秒`:!M.no?`${M.l.way?'直連':'轉送'} ${Math.round(M.l.rtt)} 毫秒`:'',x:M.x,z:M.z,k:N.host}));
+export const roster=()=>[...G.mates].sort((a,b)=>b.dead-a.dead||a.far-b.far).map(M=>({id:M.id,n:M.nm,c:M.c1,on:M.on,hp:hpb(M),st:M.on?stx(M):'正在進來…',bad:badM(M),sl:M.sl,net:N.host?`${M.l.way?'直連':'轉送'} ${Math.round(M.l.rtt)} 毫秒`:!M.no?`${M.l.way?'直連':'轉送'} ${Math.round(M.l.rtt)} 毫秒`:'',x:M.x,z:M.z,k:N.host,M}));
 export function kick(id){if(!N?.host)return;const l=N.links.find(l=>l.peer===id);if(!l)return;N.room.ban.add(id);l.send({e:'kk'});l.flush();setTimeout(()=>l.lost('kick'),250)}
 function chip(){const e=document.querySelector('#mate'),k=document.querySelector('#talk'),tk=!N||G.title||!N.on;if(k.hidden!==tk){k.hidden=tk;if(tk)document.querySelector('#say').hidden=true}if(!N||G.title){e.hidden=true;return}e.hidden=false;const L=G.mates.filter(m=>m.on);let h;const hd=N.hd?`<small>${N.host&&L.length<5?`房號 ${fc(N.code)}・`:''}有人出門才開始計時</small>`:'';
  // 人多時只列最要緊的：倒下的、訊號不穩的，再來是最近的
- if(L.length>1){const S_=[...L].sort((a,b)=>(badM(b)?1:0)-(badM(a)?1:0)||a.far-b.far),m=L.length>4?3:4,T=L.length>4?S_.slice(0,m):L;h=T.map(M=>`<div class="mm"><b style="color:${M.c3}">${M.nm}</b>${hpb(M)}<small class="${badM(M)?'no':''}">${stx(M)}</small></div>`).join('')+(L.length>m?`<small class="mo">還有 ${L.length-m} 人・${N.hd?'出門才開始計時':'點這裡看名單'}</small>`:hd)}
- else if(L.length){const M=L[0],l=M.l,w=l.weak;h=`<b style="color:${M.c3}">${M.nm}</b>${hpb(M)}<small class="${badM(M)?'no':''}">${stx(M)}${w?'':`・${l.way?'直連':'轉送'} ${Math.round(l.rtt)}ms`}</small>${hd}`}
+ if(L.length>1){const S_=[...L].sort((a,b)=>(badM(b)?1:0)-(badM(a)?1:0)||a.far-b.far),m=L.length>4?3:4,T=L.length>4?S_.slice(0,m):L;h=T.map(M=>`<div class="mm"><b data-m="${M.id}" style="color:${M.c3}">${M.nm}</b>${hpb(M)}<small class="${badM(M)?'no':''}">${stx(M)}</small></div>`).join('')+(L.length>m?`<small class="mo">還有 ${L.length-m} 人・${N.hd?'出門才開始計時':'點這裡看名單'}</small>`:hd)}
+ else if(L.length){const M=L[0],l=M.l,w=l.weak;h=`<b data-m="${M.id}" style="color:${M.c3}">${M.nm}</b>${hpb(M)}<small class="${badM(M)?'no':''}">${stx(M)}${w?'':`・${l.way?'直連':'轉送'} ${Math.round(l.rtt)}ms`}</small>${hd}`}
  else h=N.host?N.bad?'<b class="no">沒有連上配對伺服器</b><small>設定裡可以重試</small>':`<b>房號 ${fc(N.code)}</b><small>${N.links.some(l=>l.ok)?'隊友正在進來…':N.hd?'等隊友加入，時間先不走':'等隊友加入'}</small>`:'<b class="no">重新連線中…</b>';if(N.ch!==h){N.ch=h;e.innerHTML=h;e.className=L.length>1?'m3':''}const w=e.offsetWidth,q=e.offsetHeight;if(w&&(N.cw!==w||N.cq!==q)){N.cw=w;N.cq=q;const s=e.parentNode.style;s.setProperty('--mw',w+'px');s.setProperty('--mh',q+'px')}e.parentNode.classList.toggle('mm3',L.length>1)}
 document.querySelector('#mate').addEventListener('click',()=>{if(N&&!G.paused)ui().open('crew')});
 G.hooks.coLeave=leave;
