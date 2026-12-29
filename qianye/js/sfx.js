@@ -17,6 +17,8 @@ export function unlock(){if(ctx){if(ctx.state=='suspended')ctx.resume();return}c
  // 一次解一小批，第一次點畫面時才不會頓一下；常用的先解
  const pri=k=>/^(click|ok|back|open|close|err|sel|m_)/.test(k)?0:/^(.?step|g_|z|flesh|swing|wood|metal|door|mag|slide)/.test(k)?1:2,L=Object.keys(raw).sort((a,b)=>pri(a)-pri(b)),R=raw;raw=null;let on=0;
  const one=()=>{const k=L.shift();if(!k)return;on++;const b=atob(R[k]),n=b.length,u=new Uint8Array(n);for(let i=0;i<n;i++)u[i]=b.charCodeAt(i);delete R[k];const fin=()=>{on--;setTimeout(one,0)};ctx.decodeAudioData(u.buffer,d=>{const[g,v]=k.split('~');/* 壓縮格式開頭可能有一小段空白，跳過去才不會慢半拍 */if(!g.startsWith('m_')){const a=d.getChannelData(0),m=Math.min(a.length,3000);let i=0;while(i<m&&Math.abs(a[i])<.0015)i++;d.o=Math.max(0,i-24)/d.sampleRate}else d.o=0;(buf[g]||(buf[g]=[]))[v?v-1:0]=d;if(want===g)music(g,true);fin()},fin)};for(let i=0;i<4;i++)one()}
+// 語音聊天要用同一個聲音裝置；bg.f 回傳 true 代表切到背景也不能整個停
+export const au=()=>ctx,bg={f:null};
 export function volume(s,m){vol.s=s;vol.m=m;if(ctx){master.gain.value=s;mus.gain.value=m}}
 export const has=n=>!!buf[AL[n]||n];
 let act=0;const MAXV=phone?22:44;
@@ -38,4 +40,4 @@ export function loop(n,v,r,f){if(!ctx||!buf[n])return;let l=loops[n];if(!l){if(v
 const tailGap=b=>{const a=b.getChannelData(0);let i=a.length-1,m=0;while(i>0&&m<3000&&Math.abs(a[i])<.0015){i--;m++}return m/b.sampleRate};
 
 // 切到背景時整個靜音，回來再接著播
-if(typeof document!='undefined')document.addEventListener('visibilitychange',()=>{if(!ctx)return;document.hidden?ctx.suspend():ctx.resume()});
+if(typeof document!='undefined')document.addEventListener('visibilitychange',()=>{if(!ctx)return;if(!document.hidden){ctx.resume();volume(vol.s,vol.m)}else if(bg.f?.()){master.gain.value=0;mus.gain.value=0}else ctx.suspend()});

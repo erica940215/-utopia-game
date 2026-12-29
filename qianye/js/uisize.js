@@ -3,7 +3,7 @@
 import {G} from './actors.js';
 import * as Ks from './keys.js';
 const $=s=>document.querySelector(s);
-export const PART=[['all','整體',[],'全部一起放大或縮小'],['st','狀態條',['stat','mood'],'血量、體力、飢餓、口渴'],['mp','小地圖',['mini'],''],['tk','任務和提示',['obj','guide','toasts','cast','paper','mate','talk','say','boss'],'任務、教學、訊息、隊友'],['ck','時間',['clock'],''],['mn','選單按鈕',['menu'],'地圖、背包、設定那一排'],['wp','武器和物品欄',['wpn','hb'],''],['pr','互動按鈕',['prompt','more','busy'],'靠近東西時跳出來的按鈕'],['bt','動作按鈕',['pad'],'攻擊、推開、蹲下',1],['sk','搖桿',['stick'],'',1],['pn','視窗文字',[],'背包、製作、設定這些視窗']];
+export const PART=[['all','整體',[],'全部一起放大或縮小'],['st','狀態條',['stat','mood'],'血量、體力、飢餓、口渴'],['mp','小地圖',['mini'],''],['tk','任務和提示',['obj','guide','toasts','cast','paper','mate','talk','vox','say','boss'],'任務、教學、訊息、隊友'],['ck','時間',['clock'],''],['mn','選單按鈕',['menu'],'地圖、背包、設定那一排'],['wp','武器和物品欄',['wpn','hb'],''],['pr','互動按鈕',['prompt','more','busy'],'靠近東西時跳出來的按鈕'],['bt','動作按鈕',['pad'],'攻擊、推開、蹲下',1],['sk','搖桿',['stick'],'',1],['pn','視窗文字',[],'背包、製作、設定這些視窗']];
 const LO=.6,HI=1.8,cl=(v,a,b)=>v<a?a:v>b?b:v;
 const uz=()=>G.M.uz||(G.M.uz={});
 export const raw=k=>uz()[k]||1;
@@ -16,7 +16,7 @@ const any=()=>{const m=uz();for(const k in m)if(k!='pn'&&Math.abs(m[k]-1)>.004)r
 const put=(e,s,x,y,ox,oy)=>{const q=Math.abs(s-1)<.004&&Math.abs(x)<.5&&Math.abs(y)<.5,k=q?'':`${s.toFixed(3)},${x|0},${y|0},${ox}${oy}`;if(e._uz===k)return;e._uz=k;e.style.scale=q?'':s.toFixed(3);e.style.translate=q?'':`${Math.round(x)}px ${Math.round(y)}px`;e.style.transformOrigin=q?'':`${ox} ${oy}`};
 export function fit(){if(!any()){if(on){on=false;for(const[e]of EL)put(e,1,0,0,'0','0')}return}on=true;const W=innerWidth,H=innerHeight,C=cmp(),A=[];
  for(const[e,k,id]of EL){if(e.offsetParent===null||!e.offsetWidth)continue;let w=e.offsetWidth,h=e.offsetHeight,L=e.offsetLeft,T=e.offsetTop,s=z(k),fx=0;const m=/matrix\(([^)]+)\)/.exec(getComputedStyle(e).transform),q=m?m[1].split(',').map(Number):[1,0,0,1,0,0];const c=Math.abs(q[4]+w/2)<2;if(c)L-=w/2;if(C&&(id=='pad'||id=='stick')){fx=1;s=1;if(id=='pad'){L+=w-w*q[0];T+=h-h*q[3];w*=q[0];h*=q[3]}}
-  A.push({e,id,w,h,L,T,s,fx,c,hx:c?'C':L+w/2<W/2?'L':'R',v:T+h/2<H*.52?'T':'B',dx:0,dy:0})}
+  A.push({e,id,w,h,L,T,s,fx,c,hx:c?'C':id=='vox'||L+w/2<W/2?'L':'R',v:T+h/2<H*.52?'T':'B',dx:0,dy:0})}
  const X0=o=>o.hx=='L'?o.L+o.dx:o.hx=='R'?o.L+o.w-o.w*o.s+o.dx:o.L+o.w/2-o.w*o.s/2,Y0=o=>o.v=='T'?o.T+o.dy:o.T+o.h-o.h*o.s+o.dy,X1=o=>X0(o)+o.w*o.s,Y1=o=>Y0(o)+o.h*o.s,lap=(a,b,c,d)=>a<d-1&&c<b-1;
  const D=[],lim=(o,v)=>{o.s=Math.max(Math.min(o.s,1),Math.min(o.s,v))};const grow=(g,n)=>g<=0?n>16?0:g:Math.max(0,g-Math.max(0,n-7));
  // 先排下面的，再排右上、左上、中間

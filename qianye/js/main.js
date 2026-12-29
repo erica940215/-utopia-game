@@ -58,6 +58,7 @@ import * as Ev from './events.js';
 import * as Wh from './wh.js';
 import * as acts from './acts.js';
 import * as co from './coop.js';
+import * as Vo from './voice.js';
 import * as Cl from './cloud.js';
 import * as Sw from './sewer.js';
 import * as Bm from './base.js';
@@ -144,8 +145,8 @@ addEventListener('blur',()=>{for(const k in K)K[k]=0;for(const k in Dn)delete Dn
 // 把 Ctrl 設成按鍵的人，在網頁上按到 Ctrl+W 會關掉分頁，先問一下
 addEventListener('beforeunload',e=>{if(!self.qyApp&&!G.title&&ctrlB())e.preventDefault()});
 const fireDn=()=>{if(off())return;if(ui.moreOpen())ui.hideMore();if(Fi.on())Fi.press(true);else if(G.build)putAt();else I.fire=true},aimDn=x=>{rot=x;rd=0;I.ads=true};
-function release(c){K[c]=0;if(c=='Space'||c=='KeyE'||c=='Mouse0')Fi.press(false);if(c=='Mouse2'){/* 擺家具時點一下瞄準鍵也能轉 */if(rot!=null&&rd<(X.tp?14:5)&&G.build&&!off())ui.turnB();rot=null;I.ads=false}if(c=='Mouse0')I.fire=false}
-function press(c){const P=G.P;if(c=='Escape'){/* 一次只退一層：先關眼前的介面，什麼都沒開才跳設定 */const had_=Mn.on()||Fi.on()||ui.menuUp()||!!G.build||!$('#panel').hidden;if(had_)escT=performance.now();if(Mn.on())return Mn.close();if(Fi.on())return Fi.stop();if(ui.menuUp())ui.menuOff();else if(G.build&&!G.carry)ui.endBuild();else if(!$('#panel').hidden)ui.close();else if(!G.title)ui.open('gear');return}if(off()){if(/^Digit[1-8]$/.test(c)&&ui.hovKey(+c[5]-1))return;if(['Tab','KeyM','KeyB','KeyK','KeyE','KeyI'].includes(c)&&!G.title)ui.close();return}
+function release(c){K[c]=0;if(c=='Space'||c=='KeyE'||c=='Mouse0')Fi.press(false);if(c=='KeyU')Vo.up();if(c=='Mouse2'){/* 擺家具時點一下瞄準鍵也能轉 */if(rot!=null&&rd<(X.tp?14:5)&&G.build&&!off())ui.turnB();rot=null;I.ads=false}if(c=='Mouse0')I.fire=false}
+function press(c){const P=G.P;if(c=='Escape'){/* 一次只退一層：先關眼前的介面，什麼都沒開才跳設定 */const had_=Mn.on()||Fi.on()||ui.menuUp()||!!G.build||!$('#panel').hidden;if(had_)escT=performance.now();if(Mn.on())return Mn.close();if(Fi.on())return Fi.stop();if(ui.menuUp())ui.menuOff();else if(G.build&&!G.carry)ui.endBuild();else if(!$('#panel').hidden)ui.close();else if(!G.title)ui.open('gear');return}if(c=='KeyU')return Vo.down();if(off()){if(/^Digit[1-8]$/.test(c)&&ui.hovKey(+c[5]-1))return;if(['Tab','KeyM','KeyB','KeyK','KeyE','KeyI'].includes(c)&&!G.title)ui.close();return}
  if(c=='Mouse0')return fireDn();if(c=='Mouse2')return aimDn(I.sx||0);if(G.sleep&&(c=='KeyE'||c=='Space'))return g.getUp();
  if(Fi.on()){if(c=='Space'||c=='KeyE')return Fi.press(true);if(c=='KeyQ')return Fi.swapBait();if(c=='KeyF'||c=='KeyX')return Fi.stop()}
  if(c=='KeyY')return ui.talk();if(c=='KeyN'&&Ct.now())return ui.hearCast();if(/^Digit/.test(c)&&ui.talkKey(+c[5]-1))return;
@@ -191,7 +192,7 @@ requestAnimationFrame(frame);
 // 多人時切到別的分頁，瀏覽器會停掉畫面更新，房主一停大家都不能動。用背景計時器繼續算，只是不畫
 let bg=null;const bgStop=()=>{bg?.terminate();bg=null};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden||!G.net||G.title)return bgStop();if(bg)return;try{const u=URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),50)'],{type:'text/javascript'}));bg=new Worker(u);URL.revokeObjectURL(u)}catch(e){return}last=performance.now();for(const k in K)K[k]=0;I.mx=I.mz=I.kx=I.kz=0;bg.onmessage=()=>{if(!document.hidden||!G.net||G.title)return bgStop();const t=performance.now(),ms=Math.min(400,t-last);last=t;self.__nr=1;try{for(let d=ms;d>0;d-=50)step(Math.min(50,d)/1000)}finally{self.__nr=0}}});
-self.__g={Cam,Ar,Bm,Rd,Wi,Td,Ci,Mk,Mn,Hy,Cu,Nw,Rv,Sw,Dg,Ct,Rt,Sh,Du,Fm,Fk,Lv,Ck,Ev,Wh,Wt,Farm,Fi,Hs,Sr,Gu,Df,Pm,F,G,g,ui,X,step,I,O,C,L,ST,TN,Gd,T,A,acts,co,Cl};
+self.__g={Cam,Ar,Bm,Rd,Wi,Td,Ci,Mk,Mn,Hy,Cu,Nw,Rv,Sw,Dg,Ct,Rt,Sh,Du,Fm,Fk,Lv,Ck,Ev,Wh,Wt,Farm,Fi,Hs,Sr,Gu,Df,Pm,F,G,g,ui,X,step,I,O,C,L,ST,TN,Gd,T,A,acts,co,Cl,Vo};
 // 給手機 App 的返回鍵用：能關的先關，遊戲中開設定，標題畫面才真的離開
 self.__back=()=>{if(Fi.on()){Fi.stop();return true}if(ui.moreOpen()){ui.hideMore();return true}if(G.build&&!G.carry){ui.endBuild();return true}if(!$('#panel').hidden){const a=$('#panel [data-a="close"]');if(a){ui.close();return true}return true}if(G.title)return false;if(!G.over&&!G.sleep&&!G.carry)ui.open('gear');return true};
 self.__save=()=>{if(G.title||G.over||!G.S||G.carry||g.nearDanger(14)&&G.S.phase!='prep')return false;g.save();Cl.flush();return true};

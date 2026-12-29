@@ -38,6 +38,7 @@
 
 /* 隊友 */
 .touch.cmp #mate{left:calc(var(--G) + var(--sa));top:calc(72px + var(--mk,0px) + var(--st));padding:3px 8px 4px;background:#14160fa6;min-width:104px}
+@media(max-width:620px) and (orientation:portrait){.touch.cmp #mate:not(.m3){max-width:150px;box-sizing:border-box}.touch.cmp #vox{min-width:32px;padding:0 6px}}#mate>small+small{display:block}
 .touch.cmp #talk{left:calc(var(--G) + 8px + var(--mw,112px) + var(--sa))!important;top:calc(72px + var(--mk,0px) + var(--st))!important;height:32px;min-width:0;padding:0 11px;font-size:13px;background:#2f6b8fc8}
 .touch.cmp #mate:not([hidden])~#guide{top:calc(76px + var(--mk,0px) + var(--mh,52px) + var(--st))!important}
 
