@@ -59,6 +59,8 @@ import * as Wh from './wh.js';
 import * as acts from './acts.js';
 import * as co from './coop.js';
 import * as Vo from './voice.js';
+import * as Hd from './hd.js';
+import * as Lk from './look.js';
 import * as Cl from './cloud.js';
 import * as Sw from './sewer.js';
 import * as Bm from './base.js';
@@ -87,6 +89,7 @@ g.setUI(ui);g.loadLocal();
 let k0=null;try{k0=JSON.parse(localStorage.getItem('qyfx-gpu')||'null')}catch{}if(k0?.n!==X.gpu.name)k0=null;
 const q0=G.M.q??(X.soft?0:k0?.q??(isPhone||X.gpu.weak?1:2));G.maxZ=isPhone?22:36;A.lite=q0<2;ST.dens=isPhone&&q0<2?.45:1;
 try{await Promise.all([load(v=>{$('#boot i').style.width=(v*100).toFixed(0)+'%'}),loadAudio(),document.fonts?.ready])}catch(e){$('#boot small').textContent='素材讀取失敗，請重新整理。'+e.message;throw e}
+G.hooks.hdWant=()=>self.__hd??G.M.hd??(isPhone||X.soft||X.gpu.weak?0:1);if(G.hooks.hdWant()){const s=$('#boot p'),i=$('#boot i');s.textContent='讀取寫實人物';try{await Hd.load(v=>{i.style.width=(v*100).toFixed(0)+'%'},[Hd.who(Lk.parse(G.M.lk))])}catch(e){console.error(e)}Hd.set(1)}{const o=X.pre;X.pre=()=>{o?.();Hd.frame(X.cam)}}
 build();build2();build3();build4();build5();build5b();build6();build7();build8();build9();build10();build11();build12();build13();build14();build15();build16();build17();build17b();build18();build19();build20();build21();Fi.init();init($('#gl'),q0);volume(G.M.vs??.9,G.M.vm??.55);
 // ---- 迴圈：高更新率螢幕不多畫（省電、不燙）；跑不動先降解析度，還是不行才降畫質
 let last=performance.now(),az=0;const QN=['流暢','均衡','高畫質'];
@@ -192,7 +195,7 @@ requestAnimationFrame(frame);
 // 多人時切到別的分頁，瀏覽器會停掉畫面更新，房主一停大家都不能動。用背景計時器繼續算，只是不畫
 let bg=null;const bgStop=()=>{bg?.terminate();bg=null};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden||!G.net||G.title)return bgStop();if(bg)return;try{const u=URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),50)'],{type:'text/javascript'}));bg=new Worker(u);URL.revokeObjectURL(u)}catch(e){return}last=performance.now();for(const k in K)K[k]=0;I.mx=I.mz=I.kx=I.kz=0;bg.onmessage=()=>{if(!document.hidden||!G.net||G.title)return bgStop();const t=performance.now(),ms=Math.min(400,t-last);last=t;self.__nr=1;try{for(let d=ms;d>0;d-=50)step(Math.min(50,d)/1000)}finally{self.__nr=0}}});
-self.__g={Cam,Ar,Bm,Rd,Wi,Td,Ci,Mk,Mn,Hy,Cu,Nw,Rv,Sw,Dg,Ct,Rt,Sh,Du,Fm,Fk,Lv,Ck,Ev,Wh,Wt,Farm,Fi,Hs,Sr,Gu,Df,Pm,F,G,g,ui,X,step,I,O,C,L,ST,TN,Gd,T,A,acts,co,Cl,Vo};
+self.__g={Cam,Ar,Bm,Rd,Wi,Td,Ci,Mk,Mn,Hy,Cu,Nw,Rv,Sw,Dg,Ct,Rt,Sh,Du,Fm,Fk,Lv,Ck,Ev,Wh,Wt,Farm,Fi,Hs,Sr,Gu,Df,Pm,F,G,g,ui,X,step,I,O,C,L,ST,TN,Gd,T,A,acts,co,Cl,Vo,Hd};
 // 給手機 App 的返回鍵用：能關的先關，遊戲中開設定，標題畫面才真的離開
 self.__back=()=>{if(Fi.on()){Fi.stop();return true}if(ui.moreOpen()){ui.hideMore();return true}if(G.build&&!G.carry){ui.endBuild();return true}if(!$('#panel').hidden){const a=$('#panel [data-a="close"]');if(a){ui.close();return true}return true}if(G.title)return false;if(!G.over&&!G.sleep&&!G.carry)ui.open('gear');return true};
 self.__save=()=>{if(G.title||G.over||!G.S||G.carry||g.nearDanger(14)&&G.S.phase!='prep')return false;g.save();Cl.flush();return true};

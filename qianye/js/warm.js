@@ -8,6 +8,8 @@ import {samples as cellar} from './base.js';
 import {crackMat} from './rebuild.js';
 import {mats as homeMk} from './homemk.js';
 import {Zombie} from './actors.js';
+import {warm as HDw,HD} from './hd.js';
+import {character} from './assets.js';
 let G_=null;const done=new Set();
 // 每一種「材質 × 畫法」放一個小樣本：之後真的用到時，瀏覽器直接拿編好的來用
 function samples(){if(G_)return G_;readyMats();const g=G_=new T.Group();const P=new T.PlaneGeometry(.02,.02),V=A.geo.plank,LG=new T.BufferGeometry();LG.setAttribute('position',new T.BufferAttribute(new Float32Array(6),3));
@@ -18,7 +20,7 @@ function samples(){if(G_)return G_;readyMats();const g=G_=new T.Group();const P=
  const dep=t=>new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking,map:t,alphaTest:.45,side:D});cutProp();crackMat();homeMk();
  for(const k of['','i','ic'])add(V,A.mats.prop,k+'s');add(V,paintMat('blk'),'s');for(const k of['grass','crop','cutp'])for(const i of['','i'])add(V,A.mats[k],i+'s');
  for(const k in A.mats)if(k.startsWith('leaf_'))for(const i of['','i'])add(P,A.mats[k],i+'s').customDepthMaterial=dep(A.mats[k].map);
- for(const f of[()=>animal('deer'),()=>beast('cow')])try{const q=f();q.root.scale.setScalar(.01);g.add(q.root)}catch{}
+ for(const f of[()=>animal('deer'),()=>beast('cow'),()=>{const k=character('z1');void k.mesh.geometry;return k}])try{const q=f();q.root.scale.setScalar(.01);g.add(q.root)}catch{}
  // 地面、牆面、招牌
  for(const k in A.mats){const m=A.mats[k];if(['prop','char','grass','crop','cutp'].includes(k)||k.startsWith('leaf_'))continue;add(P,m,'s')}
  for(const[t,c]of[...Object.values(GRC),['asphalt',0xafaeaa],['grass',0xaeb294]]){const m=gmat(t,c);add(P,m);if(t!='asphalt')add(P,bankMat(m))}
@@ -40,4 +42,4 @@ export function flush(render){const g=samples();textures();X.scene.add(g);X.shd?
 let Q=null;const list=()=>{if(!Q){Q=Object.keys(A.geo).filter(k=>Object.getOwnPropertyDescriptor(A.geo,k)?.get);const w=k=>k.startsWith('nm_')?0:/\d$/.test(k)?1:2;Q.sort((a,b)=>w(a)-w(b))}return Q};
 export function models(ms){const t=performance.now(),L=list();while(L.length&&performance.now()-t<ms)void A.geo[L.shift()];return L.length}
 let n=0,zi=0;const ZV=['z1','z2','z3','z4','z5','z6','z7','z8','z9','za','zswat','zb1','zb2','zb3','zb4','zb5','zb6','zb7','zb8','zb9','zb10','zb11','zb12','zb13','zb14','zcrw','zspt','zlep','zhaz'];
-export function idle(title,paused,cost){n++;if(!(title?n%2==0:paused?n%4==0:n%45==0&&cost<5))return;if(Q?.length){void A.geo[Q.shift()];return}if(zi<ZV.length*2){Zombie.stock(ZV[zi%ZV.length],1+(zi/ZV.length|0));zi++}}
+export function idle(title,paused,cost){n++;if(!(title?n%2==0:paused?n%4==0:n%45==0&&cost<5))return;if(Q?.length){void A.geo[Q.shift()];return}if(HDw(X.r))return;if(zi<ZV.length*2){Zombie.stock(ZV[zi%ZV.length],1+(zi/ZV.length|0));zi++}}

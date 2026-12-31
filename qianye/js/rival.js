@@ -46,7 +46,7 @@ const RO=[
 const DM=[.85,1,1.2,.6];
 export const name=i=>{const r=RO[i],q=G.S.rv?.gn?.[i]||0;return r.n[q%r.n.length]};
 const man=i=>{const r=RO[i];return{id:'rv'+i,i:r.i+(G.S.rv?.gn?.[i]||0)*2,v:r.v,f:r.f,j:'guard',t:'hard',st:'fol',w:r.w,h:r.h,n:name(i),hp:100,ij:0,md:60,fd:60}};
-export const pic=i=>photo('rv'+i+'_'+(G.S.rv?.gn?.[i]||0)+(A.lite?1:0),(sc,cam)=>{const p=man(i),k=character(p.v),o=look(k,p);k.act('Idle_FoldArms_Loop').play();k.mixer.update(.4);k.root.rotation.y=.32;sc.add(k.root);k.root.updateMatrixWorld(true);const h=k.B.Head.getWorldPosition(new T.Vector3());cam.position.set(h.x+.05,h.y+.1,h.z+1.7);cam.lookAt(h.x,h.y+.02,h.z);return()=>{o.off();k.root.removeFromParent();k.mesh.skeleton.dispose()}});
+export const pic=i=>photo('rv'+i+'_'+(G.S.rv?.gn?.[i]||0)+A.vk,(sc,cam)=>{const p=man(i),k=character(p.v),o=look(k,p);k.act('Idle_FoldArms_Loop').play();k.mixer.update(.4);k.root.rotation.y=.32;sc.add(k.root);k.root.updateMatrixWorld(true);const h=k.B.Head.getWorldPosition(new T.Vector3());cam.position.set(h.x+.05,h.y+.1,h.z+1.7);cam.lookAt(h.x,h.y+.02,h.z);return()=>{o.off();k.root.removeFromParent();k.mesh.skeleton.dispose()}});
 
 // ---- 狀態
 export const st=()=>G.S?.rv;

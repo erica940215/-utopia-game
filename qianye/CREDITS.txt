@@ -6,6 +6,7 @@
 槍械與槍的配件：Quaternius Ultimate Guns、Animated Guns，CC0 1.0；部分配件、近戰武器、防具、改車零件與倖存者身上的配件為本作自製
 可以自己做的家具：Kenney Furniture Kit，CC0 1.0；煉油廠的機器與管線：Kenney Factory Kit，CC0 1.0
 可以自訂的人物（身體、頭、髮型、衣服）與街上殭屍的基本模型：Quaternius Modular Men、Modular Women，CC0 1.0（重新縫合、轉接骨架並改色）；變種殭屍的造型與道具為本作改造、自製
+寫實人物與殭屍（4.7）：Microsoft Rocketbox Avatar Library（github.com/microsoft/Microsoft-Rocketbox），MIT，Copyright (c) 2020 Microsoft，授權全文在檔案最後；本作轉接骨架、簡化、合併貼圖，殭屍的皮膚、血跡與變異部位為本作自製
 角色動作：Quaternius Universal Animation Library 1、2，CC0 1.0（已轉接到本作骨架）
 實拍材質：ambientCG（ambientcg.com），CC0 1.0；柏油、磁磚、磚牆、鐵皮為衍生製作
 介面、撞擊、腳步、門、布料等音效：Kenney Interface Sounds、Impact Sounds、RPG Audio（kenney.nl），CC0 1.0
@@ -17,3 +18,26 @@
 字型：Noto Sans TC（Adobe／Google，SIL OFL 1.1）與 Saira Condensed（Omnibus-Type，SIL OFL 1.1）的子集，改名為 Qianye TC、Qianye Num
 多人連線：@supabase/realtime-js，MIT，Copyright (c) 2020 Supabase；phoenix，MIT，Copyright (c) 2014 Chris McCord
 Windows 版外殼：Electron，MIT；內含 Chromium，授權條文在安裝資料夾的 LICENSES.chromium.html
+
+---- Microsoft Rocketbox Avatar Library ----
+MIT License
+
+Copyright (c) 2020 Microsoft
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

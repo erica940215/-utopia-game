@@ -2,7 +2,7 @@
 import * as T from '../vendor/three.js';
 import './detail.js';
 import {classify} from './matcls.js';
-export const A={lite:false,geo:{},size:{},tex:{},clips:{},chars:null,mats:{},leafOf:{}};
+export const A={lite:false,get vk(){return(this.lite?1:0)+(this.hdOn?.()?2:0)},geo:{},size:{},tex:{},clips:{},chars:null,mats:{},leafOf:{}};
 const TEX=['floor','grass','ground','paving','plaster','wood','carpet','asphalt','concrete','tile','tile2','tilew','siding','brick','corr'];
 const LEAF=['Leaf_Pine_C','Leaves_NormalTree_C','Leaves_TwistedTree_C'];
 export const U={night:{value:0},time:{value:0},wind:{value:.6}};
@@ -58,6 +58,7 @@ export async function load(cb){
  const [C,P,P2,P3,LV,DG,BS,C2]=await Promise.all([grab('assets/chars.json',n=>{got.chars=n;rep()}),grab('assets/props.json',n=>{got.props=n;rep()}),grab('assets/props2.json',n=>{got.p2=n;rep()}),grab('assets/props3.json',n=>{got.p3=n;rep()}),grab('assets/live.json',n=>{got.lv=n;rep()}),grab('assets/dogs.json',n=>{got.dg=n;rep()}),grab('assets/beasts.json',n=>{got.bs=n;rep()}),grab('assets/chars2.json',n=>{got.c2=n;rep()}),...job]);
  for(const Q of[P,P2,P3]){const pb=b64(Q.data);for(const k in Q.meta){const m=Q.meta[k],g=geo(pb,m);classify(k,g);/* 要在換成簡化版之前先切，不然頂點對不上，貨架上的東西會整個消失 */if(m.i3!=null)A.geo[k+'~']=pack(g,new Uint16Array(pb,m.i3,m.n3));A.geo[k]=fit(g,pb,m);A.size[k]=m.sz}}A.leafOf={...P.leaf,bush:P.leaf.tree1};
  const cb_=b64(C.data);const nm=s=>s.replace('.','');A.chars={geo:{},joints:C.joints,arm:new T.Matrix4().fromArray(C.arm),fingers:C.fingers};for(const k in C.meta)A.chars.geo[k]=fit(geo(cb_,C.meta[k]),cb_,C.meta[k]);{const b=b64(C2.data);for(const k in C2.meta)A.chars.geo[k]=fit(geo(b,C2.meta[k]),b,C2.meta[k])}
+ /* 寫實人物靠這個標籤知道是誰 */for(const k in A.chars.geo){const g=A.chars.geo[k],z=/^z/.test(k)?1:0;g.userData.hd={o:k,z};if(g.userData.alt)g.userData.alt.userData.hd={o:k,z:0}}
  // 農場動物：牛、豬、羊；還有狗
  A.live={};for(const LV_ of[LV,DG,BS]){const LV=LV_,lb=b64(LV.data),nm=s=>s.replace('.','');for(const k in LV.kinds){const K=LV.kinds[k];A.geo[k]=geo(lb,LV.meta[k]);A.size[k]=LV.meta[k].sz;const an={};for(const n in K.an){const a=K.an[n],J=K.j.length,Q=new Int16Array(lb,a.q,a.n*J*4),PJ=a.mv?a.mv.length:J,P=new Float32Array(lb,a.p,a.n*PJ*3),ts=Float32Array.from({length:a.n},(_,i)=>a.d*i/(a.n-1)),tr=[];K.j.forEach((j,ji)=>{const v=new Float32Array(a.n*4),w=new Float32Array(a.n*3);let mv=0;const pj=a.mv?a.mv.indexOf(ji):ji;for(let f=0;f<a.n;f++){for(let e=0;e<4;e++)v[f*4+e]=Q[(f*J+ji)*4+e]/32767;if(pj>=0)for(let e=0;e<3;e++){w[f*3+e]=P[(f*PJ+pj)*3+e];mv=Math.max(mv,Math.abs(w[f*3+e]-j.t[e]))}}tr.push(new T.QuaternionKeyframeTrack(nm(j.n)+'.quaternion',ts,v));if(mv>1e-3)tr.push(new T.VectorKeyframeTrack(nm(j.n)+'.position',ts,w))});an[n]=new T.AnimationClip(n,a.d,tr)}A.live[k]={k:K.k,j:K.j,an,inv:K.j.map(j=>new T.Matrix4().fromArray(j.ib))}}}
  const low=/^(Hips|UpperLeg|LowerLeg|Foot)/;
@@ -81,7 +82,8 @@ export function character(name,mat){const J=A.chars.joints,nm=s=>s.replace('.','
  const B={};bones.forEach(b=>B[b.name]=b);const pose=k=>{for(const n in A.chars.fingers[k])B[nm(n)].quaternion.fromArray(A.chars.fingers[k][n])};pose('rest');
  const mixer=new T.AnimationMixer(root),acts={};
  const act=n=>acts[n]||(acts[n]=mixer.clipAction(A.clips[n]));
- return {root,mesh,B,mixer,act,pose,arm,bones}}
+ for(const s of['L','R'])for(const n of['Wr','Pa']){const w=B[n+s]=new T.Object3D();w.position.copy(B['Hand'+s].position);B['LowerArm'+s].add(w)}
+ const K={root,mesh,B,mixer,act,pose,arm,bones};A.hook?.(K);return K}
 
 // 靜態場景合批：同材質的東西併成一個 mesh
 // 材質方塊、地板直接寫進陣列，不再一塊一塊建立幾何再合併
