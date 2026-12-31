@@ -53,6 +53,6 @@ export function kitGeo(m,p){const key=m+'|'+[...p].sort().join('.');if(cache.has
  for(const k of p)if(k.startsWith('dc_'))for(const q of[-1,1])add(q>0&&A.geo[k+'2']?k+'2':k,q*(sideX(m,f.w[2]+.36,midW)+.012),f.w[2]+.36,midW,[1,1,Math.min(1.1,(f.w[1]-f.w[0]-.2)/2.2)],q<0?Math.PI:0);
  if(!L.length){cache.set(key,null);return null}
  const G_=L.map(([n,M])=>{const s=A.geo[n],o=new T.BufferGeometry();for(const a of['position','normal','acol','mr'])if(s.attributes[a])o.setAttribute(a,s.attributes[a].clone());o.setIndex(s.index.clone());o.applyMatrix4(M);return o});const g=T.BufferGeometryUtils.mergeGeometries(G_);g.computeBoundingSphere();g.computeBoundingBox();cache.set(key,g);return g}
-export const flush=()=>cache.clear();
+export const flush=()=>{cache.clear();for(const k in SX)delete SX[k]};
 export const lift=c=>(c.p?.includes('cp_off')?.05:0)+(c.p?.includes('cp_lift')?.13:0)-(c.p?.includes('cp_low')?.04:0);
 export {cpOk,CPS};

@@ -54,6 +54,9 @@ if(uDt[0]>.5){float ds=length(vViewPosition);vec3 wp=cameraPosition-vViewPositio
 }
 #endif
 #ifdef VDET
+#ifdef HQT
+if(!hq)
+#endif
 if(uDt[0]>.5){vec3 vA=dFdx(-vViewPosition),vB=dFdy(-vViewPosition),dx=dFdx(vPo),dy=dFdy(vPo);float ds=length(vViewPosition),kd=1.-smoothstep(12.,26.,ds),kn=1.-smoothstep(3.,8.,ds);if(kd>.01){vec3 n=abs(vNo),c=vCol.rgb,p=vPo;vec2 q=n.y>n.x&&n.y>n.z?p.xz:n.x>n.z?p.zy:p.xy;bool top=n.y>n.x&&n.y>n.z;vec2 gx=top?dx.xz:n.x>n.z?dx.zy:dx.xy,gy=top?dy.xz:n.x>n.z?dy.zy:dy.xy;float ro=vMR.x,me=vMR.y*255.,bs=0.,lu=dot(c,vec3(.3,.59,.11));vec2 bf=vec2(46.);
  float big=nq(q*2.7+p.zx*.3,gx*2.7,gy*2.7),md=nq(q*13.+3.,gx*13.,gy*13.);
 #ifdef VCHAR

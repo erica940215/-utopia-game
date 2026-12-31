@@ -19,10 +19,198 @@
 多人連線：@supabase/realtime-js，MIT，Copyright (c) 2020 Supabase；phoenix，MIT，Copyright (c) 2014 Chris McCord
 Windows 版外殼：Electron，MIT；內含 Chromium，授權條文在安裝資料夾的 LICENSES.chromium.html
 
+---- 寫實場景（4.8）的素材 ----
+模型、貼圖都經過本作縮小、簡化、合併貼圖，部分改色或只取用一部分。
+
+Poly Haven（polyhaven.com），CC0 1.0：模型 BarberShopChair_01、Lantern_01、SchoolChair_01、SchoolDesk_01、Television_01、antique_estoc、antique_katana_01、barrel_03、boombox、boulder_01、brass_pan_01、cardboard_box_01、ceramic_vase_01、classic_laptop、coffee_table_round_01、concrete_road_barrier_02、crowbar_01、dead_tree_trunk_02、electric_stove、exterior_aircon_unit、fancy_picture_frame_01、fancy_picture_frame_02、garden_gnome、gothic_statue、handsaw_wood、hanging_picture_frame_02、hatchet、machete、medical_box、metal_jerrycan、metal_office_desk、metal_stool_02、metal_toolbox、namaqualand_boulder_02、old_tyre、ornate_medieval_mace、ornate_mirror_01、painted_wooden_chair_02、picke_dirty_01、pipe_wrench、portable_generator、pot_enamel_01、propane_tank、rock_07、rock_09、rubber_boots、sledgehammer_01、small_wooden_table_01、sofa_02、sofa_03、steel_frame_shelves_02、steel_frame_shelves_03、trashbag、treasure_chest、tree_stump_02、vintage_microwave、wall_clock、wooden_axe_02、wooden_bucket_01、wooden_handle_saber、wooden_military_crate、wooden_picnic_table；植物 fern_02、flower_gazania、flower_empodium、weed_plant_02、nettle_plant、shrub_sorrel_01、grass_medium_01、grass_medium_02、periwinkle_plant；以及地面、牆面、屋頂、木頭、金屬、樹皮的貼圖
+樹的形狀與葉子貼圖：ez-tree（github.com/dgreenheck/ez-tree），MIT，Copyright (c) 2024 Daniel Greenheck
+Amazon Berkeley Objects（amazon-berkeley-objects.s3.amazonaws.com），CC BY 4.0，Copyright Amazon.com：B07177355J、B071FJR479、B07HSG5DGP、B07VHNMRY8
+廚房櫃、超市貨架、料理台、門、圍籬、電線桿等：本作自製，貼圖取自 Poly Haven
+
+Sketchfab 上的模型，CC BY 4.0（creativecommons.org/licenses/by/4.0）：
+「'07 Generic Coupe - Low poly model」 Daniel Zhabotinsky（https://sketchfab.com/3d-models/22abe5284d4c4b55920b8462eb24a8c1）
+「60s Classic American SUV - Low poly model」 Daniel Zhabotinsky（https://sketchfab.com/3d-models/22015d1863d6455aa31cfd738b972c50）
+「80s Generic midsize sedan - Low poly model」 Daniel Zhabotinsky（https://sketchfab.com/3d-models/e2678da920cc4be68dbc193727919ffb）
+「80s Generic police car - Low poly model」 Daniel Zhabotinsky（https://sketchfab.com/3d-models/61766c1e6e1e4b2b803c174f33433a74）
+「AK-47  - Game Ready Assault Rifle Weapon」 Billy Jackman（https://sketchfab.com/3d-models/dc58144409534abbb60970638d171f9f）
+「Abandoned Bus Shelter」 Logan Thomas（https://sketchfab.com/3d-models/ccf5a5e803d041c4b8dde747cbfea088）
+「Agram 2000 submachine gun」 stayalivedudexxx（https://sketchfab.com/3d-models/f55314db77c34680a83d4b81b3213020）
+「Ak47」 wburton（https://sketchfab.com/3d-models/831519a097d84e079fd8bc4b15e5b57d）
+「Altspace Blue Shopping Cart」 MML0385（https://sketchfab.com/3d-models/bbbad4eaf57d4cc18f5418299858cf00）
+「Antique wooden bookcase - Game model」 Lorenzo Drago（https://sketchfab.com/3d-models/75aa9519195647d99cf1e2d4863dbe87）
+「Ar15」 wburton（https://sketchfab.com/3d-models/924e1cc70ce34c8887c3031f7658889b）
+「Arcade Cabinet」 joshtmc（https://sketchfab.com/3d-models/b0cf90709d634eee9b104bd6cb13cb1d）
+「Auto Shotgun」 Ivan008（https://sketchfab.com/3d-models/87aeabe4c41a4204ab1a1f8256a7094e）
+「Barrett 50.cal textured」 olofunot（https://sketchfab.com/3d-models/6ad968a934b44294822259bba60b5a42）
+「Bath」 Henry VIII（https://sketchfab.com/3d-models/674b6c07743e4f569d4b745949d1a0f1）
+「Bed」 rerwandi（https://sketchfab.com/3d-models/352f853f03194e9dac551e2c8afe7d1a）
+「Bench Press」 MH（https://sketchfab.com/3d-models/b64a95f6a8f345f0a4cc4aec5be26e92）
+「Bloody Baseball Bat with Nails」 Sviatoslav Semenov（https://sketchfab.com/3d-models/425e6efd8d81408fa63ff2c2962840d1）
+「Brass Knuckles - free low poly」 Ruslan Koschey（https://sketchfab.com/3d-models/2e38857639f5484d8e631b80dcb14c9e）
+「Bullpup Rifle」 DJMaesen（https://sketchfab.com/3d-models/227e8ab28dde4c9e82e2c93e8d5b6705）
+「Bus USSR - low」 Milionna（https://sketchfab.com/3d-models/c7cb694adeea44b2accb97946fb5d5e7）
+「CCF」 ArcheoteryxFr（https://sketchfab.com/3d-models/a12a11e501ac4248837cbd56318e5245）
+「Cash Register」 bretzel44（https://sketchfab.com/3d-models/1efcbed7fd124a89a9265c693d91b655）
+「Chainsaw」 helioshp（https://sketchfab.com/3d-models/fcc62e26b8bf483e93f2fa7d7c75f453）
+「Chalkboard」 hellfa（https://sketchfab.com/3d-models/84c2350e2e54442ea4b7066014759e97）
+「Church Bench」 neverfollow81（https://sketchfab.com/3d-models/5b910bad6f634f32b2536ed2b4a23649）
+「Claw Machine」 Victoria Reinhold（https://sketchfab.com/3d-models/1bb221027d914639907eb6ea7f1551af）
+「Cleaver - Butcher's Best Friend」 3dsofsan（https://sketchfab.com/3d-models/8b3a394b1e6741e187e15b8dc5075b54）
+「Colt M1911」 Ole Gunnar Isager（https://sketchfab.com/3d-models/26adfd631730494ab0fc80c806eada77）
+「Combat Knife」 OverLord（https://sketchfab.com/3d-models/48e00da7aeb94530a5d0e0c3d58ca274）
+「Crossbow MK-150-A1」 Ghost_turtle（https://sketchfab.com/3d-models/a94d81208a5442b4ae9a32ae480f07d1）
+「Desert Eagle」 Minte Elseviers（https://sketchfab.com/3d-models/334462df58b942759122567fa0b81113）
+「Desktop Computer」 Tyler P Halterman（https://sketchfab.com/3d-models/561abc2fc95941609fc7bc6f232895c2）
+「Display Case Asset」 WaajaaH（https://sketchfab.com/3d-models/af12adc1ee524aefabd58cb0b3c4a953）
+「Double Barrel Shotgun」 Sebastian Kansik（https://sketchfab.com/3d-models/04741a40f2224cffafc343b0236d5bbe）
+「Double Bed」 Francesco Coldesina（https://sketchfab.com/3d-models/c505ffffc1524865ba63af837346f1f7）
+「Double-barreled shotgun」 Shedmon（https://sketchfab.com/3d-models/99734ee367dc4872b6183412c9d76a4c）
+「Dumbbell Rack」 MH（https://sketchfab.com/3d-models/868439c605cf441e83d54a5fcfd64ab6）
+「Dusty Old Bookshelf (FREE)」 Brandon Westlake（https://sketchfab.com/3d-models/6c5ac2547db34c3c81b2e4808b000386）
+「Electric Guitar Stratocaster Red」 YieldingMist206（https://sketchfab.com/3d-models/df357b3a2bf54798b288c90387cb6eb5）
+「Fire hydrant (Game ready)」 PT34（https://sketchfab.com/3d-models/d21894ed7af24cf2aef2752ad5026dd1）
+「Fireplace」 Shedmon（https://sketchfab.com/3d-models/046a2ada96024fc79192ae8f17116525）
+「Flamethrower」 DJMaesen（https://sketchfab.com/3d-models/e7c1cdba89454ec291e8a5bcaff446ee）
+「Flare Gun」 soidev（https://sketchfab.com/3d-models/ca3695b7ecaf4e35a8b3f2e1ffb84c2c）
+「Flashbang grenade」 Nikolay Kudrin（https://sketchfab.com/3d-models/2799b0b859c74db6ae8752fdc6bb4c04）
+「Food shop showcase」 bretzel44（https://sketchfab.com/3d-models/9079bf17aacf4570a0c2b2587104c5ab）
+「Forklift low poly」 Ricardo Sanchez（https://sketchfab.com/3d-models/8ab650b3982243f8b661142de50f79c9）
+「Gaming chair」 snjvsngh_negi（https://sketchfab.com/3d-models/601afdea98f14c488ee0be0ffb4b92dd）
+「Garbage Truck」 Lung_ong（https://sketchfab.com/3d-models/5d505fdbcc594cb3b3f1b30be8240ad7）
+「Gas Grill」 wendyanna（https://sketchfab.com/3d-models/bf4c7bcb6d184667822986614a7c5e97）
+「Gas Pump」 xrooshka（https://sketchfab.com/3d-models/4354327e7c52491f9dda58bb2fc0b375）
+「Generic 90s light pickup - Low poly model」 Daniel Zhabotinsky（https://sketchfab.com/3d-models/6c48c94be8974dc7a5932f697c0ba68f）
+「Generic Japan pickup - Low poly model」 Daniel Zhabotinsky（https://sketchfab.com/3d-models/ca1962844c344c048d5dd90d5750a610）
+「Generic SUV - Low poly model」 Daniel Zhabotinsky（https://sketchfab.com/3d-models/2866efdfa943484391ef8313768e074d）
+「Generic sedan 2010 - Low poly model」 Daniel Zhabotinsky（https://sketchfab.com/3d-models/7fd6e15785fa4aa9bfd6e31eb7c97ba6）
+「Golf Club And Ball」 Yanez Designs（https://sketchfab.com/3d-models/6ae0871c4cb3436db8ba214fd7707553）
+「Graves」 DivyeSh PanchAl（https://sketchfab.com/3d-models/c9cbabdbf1d548c49309b0c6cc2f255c）
+「Grenade Launcher」 Ivan008（https://sketchfab.com/3d-models/4d1c0a6861af4f41a7589e24b8415987）
+「Grenade」 quick_loop（https://sketchfab.com/3d-models/020c61b503d04e09b6de4946d822a8fc）
+「H&K G3 (of some description)」 Neerhom_mod（https://sketchfab.com/3d-models/df987cb529fe4c7ba2dc643e649143bc）
+「HK MP5 (9mm submachine gun)」 quick_loop（https://sketchfab.com/3d-models/c503d96157614fb78b5953d49e643b78）
+「Heckler & Koch USP Pistol」 Urpo（https://sketchfab.com/3d-models/972e3643000246e8959a6df509557bcc）
+「High Caliber Revolver」 Comrade1280（https://sketchfab.com/3d-models/038416d7fb2649e2833d5989b47885db）
+「Hospital Stretcher」 Gunnar Correa（https://sketchfab.com/3d-models/a74239ec0dfe454a906c339071855d87）
+「Hunting Rifle」 Charlie Tinley（https://sketchfab.com/3d-models/5df7cc598b134b1cb19d41669df05c4b）
+「Kitchen Cabinet with Sink」 GrillPork（https://sketchfab.com/3d-models/a6792027730c4ac6bf13accc31f717f8）
+「Light Box Truck - Low poly model」 Daniel Zhabotinsky（https://sketchfab.com/3d-models/cbc508a5ad424d79b2f2c8a3de7e1cd3）
+「Locker」 andree（https://sketchfab.com/3d-models/6ab96c76558f43a3b0e1442bc0065f68）
+「Low Poly MK14」 austincford（https://sketchfab.com/3d-models/9361b80c46184ab6b59f0920c1531b1a）
+「M16 A2 Rifle」 Luchador（https://sketchfab.com/3d-models/20c4bb925ca349c6b33aca176b8affba）
+「M18 Smoke Grenade」 RedRogueXIII（https://sketchfab.com/3d-models/6dbb48151a9147b4830aa7bf55fc8282）
+「M249 Machine Gun」 Kendrick Russell（https://sketchfab.com/3d-models/bf0105376a2d4c37926f3ce95316460d）
+「MP5SD (Silenced MP5)」 WillyG99（https://sketchfab.com/3d-models/2b96ccb2dc51496e93f41734663bcadf）
+「Machine Pistol MAC-11」 kutejnikov（https://sketchfab.com/3d-models/59b6839f305f44c5a9bc5c2762e7be93）
+「Marble Bathroom Sink (FREE)」 Brandon Westlake（https://sketchfab.com/3d-models/0c183eb640234ab38bd64980458d65e3）
+「Medieval Spear」 lacoral（https://sketchfab.com/3d-models/0168a9897b6f47a180e7d63dca25085f）
+「Military Tactical Backpack」 Liam3D（https://sketchfab.com/3d-models/9fa2da2c42234b58896e8d23393cac24）
+「Minigun M134」 Faheem Yusuf（https://sketchfab.com/3d-models/2711d7d3ff5240099b92a0e582d15956）
+「Model 1887 - Rusty Lever Action Shotgun」 Brendan（https://sketchfab.com/3d-models/ca1a747f27cd4a4080098d6823105b7f）
+「Modern Hatchback - Low Poly model」 Daniel Zhabotinsky（https://sketchfab.com/3d-models/055ff8a21b8d4d279debca089e2fafcd）
+「Modified Colt 1911 Pistol」 Arthur Krut（https://sketchfab.com/3d-models/320a8c76e88140e5ad8681e421b2f3d8）
+「Molotov Cocktail」 godlike（https://sketchfab.com/3d-models/d78c0bfaf7e2448cbd98a485ab079ad2）
+「Office Bin」 Bryan（https://sketchfab.com/3d-models/bb540fc9fcb04a5aa13a5d9b72918f8f）
+「Old Ambulance van - Low Poly model」 Daniel Zhabotinsky（https://sketchfab.com/3d-models/2856dd3c61f940909dced9a5c0379484）
+「Old Bed」 donnichols（https://sketchfab.com/3d-models/210be84bcb5449f5a9f66a923c8ae307）
+「Old Chevy van - Low poly model」 Daniel Zhabotinsky（https://sketchfab.com/3d-models/09d718c9cf72401b8534d265a06a803f）
+「Old Couch」 Oliver Triplett（https://sketchfab.com/3d-models/8da7e0d122f544e2862b4e592988e183）
+「Old Medicine Cabinet」 James Penman（https://sketchfab.com/3d-models/9a092f5d0f3a4373a21fe30bafbe5488）
+「Old Taxicab - Low poly model」 Daniel Zhabotinsky（https://sketchfab.com/3d-models/9e8f92a215784f3d8aaaaeab1bef54c4）
+「Old Vanity (Free)」 wolfgar74（https://sketchfab.com/3d-models/425a47dbdaf84aeb93cbeac31feab31a）
+「Old rusted American sport car - Low poly model」 Daniel Zhabotinsky（https://sketchfab.com/3d-models/52888b170c5344b09c6f86d0c4d319d6）
+「Old rusted muscle car - Low poly model」 Daniel Zhabotinsky（https://sketchfab.com/3d-models/6a7e19789d0d44fab0bb8b8a310da9ab）
+「Old rusted wagon - Low poly model」 Daniel Zhabotinsky（https://sketchfab.com/3d-models/23c13a1989ec496792943c90a6e9d64b）
+「Old wooden dining table」 Teslov（https://sketchfab.com/3d-models/a4b92176d14d427fb735b09034f44274）
+「PBR Floor Lamp (Free Download)」 Justin.Foley（https://sketchfab.com/3d-models/083c9408b89949d8b201e8a1bb6ce41c）
+「PKM Machine Gun」 Li Zheng（https://sketchfab.com/3d-models/79bc67a78b434e65950f0257fe5f09a5）
+「Paddle 3D Scan」 grafi（https://sketchfab.com/3d-models/0e16c237a7da44c7a4cd5d63b534540c）
+「Pallet」 andree（https://sketchfab.com/3d-models/d30bd5cc3eeb4052904fd85988402868）
+「Piano」 DarksProducer（https://sketchfab.com/3d-models/8c3af1362caf45feb2e8eb2b6731926a）
+「Pistol」 DJMaesen（https://sketchfab.com/3d-models/5f6ec54257de449cacc8c872660b40d3）
+「Pitchfork」 DJMaesen（https://sketchfab.com/3d-models/24e08392fa484f9b8de902982eded814）
+「Plastic chair」 iperbole（https://sketchfab.com/3d-models/ef34e3f4c45348cfa92b993f3fc44531）
+「Police Baton」 Brandon.McRae（https://sketchfab.com/3d-models/2e77ff440b6a4bb3b272793fb0b5c57a）
+「Refrigerator - Grey Polished Metal」 Glowbox 3D（https://sketchfab.com/3d-models/2071bda681b642218b6829b82e4fd93b）
+「Retextured M725 Military Ambulance」 CHooverShrimp（https://sketchfab.com/3d-models/ae7f73580602427b8352cedf8aaec0fa）
+「Retro Computer Setup (FREE)」 Brandon Westlake（https://sketchfab.com/3d-models/82eaf2047e0447a1bfea22482f1d1404）
+「Revolver .357 Magnum」 Artem Goyko（https://sketchfab.com/3d-models/360c6276282e48109fcca66f31004d81）
+「Revolver」 soidev（https://sketchfab.com/3d-models/c53714de48674b79af6a8912c1757fb1）
+「Riot Shield」 lilBernier（https://sketchfab.com/3d-models/9ea46239df6b4afba5037837cdb9b108）
+「Round Nosed Shovel」 Multipainkiller Studio（https://sketchfab.com/3d-models/1d933e6cd40f4512b8e356340e5c89bd）
+「Rpg7 - Anti Tank」 Long Nguyễn（https://sketchfab.com/3d-models/43c5218696bb408685aad2dba447f0fd）
+「Rusty hatchbacks - Low poly props」 Daniel Zhabotinsky（https://sketchfab.com/3d-models/d0d2dda8447a475888c06a6d909c7aa2）
+「SCAR L」 DelthorGames（https://sketchfab.com/3d-models/48141819356643559761da09dd9e7841）
+「SPAS 12 shotgun」 quick_loop（https://sketchfab.com/3d-models/a0f118ec8a984f09b602fb3a54f56a9e）
+「SVD」 thebradqq（https://sketchfab.com/3d-models/1ac10d61438844a9a69d46baa4dcd72b）
+「Scythe」 Shedmon（https://sketchfab.com/3d-models/c28febc41a4b4bbda834fcfe90996da1）
+「Server Rack」 Spellkaze（https://sketchfab.com/3d-models/62f6779cb7e448b19aaf58544c3c7218）
+「Shipping Container」 PatrikL（https://sketchfab.com/3d-models/5e5d7fab2bb24ec998c52b3bf3ffc7d3）
+「Shotgun」 Jonathan Steylaerts（https://sketchfab.com/3d-models/bec49e6f99e347cbb60e6390b2c4202c）
+「Shower Cabin」 Heliona（https://sketchfab.com/3d-models/e2c6a8dd490e4e4398378e1f6c9121a8）
+「Silent Nail Gun」 kutejnikov（https://sketchfab.com/3d-models/92469b95a180407e87d2eb7dbc12c6f1）
+「Simple Mailbox」 Blender3D（https://sketchfab.com/3d-models/d3768223323e4462bbe6c048c9b400ab）
+「Simple Safe」 avhatar（https://sketchfab.com/3d-models/2e308cb3fe1d4676beb43e75fdd27e8e）
+「Sniper rifle GameReady Free」 pashtetuser（https://sketchfab.com/3d-models/e520b234140049e7890db0b6c29d3925）
+「Sofa_Single」 tjddn1985（https://sketchfab.com/3d-models/60e77ca11d414831a2c9b4e934021ec9）
+「Sofa」 Urpo（https://sketchfab.com/3d-models/80edec2de8c04a4fb335a48b550a2336）
+「Standing Lamp.」 Peter Primini（https://sketchfab.com/3d-models/14b98b39474e49b49f0421b086a749aa）
+「Stop Sign Axe」 Robert Kemp（https://sketchfab.com/3d-models/fa5315f553564b5e937f224c8c2c1423）
+「Stop Sign」 Pabluuu（https://sketchfab.com/3d-models/1c5c3ebc16d5492a86296001de744791）
+「Street Lamp」 desvat（https://sketchfab.com/3d-models/9a09a3a47b03435f8d7d329d80e86516）
+「Submachine Gun」 J.J.West（https://sketchfab.com/3d-models/85d319704eba40678af7e64df81ec58d）
+「Tall Potted House Plant」 DevonCarlson（https://sketchfab.com/3d-models/9d67ee5efd7e414ebf81a3dcc6bf7ada）
+「Teddy bear」 Helsingr（https://sketchfab.com/3d-models/8fa970254c0f4246a740cea6c0df008a）
+「Telephone Booth-Freepoly.org」 Freepoly.org（https://sketchfab.com/3d-models/bbf18dda82c3447e838e79db69e62852）
+「Toilet」 HippoStance（https://sketchfab.com/3d-models/132a8ee2af3a40d39d270fbed3d3666c）
+「Tommy Gun」 lokeig（https://sketchfab.com/3d-models/3f3eecc0307f499e8d1fc16d56d74c83）
+「Tractor」 le0tard（https://sketchfab.com/3d-models/278fc1e0516c401eba358d3aa2e55635）
+「Traffic Cone」 Jamie McFarlane（https://sketchfab.com/3d-models/66b282e65d3b4da8a883ae8579bfb33c）
+「Trash Can」 Memorie（https://sketchfab.com/3d-models/928c257acd794839bc912a8df956bc7a）
+「Trash can」 Holydust（https://sketchfab.com/3d-models/576e6bcadb764bb5ad91bf48d93a95a5）
+「Treadmill Machine」 Sousinho（https://sketchfab.com/3d-models/faed3a2a275b4fd68089e1d8bdfb7f89）
+「Vending Machine」 Emanuel Silva（https://sketchfab.com/3d-models/4bfb493631f84f8a9adc00bb69831000）
+「Waiting Room Chairs」 Leandro Nicolas（https://sketchfab.com/3d-models/735a0bc9e0544443addc5b3965c1e18b）
+「Washing machine」 RMrando（https://sketchfab.com/3d-models/a7fc42a0751c4be6a4cc22775b9b2cc5）
+「Winchester Model 1873」 Tuuttipingu（https://sketchfab.com/3d-models/f1f57078e79e49289e14f0a551b5b60e）
+「Wood Wardrobe」 Javier Martín Hidalgo（https://sketchfab.com/3d-models/8d2a40bb2f3940d3a8d050391327a2de）
+「Wooden Bench 3D scan」 grafi（https://sketchfab.com/3d-models/411446b9be884eb59c93885a7ccac923）
+「Wooden Boat」 lpfeffer（https://sketchfab.com/3d-models/77ac6ee9b69e49179279da0fb2560efa）
+「Wooden Crate」 Daniyal Malik（https://sketchfab.com/3d-models/166e97868ea44c0fb37a0b45812d7ebd）
+「Workbench」 JJ Chalupnik（https://sketchfab.com/3d-models/9634d6a81a494925a909512c8048f446）
+「folding table」 Kathrin&Christian（https://sketchfab.com/3d-models/22b6af3b213b4877a4aa3a9ca918ade8）
+「hay bale」 𝔾𝔸Ï𝔸（https://sketchfab.com/3d-models/4d3a767e8db5495ba26efa6441499cd7）
+「houseplant」 karlik-nos（https://sketchfab.com/3d-models/ccdbfe7d55c94344af89b3b90caf9573）
+「trash can」 Gleg3002（https://sketchfab.com/3d-models/33dbd28d8f894f1091e7a4112ee20e3b）
+「«Instant Cash» ATM (lowpoly)」 Zuckergelee（https://sketchfab.com/3d-models/7c081fea10f04820a59cdbf0aeb110ca）
+
 ---- Microsoft Rocketbox Avatar Library ----
 MIT License
 
 Copyright (c) 2020 Microsoft
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+---- ez-tree ----
+MIT License
+
+Copyright (c) 2024 Daniel Greenheck
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
