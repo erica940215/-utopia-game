@@ -31,16 +31,16 @@ export function make(id){const w=WEAPONS[id];
 export function hold(P,m,id,ik){const h=HD[id]||HD.x,B=P.k.B,sc=WEAPONS[id].sc||1,s=Math.sin(P.ry),c=Math.cos(P.ry),dt=P.fdt||.016,ch=m.userData.ch;
  if(id=='shieldw')return shield(P,m,s,c,ik);
  const o=P.hE||(P.hE={s:new V3(s,.6,c),e:new V3(s*.4,-1,c*.4)});P.sw=(P.sw||0)+((P.one?1:0)-(P.sw||0))*(1-Math.exp(-dt*24));
- if(id=='torch'&&P.sw<.98){/* 火把舉在前面 */t.set(P.x+s*.36-c*.36,P.root.position.y+(P.crouch?.84:1.2),P.z+c*.36+s*.36);B.HandR.getWorldPosition(V);t.lerp(V,P.sw);ik(B.UpperArmR,B.LowerArmR,B.HandR,t,s,c,-1)}
- B.HandR.getWorldPosition(V);B.LowerArmR.getWorldPosition(t);ax.copy(V).sub(t).normalize();const two=h[3];
+ if(id=='torch'&&P.sw<.98){/* 火把舉在前面 */t.set(P.x+s*.36-c*.36,P.root.position.y+(P.crouch?.84:1.2),P.z+c*.36+s*.36);B.WrR.getWorldPosition(V);t.lerp(V,P.sw);ik(B.UpperArmR,B.LowerArmR,B.WrR,t,s,c,-1)}
+ B.WrR.getWorldPosition(V);B.LowerArmR.getWorldPosition(t);ax.copy(V).sub(t).normalize();const two=h[3];
  if(id=='torch')S.set(s*.32,.94,c*.32);else if(two)S.set(s*.5+c*.42,.76,c*.5-s*.42);else S.set(s*.8,.62,c*.8);S.normalize().lerp(ax,P.sw).normalize();
  // 刀口跟著揮的方向走；沒在揮就朝前下方
  E.copy(S).sub(o.s);const sp=E.length()/Math.max(dt,.004);o.s.copy(S);if(sp>2.2&&P.sw>.4)E.normalize();else E.set(s*.45,-1,c*.45).normalize();E.addScaledVector(S,-E.dot(S));if(E.lengthSq()>.03)o.e.lerp(E.normalize(),1-Math.exp(-dt*20));E.copy(o.e).addScaledVector(S,-o.e.dot(S));if(E.lengthSq()<1e-4)E.set(-c,0,s);E.normalize();
- V.addScaledVector(ax,.055);const g=ch?.h||m;
+ if(P.k.hd?.id){/* 寫實的手：握在拳頭中間 */B.HandR.getWorldPosition(V);B.Middle2R.getWorldPosition(t2);V.lerp(t2,.82)}else V.addScaledVector(ax,.055);const g=ch?.h||m;
  if(ch){ch.st.visible=false;for(const l of ch.L)l.visible=true;if(ch.b)ch.b.visible=ch.h.visible=true;m.position.set(0,0,0);m.quaternion.identity()}
  if(id!='chainw'){place(g,id,E,S);t.set(...h[2]).multiplyScalar(sc).applyQuaternion(g.quaternion);g.position.copy(V).sub(t)}
  if(ch){if(ch.h)t2.copy(V).addScaledVector(S,.468-h[2][1]);else t2.copy(V);chain(P,ch,t2,dt)}
- if(two&&!P.busy){t.copy(V).addScaledVector(S,lerp(two[0],two[1],P.sw));ik(B.UpperArmL,B.LowerArmL,B.HandL,t,s,c)}
+ if(two&&!P.busy){t.copy(V).addScaledVector(S,lerp(two[0],two[1],P.sw));ik(B.UpperArmL,B.LowerArmL,B.PaL,t,s,c)}
  if(id=='torch')flameTop(P,m,dt)}
 // 沒拿在手上：長的斜背在背後，短的插在腰邊
 export function stow(P,m,id){const h=HD[id]||HD.x,B=P.k.B,w=WEAPONS[id],s=Math.sin(P.ry),c=Math.cos(P.ry),ch=m.userData.ch;let g=m;if(ch){g=ch.st;g.visible=true;for(const l of ch.L)l.visible=false;if(ch.b)ch.b.visible=ch.h.visible=false;m.position.set(0,0,0);m.quaternion.identity();P.chP=null}
@@ -51,7 +51,7 @@ export function stow(P,m,id){const h=HD[id]||HD.x,B=P.k.B,w=WEAPONS[id],s=Math.s
 // ---- 盾牌：舉在身體前面，撞的時候往前推
 function shield(P,m,s,c,ik){const B=P.k.B,dt=P.fdt||.016;P.sw=0;const o=P.one,u=o&&o.up=='Shield_Dash'?1-o.t/o.d:-1,ps=u>=0?Math.sin(PI*clamp(u*1.5,0,1)):0,y=P.root.position.y+(P.crouch?.62:.98);P.shY=(P.shY??y)+(y-(P.shY??y))*Math.min(1,dt*14);P.shK=(P.shK||0)*Math.exp(-dt*9);const f=.46+.3*ps-.12*(P.shK||0);
  m.quaternion.setFromEuler(EU.set(-.05-.1*ps+.12*(P.shK||0),P.ry+.06,0,'YXZ'));m.position.set(P.x+s*f+c*.03,P.shY+.02*ps,P.z+c*f-s*.03);
- t.set(.05,.0,-.15).applyQuaternion(m.quaternion).add(m.position);ik(B.UpperArmL,B.LowerArmL,B.HandL,t,s,c);t.set(-.12,-.12,-.15).applyQuaternion(m.quaternion).add(m.position);if(u<0||u>.6)ik(B.UpperArmR,B.LowerArmR,B.HandR,t,s,c,-1)}
+ t.set(.05,.0,-.15).applyQuaternion(m.quaternion).add(m.position);ik(B.UpperArmL,B.LowerArmL,B.WrL,t,s,c);t.set(-.12,-.12,-.15).applyQuaternion(m.quaternion).add(m.position);if(u<0||u>.6)ik(B.UpperArmR,B.LowerArmR,B.WrR,t,s,c,-1)}
 // 擋下前面來的攻擊，回傳還剩多少傷害
 export function guard(P,x,z,d){const w=WEAPONS.shieldw,e=P.wep?.();if(P.wid!='shieldw'||!P.drawn||e?.id!='shieldw'||x==null)return 1;const dx=x-P.x,dz=z-P.z,l=Math.hypot(dx,dz);if(l<.25||Math.abs(angd(P.ry,Math.atan2(dx,dz)))>1.15)return 1;P.shK=1;sfx('metal'+(1+(Math.random()*3|0)),.75,rn(.8,.95));for(let i=0;i<3;i++)fx.spark(P.x+dx/l*.5,rn(.8,1.3),P.z+dz/l*.5,1);e.dur-=d*.16+.6;if(e.dur<=0){const S=G.S;S.weps.splice(S.weps.indexOf(e),1);S.cur=-1;P.setW();G.say('防暴盾被打破了！',1);sfx('glass1',.9)}G.hooks.hud?.();return w.grd}
 // ---- 鐵鍊：一節一節算，會甩、會垂、會拖在地上
@@ -65,7 +65,7 @@ function chain(P,o,a,dt){const n=o.L.length+1,b=o.b?.075:0;let c=P.chP;if(!c||c.
 // ---- 弓和彈弓：左手拉弦。R 是裝箭的進度
 export function bow(P,m,w,R,dx,dz,ik){const o=m.userData.bw;if(!o)return;const b=o.b,dt=P.fdt||.016,sl=!!b.pch,mt=P.mt&&P.mag==null,mag=P.mt?(P.mag??1):P.wep()?.mag||0,rd=mag>0&&P.recoil<(mt?.02:.6),u=R?1-P.rel/P.relD:-1,want=u>=0?sm(seg(u,sl?.5:.64,.98)):rd?1:0;P.bd=want<(P.bd||0)?want:lerp(P.bd||0,want,1-Math.exp(-dt*16));
  string(o,P.bd,u<0?rd:u>(sl?.44:.56),u<0&&P.recoil>.12?Math.sin(P.recoil*60)*.02*P.recoil:0);
- const nx=lerp(b.nk[0],b.nk[1],P.bd);t.set(nx-.03,b.y-.035,.012).applyQuaternion(m.quaternion).add(m.position);if(u>=0){const h=u<.3?sm(seg(u,.04,.26)):1-sm(seg(u,sl?.3:.4,sl?.46:.6));if(h>0){/* 伸手去背後的箭袋、腰上的袋子拿 */const B=P.k.B;if(sl){B.Hips.getWorldPosition(t2);t2.x+=dz*.2+dx*.06;t2.z+=-dx*.2+dz*.06}else{B.Chest.getWorldPosition(t2);t2.x+=dz*.2-dx*.05;t2.z+=-dx*.2-dz*.05;t2.y+=.3}t.lerp(t2,h)}}ik(P.k.B.UpperArmL,P.k.B.LowerArmL,P.k.B.HandL,t,dx,dz)}
+ const nx=lerp(b.nk[0],b.nk[1],P.bd);t.set(nx-.03,b.y-.035,.012).applyQuaternion(m.quaternion).add(m.position);if(u>=0){const h=u<.3?sm(seg(u,.04,.26)):1-sm(seg(u,sl?.3:.4,sl?.46:.6));if(h>0){/* 伸手去背後的箭袋、腰上的袋子拿 */const B=P.k.B;if(sl){B.Hips.getWorldPosition(t2);t2.x+=dz*.2+dx*.06;t2.z+=-dx*.2+dz*.06}else{B.Chest.getWorldPosition(t2);t2.x+=dz*.2-dx*.05;t2.z+=-dx*.2-dz*.05;t2.y+=.3}t.lerp(t2,h)}}ik(P.k.B.UpperArmL,P.k.B.LowerArmL,P.k.B.WrL,t,dx,dz)}
 // 弦、弓臂和箭的樣子。d 拉開多少 a 有沒有搭箭 v 放箭後的抖動
 export function string(o,d,a,v=0){const b=o.b,nx=lerp(b.nk[0],b.nk[1],d)+v;const li=(m,x0,y0,z0,x1,y1,z1)=>{t.set(x1-x0,y1-y0,z1-z0);const l=t.length()||1e-4;m.quaternion.setFromUnitVectors(Y,t.divideScalar(l));m.scale.set(b.s,l,b.s);m.position.set((x0+x1)/2,(y0+y1)/2,(z0+z1)/2)};
  if(b.l){const f=b.fx*d-v*.4;o.u.rotation.z=f;o.d.rotation.set(PI,0,0);o.d.rotation.z=-f;o.d.quaternion.setFromAxisAngle(N.set(0,0,1),-f).multiply(q2.setFromAxisAngle(E.set(1,0,0),PI));const c=Math.cos(f),s=Math.sin(f),tx=b.tip[0]*c-b.tip[1]*s+b.piv[0]-(b.cab?.04:0),ty=b.tip[0]*s+b.tip[1]*c+b.piv[1];li(o.s[0],tx,ty,0,nx,b.y,0);li(o.s[1],nx,b.y,0,tx,-ty,0);if(b.cab){li(o.s[2],tx+.055,ty,.006,tx+.055,-ty,.006);li(o.s[3],tx+.062,ty,-.006,tx+.062,-ty,-.006)}}
