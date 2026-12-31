@@ -22,32 +22,65 @@ function geo(buf,m){const g=new T.BufferGeometry(),n=m.n;const P=new Uint16Array
 // 頂點色材質：一種材質畫完所有道具，省下大量繪製次數
 // 原版和簡化版兩套都留著，畫質設定決定用哪一套
 function pack(g,ix){const M=new Map(),I=new Uint16Array(ix.length);for(let i=0;i<ix.length;i++){let v=M.get(ix[i]);if(v===undefined)M.set(ix[i],v=M.size);I[i]=v}const keep=[...M.keys()],sh=new Map();const cv=g=>{const h=new T.BufferGeometry();for(const k in g.attributes){const a=g.attributes[k];let b=sh.get(a);if(!b){const n=a.itemSize,s=a.array,d=new s.constructor(keep.length*n);keep.forEach((v,i)=>{for(let q=0;q<n;q++)d[i*n+q]=s[v*n+q]});b=new T.BufferAttribute(d,n,a.normalized);sh.set(a,b)}h.setAttribute(k,b)}h.setIndex(h_i);return h},h_i=new T.BufferAttribute(I,1);const h=cv(g);if(g.userData.alt)h.userData.alt=cv(g.userData.alt);return h}
-const both=[],snap=g=>({a:{...g.attributes},i:g.index,t:g.userData.alt?snap(g.userData.alt):null});
-const wear=(g,v)=>{for(const k in v.a)g.setAttribute(k,v.a[k]);g.setIndex(v.i);g.boundingBox=null;g.computeBoundingSphere();if(v.t)wear(g.userData.alt,v.t)};
+const both=[];export const snap=g=>({a:{...g.attributes},i:g.index,t:g.userData.alt?snap(g.userData.alt):null});
+export const wear=(g,v)=>{for(const k in v.a)g.setAttribute(k,v.a[k]);g.setIndex(v.i);g.boundingBox=null;g.computeBoundingSphere();if(v.t)wear(g.userData.alt,v.t)};
 const dress=(b,lite)=>{if(lite&&!b.lo)b.lo=snap(pack(b.g,b.ix));b.g.userData.vs=[b.hi,b.lo].filter(Boolean);wear(b.g,lite?b.lo:b.hi)};
 const fit=(g,buf,m)=>{if(m.i2==null)return g;const b={g,hi:snap(g),lo:null,ix:new Uint16Array(buf,m.i2,m.n2)};both.push(b);if(A.lite)dress(b,true);return g};
 // 直接改模型本體時，原版和簡化版要一起改，不然切換畫質後會變回原樣
 // 改模型顏色，原版和簡化版一起改
 export function tone(k,r,g_,b_){const g=A.geo[k];if(!g)return;const S=new Set();for(const v of[g.attributes,...both.filter(b=>b.g===g).flatMap(b=>[b.hi,b.lo].filter(Boolean).map(q=>q.a))]){const a=v.acol;if(!a||S.has(a))continue;S.add(a);const d=a.array;for(let i=0;i<d.length;i+=4){d[i]*=r;d[i+1]*=g_;d[i+2]*=b_}a.needsUpdate=true}}
 export function bake(k,M){const g=A.geo[k];if(!g)return;const N=new T.Matrix3().getNormalMatrix(M),S=new Set();for(const v of[{a:g.attributes},...both.filter(b=>b.g===g).flatMap(b=>[b.hi,b.lo].filter(Boolean))])for(const[n,f]of[['position',a=>a.applyMatrix4(M)],['normal',a=>a.applyNormalMatrix(N)]]){const a=v.a[n];if(a&&!S.has(a)){S.add(a);f(a);a.needsUpdate=true}}g.computeBoundingBox();g.computeBoundingSphere();const b=g.boundingBox;A.size[k]=[b.max.x-b.min.x,b.max.y-b.min.y,b.max.z-b.min.z]}
-export function models(lite){if(A.lite===lite)return false;A.lite=lite;for(const b of both)dress(b,lite);return true}
+export function models(lite){if(A.lite===lite)return false;A.hqUn?.();A.lite=lite;for(const b of both)dress(b,lite);A.hqRe?.();return true}
+// 寫實家具的貼圖陣列（hq.js 讀好之後放進來）；沒開的時候著色器裡完全沒有這一段
+const one=()=>{const t=new T.DataArrayTexture(new Uint8Array([128,128,190,255]),1,1,1);t.needsUpdate=true;t.clone=()=>t;return t};
+export const HQU={uHA:{value:one()},uHN:{value:one()},uHB:{value:one()},uHM:{value:one()}},vmats=new Set();
 
-export function vmat(o={}){const {glow=1,flash=null,sway=0,...rest}=o;const m=new T.MeshStandardMaterial({roughness:1,metalness:1,envMapIntensity:.7,...rest});if(!sway){m.defines.VDET='';if(glow==.6)m.defines.VCHAR=''}const fl=flash||{value:0};m.userData.flash=fl;
- m.onBeforeCompile=s=>{s.uniforms.uNight=U.night;s.uniforms.uFlash=fl;s.uniforms.uTime=U.time;
-  s.vertexShader='attribute vec4 acol;attribute vec2 mr;varying vec4 vCol;varying vec2 vMR;uniform float uTime;\n#ifdef VDET\nvarying vec3 vPo,vNo;\n#endif\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvCol=vec4(pow(acol.rgb,vec3(2.2)),acol.a);vMR=mr;\n#ifdef VDET\n{mat4 dm=modelMatrix;\n#ifdef USE_INSTANCING\ndm=dm*instanceMatrix;\n#endif\nvPo=position*vec3(length(dm[0].xyz),length(dm[1].xyz),length(dm[2].xyz));}vNo=normal;\n#endif\n'+(sway?`{vec4 wp=modelMatrix*vec4(position,1.);\n#ifdef USE_INSTANCING\nwp=modelMatrix*instanceMatrix*vec4(position,1.);\n#endif\nfloat k=position.y*${sway.toFixed(2)};transformed.x+=sin(uTime*1.7+wp.x*.6+wp.z*.4)*k;transformed.z+=cos(uTime*1.3+wp.z*.7)*k*.6;}`:''));
-  s.fragmentShader='#ifdef VDET\nvarying vec3 vPo,vNo;\n#endif\nvarying vec4 vCol;varying vec2 vMR;uniform float uNight;uniform vec3 uFlashC;uniform float uFlash;\n'.replace('uniform vec3 uFlashC;','')+s.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb*=vCol.rgb;').replace('#include <roughnessmap_fragment>','float roughnessFactor=clamp(vMR.x,.25,1.);').replace('#include <metalnessmap_fragment>',`float metalnessFactor=vMR.y<.061?(abs(vMR.y*255.-5.)<.5?.82:0.):vMR.y*${glow==.6?'.12':'.75'};${glow==.6?'diffuseColor.rgb*=.86;':'if(vMR.y<.061&&vMR.y>.002)diffuseColor.rgb*=.8;'}`).replace('#include <emissivemap_fragment>',`totalEmissiveRadiance+=vCol.rgb*vCol.a*(.15+uNight*${(2.2*glow).toFixed(1)})+vec3(1.,.25,.15)*uFlash;`)};
- m.customProgramCacheKey=()=>'v'+glow+sway;return m}
+const HQF=`
+#ifdef HQT
+ hq=vTq.z>.5;hN=vec4(.5,.5,.7,1.);hM=0.;{vec2 ga=dFdx(vTq.xy)+vec2(1e-5,0.),gb=dFdy(vTq.xy)+vec2(0.,1e-5);/* 純色的地方變化量是零，有些顯示卡會取錯層 */if(hq){float L=floor(vTq.z-.5);vec4 a;if(L<499.5){a=textureGrad(uHA,vec3(vTq.xy,L),ga,gb);hN=textureGrad(uHN,vec3(vTq.xy,L),ga,gb);}else{L-=500.;a=textureGrad(uHB,vec3(vTq.xy,L),ga,gb);hN=textureGrad(uHM,vec3(vTq.xy,L),ga,gb);}if(a.a<.35)discard;hM=clamp(2.-a.a*2.,0.,1.);
+#ifdef HQG
+ if(a.a<.55)discard;hM=0.;diffuseColor.rgb=vec3(1.);
+#endif
+ diffuseColor.rgb*=pow(max(a.rgb,vec3(.004)),vec3(2.2))*mix(vec3(1.),vCol.rgb,hN.a);
+#ifdef VDET
+ if(vTq.w>.5){/* 燒過、生鏽的報廢車 */vec3 q=vPo;float r=nz(q.zy*31.+q.x*7.)*.45+nz(q.zx*83.+q.y*19.)*.35+nz(q.xy*190.+q.z*41.)*.2;diffuseColor.rgb=mix(diffuseColor.rgb*.16+.006,mix(vec3(.05,.018,.008),vec3(.24,.085,.032),smoothstep(.35,.7,r)),smoothstep(.3,.52,r));hN.z=mix(hN.z,.92,smoothstep(.3,.5,r)*.8+.2);hM*=.2;}
+#endif
+ }}
+if(!hq)
+#endif
+`,HQN=`
+#ifdef HQT
+#ifdef HQG
+if(hq)normal=normalize(vNormal);/* 草的卡片兩面都朝上受光 */
+else
+#endif
+{vec3 pa=dFdx(-vViewPosition)*100.,pb=dFdy(-vViewPosition)*100.;vec2 ua=dFdx(vTq.xy),ub=dFdy(vTq.xy);if(hq){vec3 q2=cross(pb,normal),q1=cross(normal,pa),tT=q2*ua.x+q1*ub.x,tB=q2*ua.y+q1*ub.y;float m=max(dot(tT,tT),dot(tB,tB));vec2 d=hN.xy*2.-1.;if(m>1e-20&&dot(ua,ua)+dot(ub,ub)>1e-11){/* 純色的地方貼圖座標不動，沒有方向可以算 */float iv=inversesqrt(m);vec3 r=tT*iv*d.x-tB*iv*d.y+normal*sqrt(max(.05,1.-dot(d,d)));normal=normalize(r);}}}
+#endif
+`;
+export function vmat(o={}){const {glow=1,flash=null,sway=0,hqg=0,...rest}=o;const m=new T.MeshStandardMaterial({roughness:1,metalness:1,envMapIntensity:.7,...rest});if(hqg){m.defines.HQG='';vmats.add(m);if(A.hqOn?.())m.defines.HQT=''}if(!sway){m.defines.VDET='';if(glow==.6)m.defines.VCHAR='';else{vmats.add(m);if(A.hqOn?.())m.defines.HQT=''}}const fl=flash||{value:0};m.userData.flash=fl;
+ m.onBeforeCompile=s=>{s.uniforms.uNight=U.night;s.uniforms.uFlash=fl;s.uniforms.uTime=U.time;Object.assign(s.uniforms,HQU);/* 一定要放：切換畫質時 three 會直接拿舊的著色器來用，不會再進來這裡 */
+  s.vertexShader='attribute vec4 acol;attribute vec2 mr;varying vec4 vCol;varying vec2 vMR;uniform float uTime;\n#ifdef HQT\nattribute vec4 tq;varying vec4 vTq;\n#endif\n#ifdef VDET\nvarying vec3 vPo,vNo;\n#endif\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvCol=vec4(pow(acol.rgb,vec3(2.2)),acol.a);vMR=mr;\n#ifdef HQT\nvTq=vec4(tq.xy/65535.*(tq.w>1.5?tq.w-1.:1.),tq.z,tq.w>.5&&tq.w<1.5?1.:0.);\n#endif\n#ifdef VDET\n{mat4 dm=modelMatrix;\n#ifdef USE_INSTANCING\ndm=dm*instanceMatrix;\n#endif\nvPo=position*vec3(length(dm[0].xyz),length(dm[1].xyz),length(dm[2].xyz));}vNo=normal;\n#endif\n'+(sway?`{vec4 wp=modelMatrix*vec4(position,1.);\n#ifdef USE_INSTANCING\nwp=modelMatrix*instanceMatrix*vec4(position,1.);\n#endif\nfloat k=position.y*${sway.toFixed(2)};transformed.x+=sin(uTime*1.7+wp.x*.6+wp.z*.4)*k;transformed.z+=cos(uTime*1.3+wp.z*.7)*k*.6;}`:''));
+  s.fragmentShader='#ifdef HQT\nvarying vec4 vTq;uniform mediump sampler2DArray uHA,uHN,uHB,uHM;bool hq;vec4 hN;float hM;\n#endif\n#ifdef VDET\nvarying vec3 vPo,vNo;\n#endif\nvarying vec4 vCol;varying vec2 vMR;uniform float uNight;uniform vec3 uFlashC;uniform float uFlash;\n'.replace('uniform vec3 uFlashC;','')+s.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n'+HQF+'diffuseColor.rgb*=vCol.rgb;').replace('#include <roughnessmap_fragment>','float roughnessFactor=clamp(vMR.x,.25,1.);\n#ifdef HQT\nif(hq)roughnessFactor=clamp(hN.z,.09,1.);\n#endif\n').replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n'+HQN).replace('#include <metalnessmap_fragment>',`float metalnessFactor=vMR.y<.061?(abs(vMR.y*255.-5.)<.5?.82:0.):vMR.y*${glow==.6?'.12':'.75'};${glow==.6?'diffuseColor.rgb*=.86;':'if(vMR.y<.061&&vMR.y>.002)diffuseColor.rgb*=.8;'}
+#ifdef HQT
+if(hq)metalnessFactor=hM*.85;
+#endif
+`).replace('#include <emissivemap_fragment>',`totalEmissiveRadiance+=vCol.rgb*vCol.a*(.15+uNight*${(2.2*glow).toFixed(1)})+vec3(1.,.25,.15)*uFlash;`)};
+ m.customProgramCacheKey=()=>'v'+glow+sway+hqg;return m}
 // 槍的塗裝：顏色照模型的位置算出花紋，不用貼圖。全部共用一支著色器
 export const PAINT={blk:[0,'#1b1d1f','#33373a','#0f1011'],des:[1,'#b99a66','#8a6a3e','#d8c69c'],jun:[1,'#4d5b34','#262c1a','#75683f'],snw:[1,'#e6eaec','#a8b2b8','#7d8a92'],red:[0,'#9c2119','#5a100c','#c8453a'],gld:[4,'#d8a838','#a87a1c','#fff0b0'],neo:[3,'#22d3c8','#e0389a','#6a3ae0'],tig:[2,'#d87a1c','#1c1512','#f2c27a'],pnk:[1,'#e88aae','#fbe3ea','#c85a86'],skl:[1,'#e6e0cc','#1c1e20','#9a917c']};
 export function paintMat(k){const n='pt_'+k;if(A.mats[n])return A.mats[n];const p=PAINT[k]||PAINT.blk,m=vmat(),o=m.onBeforeCompile,u={uPm:{value:p[0]},uPa:{value:new T.Color(p[1])},uPb:{value:new T.Color(p[2])},uPc:{value:new T.Color(p[3])}};
  m.onBeforeCompile=s=>{o(s);Object.assign(s.uniforms,u);s.vertexShader='varying vec3 vPq;\n'+s.vertexShader.replace('vMR=mr;','vMR=mr;vPq=position;');
   s.fragmentShader=`varying vec3 vPq;uniform float uPm;uniform vec3 uPa,uPb,uPc;
 float pq(vec3 p){return sin(p.x*1.7+sin(p.y*2.3+p.z)*1.4)+sin(p.y*2.9+sin(p.x*1.9-p.z*1.3)*1.6)+sin(p.z*2.1+p.x*1.1);}
-`+s.fragmentShader.replace('diffuseColor.rgb*=vCol.rgb;',`{float lu=dot(vCol.rgb,vec3(.3,.6,.1)),sh=.5+sqrt(lu)*1.15;vec3 q=vPq*34.,c=uPa;
+`+s.fragmentShader.replace('if(!hq)\n#endif\ndiffuseColor.rgb*=vCol.rgb;','#endif\ndiffuseColor.rgb*=vCol.rgb;').replace('diffuseColor.rgb*=vCol.rgb;',`{float lu=dot(vCol.rgb,vec3(.3,.6,.1));
+#ifdef HQT
+ if(hq){lu=clamp(dot(diffuseColor.rgb,vec3(.3,.6,.1))*2.4,.0,.6);diffuseColor.rgb=vec3(1.);}
+#endif
+ float lq_=lu,sh=.5+sqrt(lu)*1.15;vec3 q=vPq*34.,c=uPa;
  if(uPm>3.5)c=mix(uPa,uPc,smoothstep(.4,2.2,pq(q*.4)));else if(uPm>2.5)c=mix(mix(uPa,uPc,smoothstep(-.25,.15,vPq.x)),uPb,smoothstep(.05,.45,vPq.x));else if(uPm>1.5)c=mix(uPa,uPb,step(.25,sin(q.x*2.3+sin(q.y*1.6+q.x*.5)*1.7+q.z*.6)));else if(uPm>.5){float a=pq(q*.52),b=pq(q*.61+7.3);c=mix(uPa,uPb,step(.55,a));c=mix(c,uPc,step(1.05,b));}else c=mix(uPa,uPb,step(1.3,pq(q*.3)));
  diffuseColor.rgb*=mix(c*sh,vCol.rgb,step(.02,vCol.a));}`).replace(/float metalnessFactor=[^;]+;/,uM())};function uM(){return'float metalnessFactor=uPm>3.5?.92:vMR.y*.3;'}
  m.customProgramCacheKey=()=>'paint';return A.mats[n]=m}
-function leafMat(t){const m=new T.MeshStandardMaterial({map:t,alphaTest:.45,side:T.DoubleSide,roughness:.95,metalness:0,envMapIntensity:.5});m.onBeforeCompile=s=>{s.uniforms.uTime=U.time;s.vertexShader='uniform float uTime;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+function leafMat(t){const m=new T.MeshStandardMaterial({map:t,alphaTest:.45,side:T.DoubleSide,roughness:.95,metalness:0,envMapIntensity:.5});vmats.add(m);m.onBeforeCompile=s=>{s.uniforms.uTime=U.time;s.fragmentShader=s.fragmentShader.replace('#include <normal_fragment_maps>','#ifdef HQT\nnormal=normalize(vNormal);\n#endif\n#include <normal_fragment_maps>');s.vertexShader='uniform float uTime;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
  {float k=clamp(position.y*.02,0.,.14);transformed.x+=sin(uTime*1.1+position.y*.8+position.z)*k;transformed.z+=cos(uTime*.9+position.x)*k;}`)};m.customProgramCacheKey=()=>'leaf';return m}
 export function surf(name,o={}){const key=name+JSON.stringify(o);if(A.mats[key])return A.mats[key];const{ns,wet,od,...po}=o;const m=new T.MeshStandardMaterial({map:A.tex[name],normalMap:A.tex[name+'_n'],roughness:.92,metalness:0,envMapIntensity:.6,...po});if(wet!=null)m.defines.OUTW=wet;m.defines.SDET='';if(od||wet!=null)m.defines.SOUT='';if(o.ns)m.normalScale.set(o.ns,o.ns);return A.mats[key]=m}
 
@@ -64,7 +97,7 @@ export async function load(cb){
  const low=/^(Hips|UpperLeg|LowerLeg|Foot)/;
  for(const k in C.clips){const c=C.clips[k],nb=C.bones.length;const q=new Int16Array(cb_,c.q,c.n*nb*4),h=new Float32Array(cb_,c.h,c.n*3);const ts=Float32Array.from({length:c.n},(_,i)=>c.d*i/(c.n-1));const tr=[];C.bones.forEach((b,bi)=>{const v=new Float32Array(c.n*4);for(let f=0;f<c.n;f++)for(let j=0;j<4;j++)v[f*4+j]=q[(f*nb+bi)*4+j]/32767;tr.push(new T.QuaternionKeyframeTrack(nm(b)+'.quaternion',ts,v))});tr.push(new T.VectorKeyframeTrack('Hips.position',ts,h));
   A.clips[k]=new T.AnimationClip(k,c.d,tr);A.clips[k+'|up']=new T.AnimationClip(k+'|up',c.d,tr.filter(t=>!low.test(t.name)));A.clips[k+'|lo']=new T.AnimationClip(k+'|lo',c.d,tr.filter(t=>low.test(t.name)))}
- A.mats.prop=vmat();A.mats.char=vmat({glow:.6});A.mats.grass=vmat({sway:.22,side:T.DoubleSide,color:0x9db76a});A.mats.crop=vmat({sway:.08,side:T.DoubleSide});for(const n of LEAF)A.mats['leaf_'+n]=leafMat(A.tex[n]);
+ for(const e of['','_n']){const t=A.tex['roof'+e]=new T.Texture(A.tex['corr'+e].image);t.wrapS=t.wrapT=T.RepeatWrapping;if(!e)t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;t.needsUpdate=true}A.mats.prop=vmat();A.mats.char=vmat({glow:.6});A.mats.grass=vmat({hqg:1,sway:.22,side:T.DoubleSide,color:0x9db76a});A.mats.crop=vmat({sway:.08,side:T.DoubleSide});for(const n of LEAF)A.mats['leaf_'+n]=leafMat(A.tex[n]);
  A.boneInv=C.joints.map(j=>new T.Matrix4().fromArray(j.ib))}
 
 // 一隻四腳動物。act：idle 站著、walk 走路；eat 0–1 低頭吃草
@@ -97,12 +130,12 @@ export class Batch{constructor(){this.p=[];this.s=new Map()}
  build(cell=20){const j=this.job(cell);let r;while(!(r=j.next()).done);return r.value}
  // 可以分好幾格慢慢做完：每處理一段就 yield 一次
  *job(cell=20){const G=new T.Group(),by=new Map();for(const it of this.p){const k=Math.round(it[1]/cell)*4096+Math.round(it[3]/cell);let L=by.get(k);if(!L)by.set(k,L=[]);L.push(it)}
-  for(const L of by.values()){let n=0,ni=0;for(const it of L){const g=A.geo[it[0]];n+=g.attributes.position.count;ni+=g.index.count}const P=new Float32Array(n*3),N=new Int8Array(n*3),C=new Uint8Array(n*4),R=new Uint8Array(n*2),I=n<65536?new Uint16Array(ni):new Uint32Array(ni);let o=0,oi=0,w=0;yield;
+  for(const L of by.values()){let n=0,ni=0;for(const it of L){const g=A.geo[it[0]];n+=g.attributes.position.count;ni+=g.index.count}const P=new Float32Array(n*3),N=new Int8Array(n*3),C=new Uint8Array(n*4),R=new Uint8Array(n*2),Q=L.some(it=>A.geo[it[0]].attributes.tq)?new Uint16Array(n*4):null,I=n<65536?new Uint16Array(ni):new Uint32Array(ni);let o=0,oi=0,w=0;yield;
    for(const[name,x,y,z,ry,sc,t,rx,rz]of L){const g=A.geo[name],p=g.attributes.position.array,q=g.attributes.normal.array,c=g.attributes.position.count;let sx=sc,sy=sc,sz=sc;if(typeof sc!='number'){sx=sc[0];sy=sc[1];sz=sc[2]}
     let m0,m1,m2,m4,m5,m6,m8,m9,m10;const cy=Math.cos(ry),sn=Math.sin(ry);if(!rx&&!rz){m0=cy;m1=0;m2=-sn;m4=0;m5=1;m6=0;m8=sn;m9=0;m10=cy}else{const a=Math.cos(rx),b=Math.sin(rx),e=Math.cos(rz),f=Math.sin(rz),ae=a*e,af=a*f,be=b*e,bf=b*f;m0=cy*e;m4=-cy*f;m8=sn;m1=af+be*sn;m5=ae-bf*sn;m9=-b*cy;m2=bf-ae*sn;m6=be+af*sn;m10=a*cy}
     const un=sx===sy&&sy===sz,ix=1/sx,iy=1/sy,iz=1/sz;for(let i=0,k=o*3;i<c*3;i+=3,k+=3){const a=p[i]*sx,b=p[i+1]*sy,d=p[i+2]*sz;P[k]=m0*a+m4*b+m8*d+x;P[k+1]=m1*a+m5*b+m9*d+y;P[k+2]=m2*a+m6*b+m10*d+z;let u=q[i],v=q[i+1],r=q[i+2];if(!un){u*=ix;v*=iy;r*=iz;const l=127/(Math.sqrt(u*u+v*v+r*r)||1);u*=l;v*=l;r*=l}else if(sx<0){u=-u;v=-v;r=-r}N[k]=m0*u+m4*v+m8*r;N[k+1]=m1*u+m5*v+m9*r;N[k+2]=m2*u+m6*v+m10*r}
-    const ca=g.attributes.acol.array;if(t){for(let i=0,k=o*4;i<c*4;i+=4,k+=4){C[k]=Math.min(255,ca[i]*t[0]);C[k+1]=Math.min(255,ca[i+1]*t[1]);C[k+2]=Math.min(255,ca[i+2]*t[2]);C[k+3]=ca[i+3]}}else C.set(ca,o*4);R.set(g.attributes.mr.array,o*2);const xa=g.index.array;for(let i=0,l=xa.length;i<l;i++)I[oi+i]=xa[i]+o;o+=c;oi+=xa.length;if((w+=c)>2600){w=0;yield}}
-   const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(P,3));g.setAttribute('normal',new T.BufferAttribute(N,3,true));g.setAttribute('acol',new T.BufferAttribute(C,4,true));g.setAttribute('mr',new T.BufferAttribute(R,2,true));g.setIndex(new T.BufferAttribute(I,1));sph(g,P);const m=new T.Mesh(g,A.mats.prop);m.castShadow=m.receiveShadow=true;m.matrixAutoUpdate=false;G.add(m);yield}
+    const ca=g.attributes.acol.array;if(t){for(let i=0,k=o*4;i<c*4;i+=4,k+=4){C[k]=Math.min(255,ca[i]*t[0]);C[k+1]=Math.min(255,ca[i+1]*t[1]);C[k+2]=Math.min(255,ca[i+2]*t[2]);C[k+3]=ca[i+3]}}else C.set(ca,o*4);R.set(g.attributes.mr.array,o*2);if(Q&&g.attributes.tq)Q.set(g.attributes.tq.array,o*4);const xa=g.index.array;for(let i=0,l=xa.length;i<l;i++)I[oi+i]=xa[i]+o;o+=c;oi+=xa.length;if((w+=c)>2600){w=0;yield}}
+   const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(P,3));g.setAttribute('normal',new T.BufferAttribute(N,3,true));g.setAttribute('acol',new T.BufferAttribute(C,4,true));g.setAttribute('mr',new T.BufferAttribute(R,2,true));if(Q)g.setAttribute('tq',new T.BufferAttribute(Q,4));g.setIndex(new T.BufferAttribute(I,1));sph(g,P);const m=new T.Mesh(g,A.mats.prop);m.castShadow=m.receiveShadow=true;m.matrixAutoUpdate=false;G.add(m);yield}
   let w=0;for(const[mt,L]of this.s){let n=0,ni=0;for(const e of L){n+=e[0]?24:4;ni+=e[0]?36:6}const P=new Float32Array(n*3),N=new Int8Array(n*3),V=new Float32Array(n*2),I=n<65536?new Uint16Array(ni):new Uint32Array(ni);let o=0,oi=0;
    for(const[k,bw,bh,bd,x,y,z,ry,uv,rx,rz]of L){const c=Math.cos(ry),s=Math.sin(ry);if(k){let m0=c,m1=0,m2=-s,m4=0,m5=1,m6=0,m8=s,m9=0,m10=c;if(rx||rz){const a=Math.cos(rx),b=Math.sin(rx),e=Math.cos(rz),f=Math.sin(rz),ae=a*e,af=a*f,be=b*e,bf=b*f;m0=c*e;m4=-c*f;m8=s;m1=af+be*s;m5=ae-bf*s;m9=-b*c;m2=bf-ae*s;m6=be+af*s;m10=a*c}const ox=ry?0:x,oz=ry?0:z;
      for(let i=0;i<24;i++){const j=i*3,q=(o+i)*3,a=BP[j]*bw,b=BP[j+1]*bh,d=BP[j+2]*bd,u=BN[j],v=BN[j+1],r=BN[j+2];P[q]=m0*a+m4*b+m8*d+x;P[q+1]=m1*a+m5*b+m9*d+y;P[q+2]=m2*a+m6*b+m10*d+z;N[q]=Math.round(m0*u+m4*v+m8*r);N[q+1]=Math.round(m1*u+m5*v+m9*r);N[q+2]=Math.round(m2*u+m6*v+m10*r);const t=(o+i)*2,px=a+ox,py=b+y,pz=d+oz;if(v){V[t]=px/uv;V[t+1]=pz/uv}else if(u){V[t]=pz/uv;V[t+1]=py/uv}else{V[t]=px/uv;V[t+1]=py/uv}}for(let f=0;f<6;f++)for(let i=0;i<6;i++)I[oi++]=o+f*4+QI[i];o+=24}

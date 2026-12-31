@@ -78,7 +78,7 @@ export const ZT={
  rat:{n:'感染老鼠',hp:1,spd:4.3,dmg:3.4,rate:1.25,v:['rat'],s:.3,rat:1,xp:.5},
 };
 // 聲音傳多遠（乘在原本的公尺數上）。喇叭、爆炸、誘餌照舊
-export const VERS='4.7';// 標題畫面上的版本
+export const VERS='4.8';// 標題畫面上的版本
 export const NZK={step:.8,hit:.8,build:.8,hammer:.8,bang:.85,break:.85,glass:.85,voice:.8,gun:.9,car:.88,crash:.9};
 export const HORDES=[{day:3,n:'便利街屍群',size:18,mix:{walker:9,runner:1}},{day:5,n:'地鐵站屍群',size:26,mix:{walker:8,runner:2}},{day:7,n:'體育館屍群',size:36,mix:{walker:7,runner:2,brute:1}},{day:9,n:'高速公路屍群',size:44,mix:{walker:6,runner:2,armor:2,scream:1}},{day:11,n:'市政廳屍群',size:50,mix:{walker:6,runner:3,armor:2,brute:1,scream:1}},{day:14,n:'百萬屍潮',size:68,mix:{walker:6,runner:3,armor:3,brute:2,scream:1},boss:1}];
 export const PERKS={money:{n:'先見之明',d:'開局多 $400',max:5,c:3},pack:{n:'負重訓練',d:'背包多背 4 公斤',max:4,c:2},gun:{n:'射擊記憶',d:'槍械傷害 +8%，開局射擊技能 +1',max:4,c:3},hand:{n:'工兵本能',d:'建造省 8% 材料，開局木工、機械 +1',max:4,c:3},body:{n:'老兵體魄',d:'生命上限 +10，耐力消耗 -6%',max:5,c:2},immune:{n:'抗體',d:'被咬後感染機率 -12%，惡化變慢',max:4,c:4},clue:{n:'記得的地方',d:'開局就知道 2 個藏匿點的位置',max:3,c:3},gear:{n:'床底的箱子',d:'開局帶手槍和 48 發子彈，再升一級換成霰彈槍',max:2,c:5}};

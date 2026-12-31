@@ -1,5 +1,6 @@
 // 遊戲流程與生存規則
 import {A,T,U,prop,models} from './assets.js';
+import * as Hq from './hq.js';
 import {X,quality,fx,puff,newScene,sky,camera,lamps,fxTick,render,CUT,isPhone} from './gfx.js';
 import {G,Player,Zombie,perk,lvl,gain,bf,eqv,blast,burn,shoot,rn,pick,clamp,angd,minD,people,late,KN} from './actors.js';
 import * as Ea from './east.js';
@@ -282,6 +283,8 @@ export function save(drop){const S=G.S;if(!drop&&(!S||G.over||G.title))return;if
 async function flush(){if(!cloud||!cP||cT)return;cT=1;const p=cP;cP=null;try{await cloud.set(p)}catch(e){try{if(p.S){const s=JSON.parse(p.S);s.mz=s.mz.filter((_,i)=>i%3==0);await cloud.set({...p,S:JSON.stringify(s)})}}catch(e){}}setTimeout(()=>{cT=0;flush()},12000)}
 // 換畫質：高畫質用原版模型，其他用簡化版
 export function setQ(q){if(q===X.q)return;const h=X.q>1;quality(q);if(h!==q>1&&X.scene){X.r.shadowMap.type=q>1?T.PCFSoftShadowMap:T.PCFShadowMap;X.scene.traverse(o=>{for(const m of[].concat(o.material||[]))m.needsUpdate=true});for(const k in A.mats)A.mats[k].needsUpdate=true}if(!models(q<2))return;C.regeo();L.regeo();G.hooks.suit?.();restyle(q,G.P.x,G.P.z)}
+// 寫實場景開關
+G.hooks.hqOn=()=>Hq.HQ.on;G.hooks.hqSet=v=>{if(!Hq.set(v))return;C.regeo();L.regeo();G.hooks.suit?.();G.P?.setW?.();restyle(X.q,G.P?.x||0,G.P?.z||0)};
 export const saveMeta=()=>{const o=G.saved||{t:0};o.M=G.M;try{localStorage.setItem(K,savedTxt(o))}catch(e){}G.hooks.saved?.('solo')};
 // 存檔碼：gzip 後轉 base64，前面加檢查用的字頭
 const b64=u=>{let s='';for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode(...u.subarray(i,i+8192));return btoa(s)};
