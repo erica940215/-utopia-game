@@ -30,8 +30,10 @@ import {character} from './assets.js';
 import {sfx} from './sfx.js';
 const PI=Math.PI,HP=PI/2,F2=v=>Math.round(v*100)/100;
 // 聚落的人有哪幾種狀態（多人傳的是編號）；SUP 是出來救人、支援的
-const MD=['camp','raid','aid','go','help','esc'],SUP=new Set(['aid','help','esc']);
+const MD=['camp','raid','aid','go','help','esc','vis'],SUP=new Set(['aid','help','esc','vis']);
 export const DAY0=3;
+// 爆發夜的集合：on 集合中、vis 代表來訪、t 全部倒下之後什麼時候再出來
+export const RL={on:false,vis:false,t:[]};
 export const CP=[];
 function mk(K){const C=K.C,ID='rv'+(K.ix?K.ix+'_':''),yard=()=>K.yard(),others=()=>CP.filter(c=>c.K!==K);
 // ---- 八個人。死了會有新的人補上，名字往下換
@@ -174,7 +176,7 @@ class Shell{constructor(r){this.r=r;this.id=ID+r.i;this.cp=K.ix;this.t=ZH;this.t
 const R=new Map();let aimN=0,Ra=null,FO=null,O_={x:0,z:0,out:0};
 const SHT={sg:[1,20,.85,9.5],ar:[3,6,.34,17],smg:[4,5,.34,13],pis:[2,8,.3,14],xb:[1,19,.3,17],bow:[1,18,.3,17],sr:[1,24,.3,19],nail:[4,4,.32,9]};
 let K_=null;const Man=()=>K_||(K_=class extends Folk{
- constructor(i,md='camp'){super(man(i));this.i=i;this.hu=1;this.cp=CAMP;this.md=md;/* 出來救人、支援時血量 +200% */this.max=this.hp=RO[i].hp*DM[G.S.diff]*(1+.012*Math.min(20,G.S.day))*(SUP.has(md)?3:1);this.zp=new Shell(this);this.inz=false;this.saw=0;this.stn=0;this.cT=rn(.6,1.8);this.sd=Math.random()<.5?1:-1;this.t=rn(0,2);this.kx=this.kz=0;this.tw=0;this.gone=0;this.bag={}}
+ constructor(i,md='camp'){super(man(i));this.i=i;this.hu=1;this.cp=CAMP;this.md=md;/* 出來救人、支援時血量 +200% */this.max=this.hp=RO[i].hp*DM[G.S.diff]*(1+.012*Math.min(20,G.S.day))*(SUP.has(md)?G.sgc||md=='aid'&&G.S.v7?.sg?.ga?4:3:1);this.zp=new Shell(this);this.inz=false;this.saw=0;this.stn=0;this.cT=rn(.6,1.8);this.sd=Math.random()<.5?1:-1;this.t=rn(0,2);this.kx=this.kz=0;this.tw=0;this.gone=0;this.bag={}}
  load(w){return w.mag}
  kill(){this.inZ(0);super.kill()}
  inZ(v){if(v&&!this.inz){this.inz=true;if(!G.Z.includes(this.zp))G.Z.push(this.zp)}else if(!v&&this.inz){this.inz=false;const i=G.Z.indexOf(this.zp);if(i>=0)G.Z.splice(i,1)}}
@@ -190,7 +192,7 @@ let K_=null;const Man=()=>K_||(K_=class extends Folk{
  pose_(){super.pose_();const a=this.act;this.hid=!(this.saw>0||this.dr||a?.arm||this.md!='camp')||!!this.sit}
  puppet(dt){super.puppet(dt)}
  update(dt){this.mvw=0;if(G.auth){this.ox=this.x;this.oz=this.z;this.p.hp=Math.max(1,this.hp/this.max*100);if(this.dead)this.dn+=dt;else{if(this.saw>0)this.saw-=dt;const z=this.zp;if(z.st>0){this.stn=Math.max(this.stn,Math.min(1.6,z.st));z.st=0}if(z.kx||z.kz){this.kx+=z.kx*.5;this.kz+=z.kz*.5;z.kx=z.kz=0}if(z.bu>0){z.bu-=dt;this.hp-=9*dt;if(Math.random()<dt*9)fx.fire(this.x,this.z,.5);if(this.hp<=0)this.die_(null)}
-   if(this.stn>0){this.stn-=dt;this.dr=false}else if(this.md=='raid')this.raid(dt);else if(this.md=='aid')this.aid(dt);else if(this.md=='help')this.help(dt);else if(this.md=='esc')this.esc(dt);else if(this.md=='go')this.off_(dt);else if(ang())this.defend(dt);else this.camp(dt);
+   if(this.stn>0){this.stn-=dt;this.dr=false}else if(this.md=='raid')this.raid(dt);else if(this.md=='aid')this.aid(dt);else if(this.md=='help')this.help(dt);else if(this.md=='esc')this.esc(dt);else if(this.md=='vis')this.vis_(dt);else if(this.md=='go')this.off_(dt);else if(ang())this.defend(dt);else this.camp(dt);
    if(!this.dead){if(!this.tw){this.traps(dt);this.slide(dt);this.push(dt);for(const q of R.values())if(q!==this&&!q.dead&&!q.tw){const dx=this.x-q.x,dz=this.z-q.z,d=Math.hypot(dx,dz);if(d<.6&&d>.01){const m=(.6-d)*Math.min(1,dt*6);this.mv(dx/d*m,dz/d*m)}}}}}}else this.puppet(dt);this.draw(dt)}
  mv(x,z){const b=Gd.blocked(this.x,this.z);if(b||!Gd.blocked(this.x+x,this.z))this.x+=x;if(b||!Gd.blocked(this.x,this.z+z))this.z+=z}
  slide(dt){if(!this.kx&&!this.kz)return;this.mv(this.kx*dt,this.kz*dt);const q=Math.exp(-dt*7);this.kx*=q;this.kz*=q;if(Math.abs(this.kx)+Math.abs(this.kz)<.05)this.kx=this.kz=0}
@@ -235,7 +237,9 @@ let K_=null;const Man=()=>K_||(K_=class extends Folk{
   this.to(dt,fd,Math.hypot(this.x-TN.home.cx,this.z-TN.home.cz)<18?2.5:3.8)}
  run_(){if(this.md!='raid'||this.fle)return;this.fle=1;this.aimq=null;if(Ra&&!Ra.rn){Ra.rn=1;this.say2(pick(['走了走了！','撤！','東西拿了就走！']))}}
  // 屍群來的晚上，盟友過來幫忙
- aid(dt){if(!G.atk){this.md='go';this.say2(pick(['收工','下次換你請客']),1);return}if(this.foe(dt)||this.med_(dt))return;const H=TN.home;if(this.path){this.walk_(dt,true);return}if((this.t-=dt)>0)return;this.t=rn(3,7);const z=G.Z.filter(z=>!z.dead&&!z.t.hu&&z.mode==2&&Math.hypot(z.x-H.cx,z.z-H.cz)<24).sort((a,b)=>Math.hypot(a.x-this.x,a.z-this.z)-Math.hypot(b.x-this.x,b.z-this.z))[0];const p=z?[this.x+clamp(z.x-this.x,-6,6)*.5,this.z+clamp(z.z-this.z,-6,6)*.5]:L.spot(H.cx,H.z1+5,1,8,true);if(p)this.go(p[0],p[1])}
+ // 聚落代表：站在門口等你來談
+ vis_(dt){if(this.foe(dt))return;if(this.path){this.walk_(dt);return}const q=this.vp;if(q&&Math.hypot(q[0]-this.x,q[1]-this.z)>1.2&&this.go(q[0],q[1]))return;const P=G.P,d=Math.hypot(P.x-this.x,P.z-this.z);this.ry+=angd(this.ry,d<12?Math.atan2(P.x-this.x,P.z-this.z):q?.[2]||0)*Math.min(1,dt*5);if(d<7&&!this.hey_&&G.auth){this.hey_=1;if(!K.ix)this.say2('有事跟你商量，關於那一晚')}}
+ aid(dt){if(!G.atk&&!RL.on){this.md='go';this.say2(pick(['收工','下次換你請客']),1);return}if(this.foe(dt)||this.med_(dt))return;const H=TN.home;if(this.path){this.walk_(dt,true);return}if((this.t-=dt)>0)return;this.t=rn(3,7);const z=G.Z.filter(z=>!z.dead&&!z.t.hu&&z.mode==2&&Math.hypot(z.x-H.cx,z.z-H.cz)<24).sort((a,b)=>Math.hypot(a.x-this.x,a.z-this.z)-Math.hypot(b.x-this.x,b.z-this.z))[0];const p=z?[this.x+clamp(z.x-this.x,-6,6)*.5,this.z+clamp(z.z-this.z,-6,6)*.5]:L.spot(H.cx,H.z1+5,1,8,true);if(p)this.go(p[0],p[1])}
  // 倒下的人：附近的同伴過去救，玩家也可以
  med_(dt){let q=this.rq;if(q&&(!q.dead||q.gone||q.dn>175)){q.by_=null;this.rq=q=null}if(!q){if((this.rT=(this.rT??1)-dt)>0)return false;this.rT=1.3;q=[...R.values()].find(e=>e!==this&&e.dead&&!e.gone&&e.md!='raid'&&e.dn>4&&(!e.by_||e.by_.dead||e.by_.gone)&&Math.hypot(e.x-this.x,e.z-this.z)<24);if(!q||this.tw)return false;q.by_=this;this.rq=q;this.path=null;this.act=null;this.rk=0}
   const d=Math.hypot(q.x-this.x,q.z-this.z);if(d>1.15){if(!this.path&&!this.go(q.x,q.z)){const u=(q.x-this.x)/d,v=(q.z-this.z)/d;this.step_(dt,u,v,3)}else this.walk_(dt,true);return true}
@@ -295,12 +299,21 @@ const squad=()=>[...R.values()].filter(r=>SUP.has(r.md));
 const team=n=>{const A_=alive().filter(i=>i!=seller()&&i!=3),c=chief();return[...A_.filter(i=>i!=c),...A_.filter(i=>i==c)].slice(0,n)};
 const spawnM=(i,md,x,z)=>{const q=R.get(i);if(q){q.kill();R.delete(i)}const m=new(Man())(i,md);m.x=m.px=x;m.z=m.pz=z;m.ry=rn(0,6.28);R.set(i,m);return m};
 // 派出去的人全部倒下：大家都撿回一條命，自己回聚落，這次就到此為止
-function allDown(){const r=st();for(const q of squad()){r.m[q.i]=0;q.gone=1}const h=Hp;Hp=null;if(r.sp){r.sp=null;say(`${K.n}撐不住了，互相扶著退回${K.kn}`,1);log(`${K.n}來支援，全部倒下後退回去了。`)}if(h&&!h.ok)h.no?.();r.bk=G.S.min+180}
+function allDown(){const r=st();if(RL.on){/* 爆發夜：在你家重新站起來，再回去打 */for(const q of squad()){r.m[q.i]=0;q.gone=1}RL.t[K.ix]=G.tick+600;if(Hp&&!Hp.ok)Hp.no?.();Hp=null;say(`${K.n}全部倒下了，在屋裡包紮一下，馬上再出來`,1);return}for(const q of squad()){r.m[q.i]=0;q.gone=1}const h=Hp;Hp=null;if(r.sp){r.sp=null;say(`${K.n}撐不住了，互相扶著退回${K.kn}`,1);log(`${K.n}來支援，全部倒下後退回去了。`)}if(h&&!h.ok)h.no?.();r.bk=G.S.min+180}
 // 玩家倒下的時候：看關係決定來不來。友好大概率，中立低一點，敵對不會
 const odds=()=>{const a=att();return!here()||alive().length<4||ang()||squad().length||(st().bk||0)>G.S.min||st().rd&&G.S.min>st().rd.t-30?0:a>0?.85:a==0?.45:0};
-function rescue(P,no){if(!G.auth||Sw.isU(P.z))return false;const L_=team(att()>0?5:4);if(L_.length<2)return false;const a0=rn(0,6.28),p0=L.spot(P.x+Math.sin(a0)*17,P.z+Math.cos(a0)*17,0,6,true)||L.spot(P.x,P.z,10,18,true);if(!p0)return false;Hp={P,no,t:0,ok:0};L_.forEach((i,j)=>{const s=L.spot(p0[0],p0[1],0,2.5,true)||p0,m=spawnM(i,'help',s[0],s[1]);if(!j)Hp.med=m});st().bk=G.S.min+120;const t=`${K.n}趕來了`,s=`${name(L_[0])}過來扶${P===G.P?'你':P.nm||'隊友'}，其他人把殭屍引開`;G.ui.banner(t,s);sfx('radio',.5);send({a:'hb',t,s});log(`你倒下的時候，${K.n}趕來救人。`);return true}
+function rescue(P,no){if(!G.auth||Sw.isU(P.z))return false;const L_=team(att()>0?5:4);if(L_.length<2)return false;const a0=rn(0,6.28),p0=L.spot(P.x+Math.sin(a0)*17,P.z+Math.cos(a0)*17,0,6,true)||L.spot(P.x,P.z,10,18,true);if(!p0)return false;Hp={P,no,t:0,ok:0};L_.forEach((i,j)=>{const s=L.spot(p0[0],p0[1],0,2.5,true)||p0,m=spawnM(i,'help',s[0],s[1]);if(!j)Hp.med=m});st().bk=G.S.min+120;if(G.sgc)st().bk=0;const t=`${K.n}趕來了`,s=`${name(L_[0])}過來扶${P===G.P?'你':P.nm||'隊友'}，其他人把殭屍引開`;G.ui.banner(t,s);sfx('radio',.5);send({a:'hb',t,s});log(`你倒下的時候，${K.n}趕來救人。`);return true}
 function raise(){const q=Hp;if(!q||q.ok)return;q.ok=1;q.t=0;const P=q.P;if(P===G.P)G.hooks.upP?.();else G.ev({e:'rv',to:P.id,w:K.n});q.med?.say2(pick(['好了，站得起來嗎','欠我們一次','走，先離開這裡']));news('rvresc',{n:name(q.med?.i??chief())})}
-function rescT(dt){const q=Hp;if(!q)return;q.t+=dt;if(q.ok){if(q.t>7){Hp=null;st().bk=G.S.min+120}return}if(!q.P.dead){q.ok=1;q.t=0;return}if(q.med?.dead||q.med?.gone)q.med=squad().find(r=>!r.dead)||null;if(q.t>42||!q.med){const f=q.no;Hp=null;f?.()}}
+function rescT(dt){const q=Hp;if(!q)return;q.t+=dt;if(q.ok){if(q.t>(RL.on?1:7)){Hp=null;if(RL.on){for(const m of R.values())if(m.md=='help')m.md='aid'}else st().bk=G.S.min+120}return}if(!q.P.dead){q.ok=1;q.t=0;return}if(q.med?.dead||q.med?.gone)q.med=squad().find(r=>!r.dead)||null;if(q.t>42||!q.med){const f=q.no;Hp=null;if(RL.on)for(const m of R.values())if(m.md=='help')m.md='aid';f?.()}}
+// 爆發夜合作：離得最近、站著的那個直接過來扶
+const nearAid=P=>{let b=null,d=70;for(const m of R.values())if(!m.dead&&m.md=='aid'){const q=Math.hypot(m.x-P.x,m.z-P.z);if(q<d){d=q;b=m}}return b?[d,b]:null};
+function aidResc(P,m,no){if(Hp)return false;Hp={P,no,t:0,ok:0,med:m};m.md='help';m.path=null;m.rk=0;m.say2('撐住，我過來了！');return true}
+// 暫時變成最友好，過後還原。add：撐過去之後多的好感
+function hold(){const r=st();if(!r||r.ax||r.sv)return;r.sv=[r.rep,r.hs,r.gr,r.al];r.rep=100;r.hs=0;r.gr=0;r.rd=null;for(const q of R.values())if(q.md=='camp')q.calm()}
+function unhold(add=0){const r=st();if(!r?.sv)return;const[a,h,g_,al]=r.sv,d=Math.min(0,r.rep-100);r.sv=null;r.rep=clamp(a+d+add,-100,100);r.hs=add?0:h;r.gr=add?0:g_;r.al=r.rep>=40?al:0}
+// 集合到你家。k：最多幾個
+function rally(on,k){if(!on){for(const q of[...R.values()])if(q.md=='aid'||q.md=='help'&&!Hp){if(q.dead){const r=st();if(r)r.m[q.i]=0;q.gone=1}else{q.md='go';q.flT=0}}return 0}const r=st();if(!here()||(RL.t[K.ix]||0)>G.tick)return 0;if(r.sp)endSup('lost');const H=TN.home;let n=0;for(const i of alive().slice(0,k)){const q=R.get(i);if(q&&(q.md=='aid'||q.md=='help')){if(!q.gone){n++;continue}}const p=L.spot(H.cx,H.cz,8,17,true);if(!p)continue;spawnM(i,'aid',p[0],p[1]);n++}return n}
+function visit(on,j){const q=R.get(chief());if(!on){for(const m of R.values())if(m.md=='vis'){m.md='go';m.flT=0;m.path=null}return}const H=TN.home,o=H.ops.find(o=>o.front)||{x:H.cx,z:H.z1,ax:1,out:1},u=(j-1)*1.5,x=o.x+(o.ax?u:o.out*3.6),z=o.z+(o.ax?o.out*3.6:u);if(q?.md=='vis'&&!q.gone)return;const s=Gd.blocked(x,z)?L.spot(x,z,.3,3,true):[x,z];if(!s)return;const m=spawnM(chief(),'vis',s[0],s[1]);m.vp=[...s,o.ax?(o.out>0?0:PI):o.out*HP]}
 // 支援的價錢。友好每十天有一次免費
 const free=()=>{const r=st();return att()>0&&(r.sf==null||G.S.day-r.sf>=10)};
 const supN=()=>{const a=att(),d=Math.min(40,G.S.day);return a>0?free()?0:Math.round(110+d*4):Math.round(260+d*9)};
@@ -321,7 +334,7 @@ let wT=0,was=null,vT=0,grT=0;
 function clear(){for(const r of R.values())r.kill();R.clear();unbuild();Ra=null;FO=null;bv=null;was=null;aidK=null;Hp=null;warnT=aimT=melT=0}
 function tick(dt){const S=G.S;if(!K.on&&!R.size)return;if(!S||G.title){if(R.size||P_)clear();return}if(was!==S){clear();was=S}
  const on=here(),D_=minD(C.x,C.z);
- if((wT-=dt)<0){wT=.5;const nb=on&&Math.hypot(G.P.x-C.x,G.P.z-C.z)<(P_?125:112)||on&&G.auth&&D_<100;if(G.auth&&on)supT();if(nb&&!P_)build();else if(!nb&&P_)unbuild();
+ if((wT-=dt)<0){wT=.5;const nb=on&&Math.hypot(G.P.x-C.x,G.P.z-C.z)<(P_?125:112)||on&&G.auth&&D_<100;if(G.auth&&on)supT();if(G.auth&&RL.vis&&D_>=66){/* 代表在你家，不用靠近聚落也要顧著 */}if(nb&&!P_)build();else if(!nb&&P_)unbuild();
   if(G.auth&&g.live()){const r=st();if(on&&r.rd&&S.min>=r.rd.t){if(S.min>r.rd.t+200||G.atk)r.rd=null;else strike(r.rd.n)}
    for(let i=0;i<RO.length;i++){const q=R.get(i),w=on&&!r.m[i]&&D_<66;if(w&&!q){const m=new(Man())(i);m.place();m.px=m.x;m.pz=m.z;R.set(i,m)}else if(q&&(q.gone||q.md=='camp'&&!q.dead&&(!on||D_>74))){q.kill();R.delete(i)}else if(q?.dead&&!q.inz&&q.dn>180){q.kill();R.delete(i)}}
    if(on&&D_<34)watch();else bv=null}}
@@ -337,7 +350,7 @@ function tick(dt){const S=G.S;if(!K.on&&!R.size)return;if(!S||G.title){if(R.size
 let gT=0;function greet(){const r=st(),P=G.P;if(P.dead||ang())return;let b=null,bd=11;for(const q of R.values())if(!q.dead&&q.md=='camp'&&q.far<bd&&q.i!=3){bd=q.far;b=q}if(!b)return;if(!r.met){run({a:'met'});b.say2(war()?'你還敢來。手放好，有話快說':K.hey||'站住。要換東西可以，手放在看得到的地方');b.turn=[P,5];g.ui_.toast(war()?'他們把你當敵人，但是不會先動手。找帶頭的人送東西，可以改善關係':'攤子可以換東西，找帶頭的人可以談事情',0);return}if(performance.now()<gT||bd>5)return;gT=performance.now()+rn(14e3,26e3);if(Math.random()<.6&&G.auth){b.say2(pick(r.al?HIA:r.rep<0?HIN:HI));if(!b.path)b.turn=[P,3]}}
 
 // ---- 靠近時能做的事
-function acts(add){if(!here())return;const P=G.P;for(const r of R.values()){if(!r.root.visible)continue;if(r.dead){if(r.md=='raid'||ang()&&r.md=='camp')continue;const d=Math.hypot(r.x-P.x,r.z-P.z);if(d<1.8)add(d*.5-.3,r.x,r.z,-.2,()=>({x:r.x,z:r.z,y:.6,n:r.p.n+'倒下了',acts:[{n:'救治',do:()=>g.busy(3.4,'救治'+r.p.n,()=>{if(r.dead){run({a:'rev',i:r.i});gain('aid',10);sfx('cloth',.8)}},{anim:'Fixing_Kneeling'}),off:null}]}));continue}if(r.md=='esc'){const d=Math.hypot(r.x-P.x,r.z-P.z);if(d<1.7)add(d*.9+.6,r.x,r.z,.3,()=>({x:r.x,z:r.z,y:1.95,n:r.p.n+'・來支援的',acts:[{n:'到這裡就好，謝謝你們',do:()=>run({a:'bye'}),off:null}]}));continue}if(ang()||r.md!='camp'||r.tw)continue;const d=Math.hypot(r.x-P.x,r.z-P.z),sh=r.i===seller(),ch=r.i===chief();if(d>(sh?2.9:1.9))continue;add(d*(sh?.4:.6),r.x,r.z,-.1,()=>{const A_=[],n=(n,f,off)=>A_.push({n,do:()=>{r.turn=[P,6];f()},off:off||null});if(sh)n('換東西',()=>{clearT();G.ui.open('rv',{t:'trade',c:K.ix})},war()?'他們不跟敵人換東西。找帶頭的人送物資，關係好轉就能換':null);if(ch)n('談事情',()=>G.ui.open('rv',{t:'talk',c:K.ix}));n('聊聊',()=>{r.say2(Ld.gossip(.3)||pick(st().al?HIA:st().rep<0?HIN:HI));sfx('click',.3)});return{x:r.x,z:r.z,y:1.95,n:r.p.n+(ch?'・帶頭的':sh?'・攤子':''),acts:A_}})}
+function acts(add){if(!here())return;const P=G.P;for(const r of R.values()){if(!r.root.visible)continue;if(r.dead){if(r.md=='raid'||ang()&&r.md=='camp')continue;const d=Math.hypot(r.x-P.x,r.z-P.z);if(d<1.8)add(d*.5-.3,r.x,r.z,-.2,()=>({x:r.x,z:r.z,y:.6,n:r.p.n+'倒下了',acts:[{n:'救治',do:()=>g.busy(3.4,'救治'+r.p.n,()=>{if(r.dead){run({a:'rev',i:r.i});gain('aid',10);sfx('cloth',.8)}},{anim:'Fixing_Kneeling'}),off:null}]}));continue}if(r.md=='vis'){const d=Math.hypot(r.x-P.x,r.z-P.z);if(d<2.2)add(d*.5-.2,r.x,r.z,-.2,()=>({x:r.x,z:r.z,y:1.95,n:`${r.p.n}・${K.kn}的代表`,acts:[{n:'談爆發夜的事',do:()=>G.ui.open('sgt'),off:null}]}));continue}if(r.md=='esc'){const d=Math.hypot(r.x-P.x,r.z-P.z);if(d<1.7)add(d*.9+.6,r.x,r.z,.3,()=>({x:r.x,z:r.z,y:1.95,n:r.p.n+'・來支援的',acts:[{n:'到這裡就好，謝謝你們',do:()=>run({a:'bye'}),off:null}]}));continue}if(ang()||r.md!='camp'||r.tw)continue;const d=Math.hypot(r.x-P.x,r.z-P.z),sh=r.i===seller(),ch=r.i===chief();if(d>(sh?2.9:1.9))continue;add(d*(sh?.4:.6),r.x,r.z,-.1,()=>{const A_=[],n=(n,f,off)=>A_.push({n,do:()=>{r.turn=[P,6];f()},off:off||null});if(sh)n('換東西',()=>{clearT();G.ui.open('rv',{t:'trade',c:K.ix})},war()?'他們不跟敵人換東西。找帶頭的人送物資，關係好轉就能換':null);if(ch)n('談事情',()=>G.ui.open('rv',{t:'talk',c:K.ix}));n('聊聊',()=>{r.say2(Ld.gossip(.3)||pick(st().al?HIA:st().rep<0?HIN:HI));sfx('click',.3)});return{x:r.x,z:r.z,y:1.95,n:r.p.n+(ch?'・帶頭的':sh?'・攤子':''),acts:A_}})}
  if(P_)BXP.forEach(([x,z,n],i)=>{const d=Math.hypot(x-P.x,z-P.z);if(d<1.7)add(d*.7,x,z,0,()=>({x,z,y:.7,n:`他們的${n}`,acts:[{n:hostile()?'搜刮':'偷翻',do:()=>g.busy(hostile()?1.2:2.2,'翻箱子',()=>{G.S.cont[BX(i)]=G.S.cont[BX(i)]||{};G.ui.open('cont',{id:BX(i),n:'他們的'+n,cap:200});sfx('latch',.6)},{anim:'Fixing_Kneeling'}),off:null}]}))})}
 const names=()=>{const o=[];for(const r of R.values())if(r.root.visible&&!r.dead&&r.far<(r.i==0||r.i==1?9:6.5)&&!(r.say?.u>performance.now()))o.push([r.x,1.98+(r.tw||0),r.z,r.p.n,hostile()||r.md=='raid'?2:st()?.al||r.md=='aid'?0:1]);return o};
 const says=()=>{const o=[],t=performance.now();for(const r of R.values())if(r.say?.u>t&&r.root.visible&&!r.dead)o.push([r.x,2.15+(r.tw||0),r.z,r.say.t,0]);return o};
@@ -350,13 +363,13 @@ function recvRows(L_,t){if(!G.S)return;const c=CL(),sn=new Set();for(const q of 
  for(const[i,r]of R)if(!sn.has(i)&&performance.now()-(r.sn||0)>1500){r.kill();R.delete(i)}}
 const mark=()=>here()?{x:C.x,z:C.z,c:hostile()?'#b5342a':att()>0?'#2f8f6a':'#8a5a1c',nm:!K.ix&&G.hooks.nmDay?.()?1:0,n:!K.ix&&G.hooks.nmDay?.()?'今晚有夜市':hostile()?`${K.n}（敵對）`:st().al?`${K.n}（盟友）`:att()>0?`${K.n}（友好）`:K.n}:null;
 const dbg=()=>({RO,Ra,plan,morning,appear,offend,theft,away,vals,watch,rep,grudge,newQ,restock,build,P_});
-const CAMP={K,C,BXP,name,pic,st,here,alive,war,hostile,ang,att,LV,lvN,chief,seller,val,mk,sell,buy,okK,pack,clearT,mine,add,sum,peaceN,payK,deal,qText,qWhy,qOk,turnIn,rvk,bump,run,recv,hour,disband,R,LOW,strike,raiding,odds,rescue,free,supN,supM,supWhy,setS,endSup,supInfo,clear,tick,acts,names,says,hush,rows,recvRows,mark,dbg,get T_(){return T_}};return CAMP}
+const CAMP={K,C,BXP,name,pic,st,here,alive,war,hostile,ang,att,LV,lvN,chief,seller,val,mk,sell,buy,okK,pack,clearT,mine,add,sum,peaceN,payK,deal,qText,qWhy,qOk,turnIn,rvk,bump,run,recv,hour,disband,born:()=>{if(!st())appear()},dropH:()=>{if(Hp){Hp.ok=1;Hp.t=0}},R,LOW,strike,raiding,odds,rescue,nearAid,aidResc,hold,unhold,rally,visit,free,supN,supM,supWhy,setS,endSup,supInfo,clear,tick,acts,names,says,hush,rows,recvRows,mark,dbg,get T_(){return T_}};return CAMP}
 
 // ================= 每一群的設定 =================
 const fill=(a,L)=>{a.length=0;a.push(...L)};
 const blank=ix=>({ix,key:'rv'+(ix||''),on:0,C:{x:0,z:0,n:''},RO:[],PR:[],BXP:[],FP:[],PT:[],HI:[],HIA:[],HIN:[],p:{},rep:0,yard:()=>null});
 const dress_=(K,t)=>{K.t=t.k;K.kn=t.kn;K.n=K.C.n=t.kn+'的人';K.rep=t.rep||0;K.hey=t.hey;K.fl=t.fl;K.sp=t.sp;K.want=t.want?new Set(t.want.split(' ')):null;for(const k of['RO','HI','HIA','HIN'])fill(K[k],t[k])};
-for(let i=0;i<4;i++)CP.push(mk(blank(i)));
+for(let i=0;i<7;i++)CP.push(mk(blank(i)));
 export const A0=CP[0];
 // 廢車場：座標寫死，隨機小鎮時跟著平移
 {const K=A0.K;dress_(K,YARD);K.on=1;K.yard=()=>TN.blds.find(b=>b.name=='廢車場辦公室')?.id||'b174'}
@@ -366,11 +379,14 @@ lay();
 const HP_=Math.PI/2;
 const LY={PR:[['rv_flag',-6.9,5,0,.16,.16],['rv_wall',-5.2,5.2,.03,1.15,.12,1],['rv_wall',-2.85,5.25,-.02,1.15,.12,1],['rv_wall',2.9,5.2,.04,1.15,.12,1],['rv_wall',5.25,5.25,-.03,1.15,.12,1],['rv_wall',-7.6,3.7,HP_,.12,1.15,1],['rv_wall',7.6,3.7,HP_+.04,.12,1.15,1],['rv_stall',5.1,1.5,-HP_,.55,1.15],['rv_fire',.4,-.6,.4,.32,.32],['rv_tower',6.5,-3.7,0,.86,.86],['tcrate',-6.3,-.6,HP_,.4,.55],['scrate',-3.9,2.9,.5,.45,.45],['tcrate',3.5,-4.7,.3,.55,.45],['u_radio',5.75,2.2,-1.2],['camptent',-5.5,-3.9,HP_,1.8,1.3,1],['camptent',-.6,-4.5,HP_+.02,1.8,1.25,1]],BXP:[[-6.3,-.6,'鐵箱'],[-3.9,2.9,'木箱'],[3.5,-4.7,'鐵箱']],
  p:{fire:[.4,-.6],meet:[-1.5,1.7,.2],tower:[6.5,-3.7,.4],lad:[5.1,-3.5],stall:[6.45,1.5,-HP_],gate:[0,4.5,0],gate2:[-2.3,3.9,.2],fix:[2.5,-3.7,2.4]},FP:[[-.1,.9],[1.5,.7],[2,-.7],[1.2,-2],[-1.1,-.4]],PT:[[-5.8,1.9],[-2.9,-1.6],[2.7,3.6],[4,-1.7],[0,2.9],[6.6,3.9],[-1.5,8],[4.5,8]]};
-function seat(K,e){const[ti,cx,cz,r,bid]=e,c=[1,0,-1,0][r],n=[0,1,0,-1][r],m=(u,v)=>[cx+u*c+v*n,cz-u*n+v*c],a=r*HP_;dress_(K,THEMES[ti]);K.C.x=cx;K.C.z=cz;K.yard=()=>bid;fill(K.PR,LY.PR.map(([g,u,v,ry,hw,hd,see])=>{const[x,z]=m(u,v);return[g,x,z,ry+a,...(hw?r%2?[hd,hw]:[hw,hd]:[]),...(see?[1]:[])]}));fill(K.BXP,LY.BXP.map(([u,v,t])=>[...m(u,v),t]));K.p={sv:[n,c],gv:[c,-n]};for(const k in LY.p){const[u,v,ry]=LY.p[k];K.p[k]=[...m(u,v),...(ry==null?[]:[ry+a])]}fill(K.FP,LY.FP.map(([u,v])=>{const[x,z]=m(u,v);return[x,z,Math.atan2(K.p.fire[0]-x,K.p.fire[1]-z)]}));fill(K.PT,LY.PT.map(([u,v])=>m(u,v)));K.on=1}
+function seat(K,e){const[ti,cx,cz,r,bid,hero]=e,c=[1,0,-1,0][r],n=[0,1,0,-1][r],m=(u,v)=>[cx+u*c+v*n,cz-u*n+v*c],a=r*HP_;dress_(K,THEMES[ti]);if(hero){/* 死守之後搬來的：把你當英雄 */K.rep=100;K.hey='是你！守住那一晚的人。進來坐，想要什麼儘管說';fill(K.HI,HERO);fill(K.HIA,HERO)}K.C.x=cx;K.C.z=cz;K.yard=()=>bid;fill(K.PR,LY.PR.map(([g,u,v,ry,hw,hd,see])=>{const[x,z]=m(u,v);return[g,x,z,ry+a,...(hw?r%2?[hd,hw]:[hw,hd]:[]),...(see?[1]:[])]}));fill(K.BXP,LY.BXP.map(([u,v,t])=>[...m(u,v),t]));K.p={sv:[n,c],gv:[c,-n]};for(const k in LY.p){const[u,v,ry]=LY.p[k];K.p[k]=[...m(u,v),...(ry==null?[]:[ry+a])]}fill(K.FP,LY.FP.map(([u,v])=>{const[x,z]=m(u,v);return[x,z,Math.atan2(K.p.fire[0]-x,K.p.fire[1]-z)]}));fill(K.PT,LY.PT.map(([u,v])=>m(u,v)));K.on=1}
 // 在一棟房子旁邊找空地。擋到東西、壓到馬路、在水裡都不行
 function site(b,crop,w_=17,tol=6){const bad=(x,z)=>{if(x<4||z<4||x>OW-4||z>H-4)return 9;const a=Math.abs(x-Math.round(x/PT_)*PT_),e=Math.abs(z-Math.round(z/PT_)*PT_);if(a<RW+1.6||e<RW+1.6)return 3;if(bldAt(x,z))return 6;if(Wt.lakeAt(x,z,3))return 9;return Gd.blocked(x,z)?2:crop.has((x|0)+','+(z|0))?1:0};const x0=Math.floor(b.x0-w_),z0=Math.floor(b.z0-w_),w=Math.ceil(b.x1-b.x0+w_*2),h=Math.ceil(b.z1-b.z0+w_*2),I=new Float32Array((w+1)*(h+1));for(let j=0;j<h;j++)for(let i=0;i<w;i++)I[(j+1)*(w+1)+i+1]=bad(x0+i+.5,z0+j+.5)+I[j*(w+1)+i+1]+I[(j+1)*(w+1)+i]-I[j*(w+1)+i];
  let B=null,m=99;for(const[p,q]of[[17,14],[14,17]])for(let j=0;j+q<=h;j++)for(let i=0;i+p<=w;i++){const v=I[(j+q)*(w+1)+i+p]-I[j*(w+1)+i+p]-I[(j+q)*(w+1)+i]+I[j*(w+1)+i],cx=x0+i+p/2,cz=z0+j+q/2,d=Math.hypot(cx-b.cx,cz-b.cz)*.05;if(v>tol||v+d>=m)continue;m=v+d;/* 大門朝外：背對房子那一邊 */const r=p>q?cz>b.cz?0:2:cx>b.cx?1:3,o=1.3;B=[cx-[0,1,0,-1][r]*o,cz-[1,0,-1,0][r]*o,r]}return B}
-function choose(){const S=G.S,A=A0.K.C,o=[],ok=(x,z,r)=>o.every(e=>Math.hypot(e[1]-x,e[2]-z)>r)&&Math.hypot(A.x-x,A.z-z)>r&&Math.hypot(TN.home.cx-x,TN.home.cz-z)>85,sh=L=>L.map(v=>[Math.random(),v]).sort((a,b)=>a[0]-b[0]).map(e=>e[1]);const crop=new Set(TN.props.filter(p=>p.crop).map(p=>(p.x|0)+','+(p.z|0)));const n=1+Math.floor(Math.random()*3);for(const r of[120,80])for(const ti of sh(THEMES.map((_,i)=>i))){if(o.length>=n)break;if(o.some(e=>e[0]==ti))continue;const T=THEMES[ti];for(const b of sh(TN.blds.filter(b=>b.x1<OW&&!b.port&&!b.own&&T.at(b))).slice(0,7)){if(!ok(b.cx,b.cz,r))continue;const q=site(b,crop,T.w,T.tol);if(q&&ok(q[0],q[1],r-20)){o.push([ti,...q.map(v=>Math.round(v*10)/10),b.id]);break}}}return o}
+const HERO=['你就是守住那一晚的人','我們是聽到你的事才搬過來的','小孩都在學你怎麼釘門','有你在，晚上睡得著了','那個東西真的比電線桿還高嗎','下次換我們站在前面'];
+// 死守成功：再多幾群
+export function addHeroes(n){const S=G.S,o=S.cps||[],l=o.length,q=choose(o,Math.min(n,6-l));if(q.length===l)return 0;for(const e of q.slice(l))e[5]=1;S.cps=q;const k=q.length-l;setup();for(let i=l;i<q.length;i++){const c=CP[i+1];S[c.K.key]=null;c.born?.()}return k}
+function choose(had,more){const S=G.S,A=A0.K.C,o=[...(had||[])],ok=(x,z,r)=>o.every(e=>Math.hypot(e[1]-x,e[2]-z)>r)&&Math.hypot(A.x-x,A.z-z)>r&&Math.hypot(TN.home.cx-x,TN.home.cz-z)>85,sh=L=>L.map(v=>[Math.random(),v]).sort((a,b)=>a[0]-b[0]).map(e=>e[1]);const crop=new Set(TN.props.filter(p=>p.crop).map(p=>(p.x|0)+','+(p.z|0)));const n=had?o.length+more:1+Math.floor(Math.random()*3);for(const r of had?[120,80,50]:[120,80])for(const ti of sh(THEMES.map((_,i)=>i))){if(o.length>=n)break;if(o.some(e=>e[0]==ti))continue;const T=THEMES[ti];for(const b of sh(TN.blds.filter(b=>b.x1<OW&&!b.port&&!b.own&&T.at(b))).slice(0,7)){if(!ok(b.cx,b.cz,r))continue;const q=site(b,crop,T.w,T.tol);if(q&&ok(q[0],q[1],r-20)){o.push([ti,...q.map(v=>Math.round(v*10)/10),b.id]);break}}}return o}
 let was=null,cu=0,wc='';
 // 開始一輪：這個世界有哪幾群（房主決定一次，存在 S.cps）
 function setup(){const S=G.S;if(!S.cps&&G.auth&&TN.blds.length)S.cps=choose();if(!S.cps)return false;wc=JSON.stringify(S.cps);CP.forEach((c,i)=>{if(!i)return;const e=S.cps[i-1];c.clear();c.K.on=0;if(e)seat(c.K,e)});return true}
@@ -382,7 +398,7 @@ export const any=()=>CP.some(c=>c.st());
 export const live=()=>CP.filter(c=>c.K.on&&c.st());
 export const camps=()=>CP.filter(c=>c.K.on);
 export const hour=h=>{for(const c of CP)c.hour(h)};
-export function clear(){was=null;for(const c of CP)c.clear();G.hu=null}
+export function clear(){was=null;RL.on=RL.vis=false;RL.t=[];for(const c of CP)c.clear();G.hu=null}
 export function tick(dt){const S=G.S;if(!S||G.title){if(was){clear()}return}if(was!==S||G.tick%64==0&&JSON.stringify(S.cps)!==wc){if(!setup()){A0.tick(dt);return}was=S}for(const c of CP)c.tick(dt);const M=[];for(const c of CP)for(const r of c.R.values())M.push(r);
  if(G.auth){const L_=M.filter(r=>!r.dead&&!r.tw&&!r.car);const base=F.on()&&S.lh!==0?(G.fkA||[]).filter(f=>!f.hu):[];G.fkA=L_.length||base.length?[...base,...L_]:null}
  G.hu=M.length?M.filter(r=>!r.dead&&!r.inz&&r.md!='raid'&&!r.car):null}
@@ -392,10 +408,13 @@ export const names=()=>all(c=>c.names());
 export const says=()=>all(c=>c.says());
 export const marks=()=>CP.filter(c=>c.K.on).map(c=>c.mark()).filter(Boolean);
 export const rows=M=>{const o=all(c=>c.rows(M)||[]);return o.length?o:null};
-export const recvRows=(L_,t)=>{const o=[[],[],[],[]];for(const q of L_||[])o[q[0]>>4]?.push(q);CP.forEach((c,i)=>{if(o[i].length||c.R.size)c.recvRows(o[i],t)})};
+export const recvRows=(L_,t)=>{const o=CP.map(()=>[]);for(const q of L_||[])o[q[0]>>4]?.push(q);CP.forEach((c,i)=>{if(o[i].length||c.R.size)c.recvRows(o[i],t)})};
 export const recv=(d,M)=>{if(d)CP[d.c||0]?.recv(d,M)};
+// 爆發夜：所有人到你家集合／代表在門口等。畫面上的人太多會卡，手機最多 10 個、電腦最多 26 個，其他人在旁邊輪替
+export function rally(on){if(!on){if(RL.on){RL.on=false;for(const c of CP)c.rally(false)}return}RL.on=true;const H=TN.home;if(minD(H.cx,H.cz)>90)return;const L_=camps().filter(c=>c.here()),m=G.maxZ<30?10:26;let n=m;L_.forEach((c,i)=>{n-=c.rally(true,Math.max(1,Math.min(8,Math.ceil(n/(L_.length-i)))))})}
+export function reps(on){if(!on){if(RL.vis){RL.vis=false;for(const c of CP)c.visit(false)}return}RL.vis=true;if(minD(TN.home.cx,TN.home.cz)>70)return;camps().filter(c=>c.here()&&c.alive().length).forEach((c,i)=>c.visit(true,i))}
 // 有人倒下：交情最好的先問，願意來的第一群就來
-export function rescue(P,no){if(!G.S||G.S.lr===0||G.S.phase=='prep')return false;for(const c of CP.filter(c=>c.K.on&&c.st()).sort((a,b)=>b.st().rep-a.st().rep)){const o=c.odds();if(o&&Math.random()<o&&c.rescue(P,no))return true}return false}
+export function rescue(P,no){if(!G.S||G.S.lr===0||G.S.phase=='prep')return false;if(RL.on&&G.sgc){let b=null;for(const c of CP){const q=c.K.on&&c.nearAid(P);if(q&&(!b||q[0]<b[0]))b=[...q,c]}if(b&&b[2].aidResc(P,b[1],no))return true;if(!b)return false}for(const c of CP.filter(c=>c.K.on&&c.st()).sort((a,b)=>b.st().rep-a.st().rep)){const o=c.odds();if(o&&Math.random()<o&&c.rescue(P,no))return true}return false}
 G.hooks.rvk=z=>{for(const c of CP)if(c.K.on)c.rvk(z)};
 G.hooks.campnear=(x,z,r=30)=>CP.some(c=>c.K.on&&c.st()&&!c.st().ax&&Math.hypot(c.C.x-x,c.C.z-z)<r);
 // 沒有打中殭屍的子彈、拳頭、爆炸

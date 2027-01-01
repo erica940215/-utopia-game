@@ -90,6 +90,7 @@ import {loadAudio,unlock,volume,sfx} from './sfx.js';
 import * as Wm from './warm.js';
 import * as B2 from './boss2.js';
 import './boss3.js';
+import './boss4.js';
 const $=s=>document.querySelector(s);const I=G.input;
 g.setUI(ui);g.loadLocal();
 {const c=document.createElement('canvas'),gl=c.getContext('webgl2',{powerPreference:'high-performance'});if(!gl){$('#boot small').textContent=isPhone?'這台裝置的瀏覽器元件太舊，畫不出 3D。請到 Play 商店更新「Android System WebView」或 Chrome 再開一次。':'瀏覽器沒有打開圖形加速，畫不出 3D。到瀏覽器的「設定」→「系統」，打開「在可用時使用圖形加速」，重新啟動瀏覽器再試一次。';throw new Error('no webgl2')}X.gpu=gpu(gl);X.soft=X.gpu.soft;gl.getExtension('WEBGL_lose_context')?.loseContext()}

@@ -102,3 +102,16 @@
 .touch #banner{padding:8px 10px;top:27%}.touch #banner h2{font-size:22px;letter-spacing:2px}.touch #banner p{font-size:13.5px;margin-top:2px}
 @media(max-height:460px){.touch #banner{top:31%;padding:5px 10px}.touch #banner h2{font-size:19px}.touch #banner p{font-size:13px;max-width:60vw}}
 @media(max-height:460px){body:has(#banner.on) #toasts{margin-top:56px}}
+
+/* 6.1 感染爆發夜 */
+#sgc{position:absolute;left:50%;top:10px;transform:translateX(-50%);z-index:5;pointer-events:auto;border:1px solid #c94a34;background:#2a0f0cd9;color:#ffd9c4;font-family:inherit;font-weight:900;font-size:14px;line-height:1.2;padding:7px 14px;border-radius:5px;white-space:nowrap;cursor:pointer}
+#sgc[hidden]{display:none}
+.touch #sgc{font-size:12px;padding:6px 10px}
+@media (max-height:480px){.touch #sgc{top:6px}.touch.bossing #sgc,body.bossing.touch #sgc{top:46px}}
+body.film #hud,body.film #toasts,body.film #banner,body.film #down{visibility:hidden}
+#sgf{position:fixed;left:0;right:0;bottom:14vh;z-index:60;text-align:center;color:#f4ecd6;font-family:inherit;font-weight:900;font-size:clamp(18px,4.6vw,30px);line-height:1.5;text-shadow:0 2px 12px #000,0 0 2px #000;pointer-events:none;opacity:0}
+#sgf.on{animation:sgf 3.2s both}
+@keyframes sgf{0%{opacity:0;transform:translateY(8px)}18%,78%{opacity:1;transform:none}100%{opacity:0}}
+body.bossing #sgc{top:62px}
+body.film canvas.ov,body.film #ov{visibility:hidden}
+@media (max-width:620px) and (orientation:portrait){#sgc{top:calc(env(safe-area-inset-top,0px) + 148px);left:12px;transform:none}body.bossing #sgc{top:calc(env(safe-area-inset-top,0px) + 168px)}}

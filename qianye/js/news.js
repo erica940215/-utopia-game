@@ -30,7 +30,7 @@ const H={
  room(d){ev('room',d,1);snap('furn',40)},dig(d){ev('dig',d,1);snap('furn',30)},wall(){c('wall')},fam(d){ev('fam',d);snap('fam',66)},fight(d){ev('fight',d,1)},fdie(d){ev('fdie',d)},
  dog(d){ev('dog',d,1);snap('dog',72)},dlv(d){ev('dlv',d,1)},dsk(d){ev('dsk',d,1);snap('dog',42)},dfind(d){c('dfind');ev('dfind',d,1)},dbait(d){ev('dbait',d,1);snap('dog',46)},dfetch(){c('dfetch')},
  trap(d){ev('trap',d,1);snap('trap',62)},rescue(d){ev('rescue',d,1)},sewer(){if(c('sewer')==1)snap('sewer',40)},fall(d){ev('fall',{w:at(),...d},1)},set(d){ev('set',d);snap('set',52)},camp(d){ev('camp',d,1)},
- rvresc(d){ev('rvresc',d,1)},rvsup(d){ev('rvsup',d,1)},
+ sgwin(d){ev('sgwin',d,1)},sgfail(d){ev('sgfail',d,1)},wallwin(d){ev('wallwin',d,1)},rvresc(d){ev('rvresc',d,1)},rvsup(d){ev('rvsup',d,1)},
  rvmeet(d){ev('rvmeet',d,1);snap('rv',44)},rvdeal(){c('rvdeal')},rvally(d){ev('rvally',d,1);snap('rv',68)},rvsteal(d){ev('rvsteal',d,1)},rvwar(d){ev('rvwar',d,1)},rvpeace(d){ev('rvpeace',d,1)},raid(d){ev('raid',d,1)},rvhelp(d){ev('rvhelp',d,1)},tread(d){ev('tread',d,1);snap('tread',50)},tesc(d){ev('tesc',d,1)},fox(d){ev('fox',d,1)},cine(d){ev('cine',d,1);snap('cine',60)},nmk(d){ev('nmk',d,1)},nmw(d){ev('nmw',d,1);snap('nm',78)},nmb(d){ev('nmb',d,1);snap('nm',46)},form(d){ev('form',d,1)},cure(d){ev('cure',d,2);snap('cure',90)},lit(d){ev('lit',d,2)},ride(d){if(c('ride')==1)snap('ride',42)},car(d){ev('carmod',d,1);snap('car',34)}};
 G.hooks.nw=(k,d={})=>{if(!G.S||G.title||!on()||G.S.phase=='prep')return;try{H[k]?.(d)}catch(e){console.error(e)}};
 
@@ -66,6 +66,9 @@ const ST={
  rvsteal:(d)=>({s:50,h:[`${WN(d)}東西不見，懸賞抓小偷`],b:[`${WN(d)}昨天發現倉庫少了東西，正在查是誰拿的。提供線索的人可以得到一個輪胎。本報知道是誰，但是本報不說。`]}),
  rvmeet:(d)=>({s:48,h:[`${WN(d)}來了一群人`,`新鄰居進駐${WN(d)}`],b:[`${WN(d)}最近升起炊煙。帶頭的人叫${d.n}，手下七、八個人，有攤子可以換東西。老兵昨天親自去打了招呼，雙方都沒有拔槍，算是好的開始。`]}),
  rvhelp:(d)=>({s:56,h:[`${WN(d)}派人助陣`],b:[`昨晚屍群來襲，${WN(d)}有${cn(d.k||2)}個人扛著傢伙到場幫忙。問他們為什麼來，他們說：「講好的。」`]}),
+ sgwin:(d)=>({s:120,h:['守住了！感染爆發夜過去了',`第${cn(d.s)}階段，老兵家還在`],b:[`昨晚時鐘停了很久。再開始走的時候，住宅區外面躺滿了屍體，老兵家的燈還亮著。有人問他怎麼辦到的，他說：「門要釘好，人不要走開。」`]}),
+ sgfail:(d)=>({s:118,h:['爆發夜失守，老兵家門窗全毀'],b:['昨晚的屍群遠超過預期，防線沒有撐住。十二個小時後，牠們自己散了。老兵還活著，正在找釘子。下一次是三十天後。']}),
+ wallwin:(d)=>({s:140,h:['死守成功：那個東西倒下了','沒有人再往後退'],b:['目擊者說，牠比電線桿還高，身上長滿了門板和鋼筋，像是把整座小鎮的防線穿在身上。牠倒下兩次。第二次之後，沒有再站起來。聽到消息，鎮外又有幾群人決定搬過來。']}),
  rvresc:(d)=>({s:88,h:[`${WN(d)}的人救了老兵一命`,'倒下的人又站起來了'],b:[`老兵昨天倒在外面，${WN(d)}的人及時趕到，幾個人把殭屍引開，${d.n}把他扶了起來。問到為什麼要冒險，${d.n}說：「看到了，總不能當沒看到。」`]}),
  rvsup:(d)=>({s:58,h:[`${WN(d)}答應出人`],b:[`老兵向${WN(d)}請求支援，對方派出${cn(d.n||3)}個人，任務是${d.t}。據了解，雙方談了不到十分鐘。`]}),
  dog:(d)=>({s:78,h:[`老兵家添新成員：${d.n}`,'流浪狗找到家了'],b:[`在鎮上流浪多日的${d.b||'狗'}，昨天跟著老兵回家了，取名「${d.n}」。牠對新環境相當滿意，已經把沙發佔走一半。`,`本報昨天證實，老兵家多了一隻狗，名叫「${d.n}」。編輯部為此召開緊急會議，結論是牠很可愛。`]}),
@@ -113,7 +116,7 @@ const AD=[['出租','兩房一廳，採光好，因為沒有屋頂。看屋請�
 const LUCK=['宜：待在家。忌：按喇叭。','宜：釣魚。忌：把腳伸進水裡。','宜：囤水。忌：相信免費的東西。','宜：早睡。忌：一個人去地下室。','宜：修窗戶。忌：對著窗戶發呆。','宜：開車。忌：停車。','宜：和家人吃飯。忌：把最後一塊吃掉。','宜：走路放輕。忌：打噴嚏。','宜：整理背包。忌：背太重。','宜：磨刀。忌：在床上磨刀。'];
 
 // 出刊：把昨天的紀錄變成一份報紙
-export function issue(day){const S=G.S,N=nd(),L=stories(N),sd=(day*7919+(S.seed||0))%1e6,p=(a,k)=>a[(sd*31+k*977)%a.length];const f=(e,i)=>({h:p(e.h,i),b:p(e.b,i+3)});let lead,rest=L;if(L.length&&L[0].s>=19){lead=f(L[0],0);rest=L.slice(1)}else{const q=p(QUIET,1);lead={h:q[0],b:q[1]}}const seen=new Set([lead.h]);const mi=[];for(const e of rest){const q=f(e,mi.length+1);if(seen.has(q.h))continue;seen.add(q.h);mi.push(q);if(mi.length>=3)break}
+export function issue(day){const S=G.S,N=nd(),L=stories(N),sd=(day*7919+(S.seed||0))%1e6,p=(a,k)=>a[(sd*31+k*977)%a.length];const f=(e,i)=>({h:p(e.h,i),b:p(e.b,i+3)});let lead,rest=L;const sg=G.hooks.sgn?.(day);if(sg)lead=sg;else if(L.length&&L[0].s>=19){lead=f(L[0],0);rest=L.slice(1)}else{const q=p(QUIET,1);lead={h:q[0],b:q[1]}}const seen=new Set([lead.h]);const mi=[];for(const e of rest){const q=f(e,mi.length+1);if(seen.has(q.h))continue;seen.add(q.h);mi.push(q);if(mi.length>=3)break}
  const hd=(S.hordes||[]).filter(h=>!h.done&&h.day>=S.day).sort((a,b)=>a.day-b.day)[0];const wx=(S.rain?'有雨，記得收集雨水':'晴，視線良好');const a0=sd%AD.length,ads=[AD[a0],AD[(a0+5)%AD.length]];if(mi.length<2)ads.push(AD[(a0+9)%AD.length]);if(g.gridOut()){const n=cn(Math.max(1,Math.round(g.gridNext()/60)));ads.unshift(['停電公告',g.gridOn()?`目前有電，大約${n}個小時後會停。要煮飯、要加油的人請把握。`:`目前停電，大約${n}個小時後恢復。冰箱門請少開。`])}
  const o={d:day,n:(S.npn_||0)+1,l:lead,m:mi,a:ads,k:p(LUCK,5),w:wx,f:hd?hd.day==S.day?`今晚十點，${hd.n}。請提早回家。`:`距離下一波屍群還有 ${hd.day-S.day} 天。`:'近期沒有屍群消息。',p:photo(day)?.k||''};S.npn_=o.n;S.np=[...(S.np||[]).slice(-6),o];S.nd=null;nd();S.npu=S.day;best=0;return o}
 export function morning(){const S=G.S;if(!on()&&S.day!=4||S.day<2||S.phase=='prep'){S.nd=null;return}const o=issue(S.day-1);if(S.day==4)special(o)}
