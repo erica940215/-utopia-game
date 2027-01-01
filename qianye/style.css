@@ -312,3 +312,5 @@ body:has(#more:not([hidden])) #banner{opacity:0!important}
 .nlr{display:flex;gap:10px;padding:6px 2px;border-bottom:1px solid #0002;font-size:14.5px;line-height:1.45}.nlr i{flex:none;width:44px;font-style:normal;opacity:.7;font-variant-numeric:tabular-nums}.nlr.k1 span,.nlr.k3 span{color:var(--red)}.nlr.k2 span,.nlr.k3 span{font-weight:800}.nlr small{opacity:.7}
 .dgh.out::after{content:'放開就丟下';position:absolute;left:50%;top:100%;transform:translateX(-50%);white-space:nowrap;background:var(--red);color:#fff;font-size:13px;font-weight:800;padding:3px 9px;border-radius:5px}.dgout #panel,.dgout{cursor:grabbing}
 
+
+.fz{display:inline-block;font:800 11px/16px 'Qianye TC','Noto Sans TC',sans-serif;border-radius:3px;padding:0 5px;color:#fff;background:#4d6b3c;white-space:nowrap}.fz.c0{background:#b3261c}.fz.c1{background:#c9921e;color:#201a08}.fz.ice{background:#2f6a8c}.cell .fz{display:table;margin:2px auto 0}.fzl{display:inline-block;margin-top:3px;line-height:1.7}.fzl b.fz{display:inline-block;font-size:11px;margin:1px 2px 1px 0}.fzh{color:#b3261c}.fzg{margin-bottom:8px}

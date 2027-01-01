@@ -7,6 +7,7 @@ import * as O from './ops.js';
 import * as g from './game.js';
 import * as Bm from './base.js';
 import {sfx} from './sfx.js';
+import {rot} from './fresh.js';
 // 類別和順序。整理時照這個順序放，會壞的先搶冰箱
 export const GR={fresh:'生鮮',med:'藥品',gun:'武器彈藥',tool:'工具',food:'乾糧',drink:'飲水',book:'書',wear:'裝備',misc:'雜物',mat:'材料'};
 export function group(k){const i=O.itm(k);if(i.wp||i.cat=='彈藥'||i.cat=='投擲'||i.cat=='配件')return'gun';if(i.cat=='車件')return'tool';if(i.cat=='食物')return i.rot?'fresh':(i.water||0)>(i.food||0)?'drink':'food';return{醫療:'med',工具:'tool',材料:k=='empty'?'drink':'mat',裝備:'wear',書:'book'}[i.cat]||'misc'}
@@ -29,9 +30,14 @@ export const trunks=()=>G.cars.filter(c=>!c.ai&&!c.rem&&Math.abs(c.v||0)<.5&&inH
 export const goods=c=>{const o={};for(const k in c||{})if(!ITEMS[k]?.live)o[k]=c[k];return o};
 const free=L=>{for(const s of L)s.free=s.cap-O.wt(s.c);return L};
 // 把 n 個 k 分進櫃子。put 決定真的放還是只試算
-function place(L,k,n,put){const gr=group(k),w=O.itm(k).w||.001;const sc=s=>{let v=s.low?40:s.r==gr?0:1+NEXT[gr].indexOf(s.r);if(!s.low&&v==0&&s.r!=gr)v=20;if(s.r=='fresh'&&gr!='fresh')v=gr=='drink'||gr=='food'?18:60;return v-(s.c[k]?.5:0)-s.cap*.0005};
+function place(L,k,n,put){const gr=group(k),w=O.itm(k).w||.001;const R=rot(k);const sc=s=>{if(R&&s.cold)return(g.powered(s.x,s.z)?-9:-5)-(s.c[k]?.5:0);let v=s.low?40:s.r==gr?0:1+NEXT[gr].indexOf(s.r);if(!s.low&&v==0&&s.r!=gr)v=20;if(s.r=='fresh'&&gr!='fresh')v=gr=='drink'||gr=='food'?18:60;return v-(s.c[k]?.5:0)-s.cap*.0005};
  for(const s of L.map(s=>[sc(s),s]).sort((a,b)=>a[0]-b[0])){const q=s[1],m=Math.min(n,Math.floor(q.free/w+1e-6));if(m<=0)continue;q.free-=m*w;if(put)q.c[k]=(q.c[k]||0)+m;n-=m;if(n<=0)break}return n}
-const ord=Object.keys(GR),byG=o=>Object.keys(o).filter(k=>o[k]>0).sort((a,b)=>ord.indexOf(group(a))-ord.indexOf(group(b))||(O.itm(b).w||0)-(O.itm(a).w||0));
+const ord=Object.keys(GR),byG=o=>Object.keys(o).filter(k=>o[k]>0).sort((a,b)=>(rot(a)||999)-(rot(b)||999)||ord.indexOf(group(a))-ord.indexOf(group(b))||(O.itm(b).w||0)-(O.itm(a).w||0));
+// 會壞的先進冰箱：冰箱滿了就把不會壞的移到別的櫃子，再把放在外面的搬進來，最快壞的先搬。回傳還有幾個沒冰到
+function chill(L){const C=L.filter(s=>s.cold),H=L.filter(s=>!s.cold),W=k=>O.itm(k).w||.001,R=[];for(const s of H)for(const k in s.c)if(rot(k)&&s.c[k]>0)R.push([k,s]);if(!R.length)return 0;const all=()=>R.reduce((a,[k,s])=>a+(s.c[k]||0),0);if(!C.length)return all();
+ const need=R.reduce((a,[k,s])=>a+W(k)*s.c[k],0),room=()=>C.reduce((a,s)=>a+Math.max(0,s.free),0);for(const s of C)for(const k of Object.keys(s.c).filter(k=>!rot(k)).sort((a,b)=>W(b)*s.c[b]-W(a)*s.c[a])){if(room()>=need)break;const n=s.c[k],r=place(H,k,n,1);s.free+=(n-r)*W(k);if(r>0)s.c[k]=r;else delete s.c[k]}
+ for(const[k,s]of R.sort((a,b)=>rot(a[0])-rot(b[0]))){const n=s.c[k],r=place(C,k,n,1);s.free+=(n-r)*W(k);if(r>0)s.c[k]=r;else delete s.c[k]}return all()}
+export let warmN=0;
 const clean=L=>{for(const s of L){for(const k in s.c)if(!(s.c[k]>0))delete s.c[k];if(s.f)s.f._g=null}G.src=null;dirty(TN.home);if(Bm.hb())dirty(Bm.hb().u);G.ui.hud()};
 
 // ---- 哪些東西留在身上。設定跟著這台裝置走，每一輪都有效
@@ -50,22 +56,22 @@ export const outW=()=>O.wt(out().it);
 // ---- 真的動手。多人時由房主執行，兩邊才不會同時搬同一個櫃子
 const busyC=s=>G.mates.some(m=>m.on&&m.open===s.id)||G.net&&G.ui.openId?.()===s.id;
 function exec(m){const S=G.S,L=free(spots().filter(s=>!busyC(s)));
- if(m.a=='in'){const lost={};for(const k of byG(m.it||{})){const r=place(L,k,m.it[k],1);if(r>0)lost[k]=r}if(Object.keys(lost).length)g.dropAt(m.x,m.z,lost);let left=0;for(const id of m.tr||[]){const c=S.cont[id];if(!c)continue;for(const k of byG(goods(c))){const r=place(L,k,c[k],1);if(r>0){c[k]=r;left+=r}else delete c[k]}}clean(L);return left}
+ if(m.a=='in'){const lost={};for(const k of byG(m.it||{})){const r=place(L,k,m.it[k],1);if(r>0)lost[k]=r}if(Object.keys(lost).length)g.dropAt(m.x,m.z,lost);let left=0;for(const id of m.tr||[]){const c=S.cont[id];if(!c)continue;for(const k of byG(goods(c))){const r=place(L,k,c[k],1);if(r>0){c[k]=r;left+=r}else delete c[k]}}warmN=chill(L);clean(L);return left}
  // 整理：全部拿出來，照類別重新放
  const all={};for(const s of L){for(const k in s.c){all[k]=(all[k]||0)+s.c[k];delete s.c[k]}s.free=s.cap}
- for(const k of byG(all)){const r=place(L,k,all[k],1);if(r>0){const s=L.reduce((a,b)=>b.free>a.free?b:a);s.c[k]=(s.c[k]||0)+r;s.free-=r*O.itm(k).w}}clean(L);return 0}
+ for(const k of byG(all)){const r=place(L,k,all[k],1);if(r>0){const s=L.reduce((a,b)=>b.free>a.free?b:a);s.c[k]=(s.c[k]||0)+r;s.free-=r*O.itm(k).w}}warmN=chill(L);clean(L);return 0}
 export function recv(m){if(G.auth)exec(m)}
 const run=m=>{if(G.auth)return exec(m);/* 先把剛剛的拿放送出去，房主才不會用到舊的 */G.net?.flushOps?.();G.ev({e:'wh',...m});return 0};
 
 // mode：bag 背包、car 後車廂、both 兩個一起、tidy 整理
 export function start(mode){const S=G.S,P=G.P,ui=G.ui;if(G.drv)return g.say('先下車',1);if(P.busy)return;if(!atHome())return g.say('回到家才能用',1);const bag=mode=='bag'||mode=='both',car=mode=='car'||mode=='both';ui.close();ui.hideMore?.();
- if(mode=='tidy')return g.busy(4,'整理櫃子',()=>{if(!atHome())return;run({a:'tidy'});sfx('pack',.8);g.say('整理好了，同一類的東西都放在一起')});
+ if(mode=='tidy')return g.busy(4,'整理櫃子',()=>{if(!atHome())return;run({a:'tidy'});sfx('pack',.8);g.say(`整理好了，會壞的先放冰箱${G.auth&&warmN?`。冰箱放不下，有 ${warmN} 個在外面`:''}`)});
  const w=(bag?outW():0)+(car?trunks().reduce((s,c)=>s+O.wt(goods(S.cont['c'+c.id])),0):0);if(w<=0)return g.say(car&&!bag?'後車廂是空的':'沒有要收的東西');
  g.busy(clamp(2.6+w*.05,3,8),car?'把東西搬進家裡':'把東西收進櫃子',()=>{if(!atHome())return;let left=0,kinds=0,sent={};const L=free(spots().filter(s=>!busyC(s)));
   if(bag){const o=out();const T=trial(L,o.it);const got={};for(const k in o.it){const n=o.it[k]-(T[k]||0);if(n>0){got[k]=n;kinds++}left+=T[k]||0}
    const cw=S.weps[S.cur],dead=new Set(),q={...got};for(const i of o.wi){const e=S.weps[i],x=WEAPONS[e.id],k=wkey(e);if(!(q[k]>0))continue;q[k]--;dead.add(e);if(x.ammo&&e.mag)O.give(x.ammo,e.mag)}S.weps=S.weps.filter(e=>!dead.has(e));S.cur=cw?S.weps.indexOf(cw):-1;P.setW();for(const k in got)if(!k.startsWith('w:'))O.take(k,got[k]);sent=got}
   const tr=car?trunks():[];for(const c of tr)kinds+=Object.keys(goods(S.cont['c'+c.id])).length;let r;if(G.auth)r=run({a:'in',it:sent,tr:tr.map(c=>'c'+c.id),x:P.x,z:P.z});else{r=0;for(const c of tr){const T=trial(L,goods(S.cont['c'+c.id]));for(const k in T)r+=T[k]}run({a:'in',it:sent,tr:tr.map(c=>'c'+c.id),x:+P.x.toFixed(1),z:+P.z.toFixed(1)})}
-  left+=r;sfx('drop',.8);sfx('pack',.6);g.say(left?`${kinds} 種東西入庫。櫃子滿了，還有 ${left} 個放不下`:`${kinds} 種東西入庫了`,left>0);G.hooks.did?.('store');ui.hud();ui.carUI?.()})}
+  left+=r;sfx('drop',.8);sfx('pack',.6);g.say(left?`${kinds} 種東西入庫。櫃子滿了，還有 ${left} 個放不下`:`${kinds} 種東西入庫了${G.auth&&warmN?`。冰箱放不下，有 ${warmN} 個會壞的在外面`:''}`,left>0);G.hooks.did?.('store');ui.hud();ui.carUI?.()})}
 // 試算：放不下的會剩多少。會用掉 L 的 free
 function trial(L,it){const T={};for(const k of byG(it)){const r=place(L,k,it[k],0);if(r>0)T[k]=r}return T}
 
@@ -73,7 +79,7 @@ function trial(L,it){const T={};for(const k of byG(it)){const r=place(L,k,it[k],
 export function owe(id,o){if(!TN.home)return;const L=spots();if(!L.some(s=>s.id===id))return;for(const k in o){let n=o[k];for(const s of L){if(n<=0)break;const q=Math.min(n,s.c[k]||0);if(q>0){s.c[k]-=q;if(s.c[k]<=0)delete s.c[k];n-=q;if(s.f)s.f._g=null}}}}
 // ---- 住在家裡的人自己拿、自己放（只在房主那邊執行）
 export function pull(k,n=1){let m=0;const L=spots().filter(s=>s.c[k]>0&&!busyC(s)).sort((a,b)=>(a.cold?1:0)-(b.cold?1:0)||a.c[k]-b.c[k]);for(const s of L){const q=Math.min(n-m,s.c[k]);if(q<=0)break;s.c[k]-=q;if(s.c[k]<=0)delete s.c[k];if(s.f)s.f._g=null;m+=q}if(m)G.src=null;return m}
-export function stow(it){const L=free(spots().filter(s=>!busyC(s))),lost={};for(const k of byG(it)){const r=place(L,k,it[k],1);if(r>0)lost[k]=r}clean(L);return lost}
+export function stow(it){const L=free(spots().filter(s=>!busyC(s))),lost={};for(const k of byG(it)){const r=place(L,k,it[k],1);if(r>0)lost[k]=r}chill(L);clean(L);return lost}
 // 家裡所有東西加總
 export function sum(){const o={};for(const s of spots())for(const k in s.c)if(s.c[k]>0)o[k]=(o[k]||0)+s.c[k];return o}
 

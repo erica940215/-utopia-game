@@ -78,7 +78,7 @@ export const ZT={
  rat:{n:'感染老鼠',hp:1,spd:4.3,dmg:3.4,rate:1.25,v:['rat'],s:.3,rat:1,xp:.5},
 };
 // 聲音傳多遠（乘在原本的公尺數上）。喇叭、爆炸、誘餌照舊
-export const VERS='4.8';// 標題畫面上的版本
+export const VERS='4.9';// 標題畫面上的版本
 export const NZK={step:.8,hit:.8,build:.8,hammer:.8,bang:.85,break:.85,glass:.85,voice:.8,gun:.9,car:.88,crash:.9};
 export const HORDES=[{day:3,n:'便利街屍群',size:18,mix:{walker:9,runner:1}},{day:5,n:'地鐵站屍群',size:26,mix:{walker:8,runner:2}},{day:7,n:'體育館屍群',size:36,mix:{walker:7,runner:2,brute:1}},{day:9,n:'高速公路屍群',size:44,mix:{walker:6,runner:2,armor:2,scream:1}},{day:11,n:'市政廳屍群',size:50,mix:{walker:6,runner:3,armor:2,brute:1,scream:1}},{day:14,n:'百萬屍潮',size:68,mix:{walker:6,runner:3,armor:3,brute:2,scream:1},boss:1}];
 export const PERKS={money:{n:'先見之明',d:'開局多 $400',max:5,c:3},pack:{n:'負重訓練',d:'背包多背 4 公斤',max:4,c:2},gun:{n:'射擊記憶',d:'槍械傷害 +8%，開局射擊技能 +1',max:4,c:3},hand:{n:'工兵本能',d:'建造省 8% 材料，開局木工、機械 +1',max:4,c:3},body:{n:'老兵體魄',d:'生命上限 +10，耐力消耗 -6%',max:5,c:2},immune:{n:'抗體',d:'被咬後感染機率 -12%，惡化變慢',max:4,c:4},clue:{n:'記得的地方',d:'開局就知道 2 個藏匿點的位置',max:3,c:3},gear:{n:'床底的箱子',d:'開局帶手槍和 48 發子彈，再升一級換成霰彈槍',max:2,c:5}};
@@ -180,7 +180,7 @@ Object.assign(ITEMS,{
  // 裝備
  sling:{n:'腰包',w:.4,cat:'裝備',cap:4,slot:'bag',p:25,i:'sling',one:1}, bag3:{n:'軍用大背包',w:2,cat:'裝備',cap:25,slot:'bag',p:320,i:'bag3',one:1},
  hoodie:{n:'連帽外套',w:.8,cat:'裝備',arm:.08,slot:'body',p:30,i:'hoodie',one:1}, kevlar:{n:'防彈背心',w:4,cat:'裝備',arm:.42,slot:'body',p:420,i:'kevlar',one:1}, riot:{n:'鎮暴護甲',w:7,cat:'裝備',arm:.6,spd:.95,slot:'body',i:'riotv',one:1}, ghillie:{n:'偽裝服',w:2,cat:'裝備',arm:.1,vis:.68,slot:'body',p:240,i:'ghillie',one:1}, hazmat:{n:'防護衣',w:2.5,cat:'裝備',arm:.12,gas:.5,inf:.4,slot:'body',i:'hazmat',one:1},
- cap:{n:'棒球帽',w:.1,cat:'裝備',arm:.02,slot:'head',p:10,i:'capr',one:1}, moto:{n:'安全帽',w:1.2,cat:'裝備',arm:.15,slot:'head',p:60,i:'moto',one:1}, mhelm:{n:'軍用鋼盔',w:1.5,cat:'裝備',arm:.18,slot:'head',p:180,i:'mhelm',one:1}, rhelm:{n:'鎮暴頭盔',w:1.8,cat:'裝備',arm:.24,slot:'head',i:'rhelm',one:1}, nvg:{n:'夜視鏡',w:.7,cat:'裝備',arm:.02,nv:1,slot:'head',i:'nvg',one:1},
+ cap:{n:'棒球帽',w:.1,cat:'裝備',arm:.02,slot:'head',p:10,i:'capr',one:1}, moto:{n:'安全帽',w:1.2,cat:'裝備',arm:.15,slot:'head',p:60,i:'moto',one:1}, mhelm:{n:'軍用鋼盔',w:1.5,cat:'裝備',arm:.3,wnd:.75,bom:.55,aim:.88,slot:'head',p:180,i:'mhelm',one:1}, rhelm:{n:'鎮暴頭盔',w:1.8,cat:'裝備',arm:.24,slot:'head',i:'rhelm',one:1}, nvg:{n:'夜視鏡',w:.7,cat:'裝備',arm:.02,nv:1,slot:'head',i:'nvg',one:1},
  mask:{n:'口罩',w:.02,cat:'裝備',inf:.8,slot:'face',p:4,i:'maskm',one:1}, gasm:{n:'防毒面具',w:.8,cat:'裝備',inf:.55,gas:1,arm:.03,slot:'face',p:150,i:'gasm',one:1},
  gloves:{n:'工作手套',w:.2,cat:'裝備',arm:.04,mdu:.7,slot:'hand',p:14,i:'gloves',one:1}, tglov:{n:'戰術手套',w:.2,cat:'裝備',arm:.05,rl:.86,mdu:.85,slot:'hand',p:75,i:'tglov',one:1},
  cargo:{n:'工作褲',w:.7,cat:'裝備',cap:3,arm:.03,slot:'legs',p:35,i:'cargo',one:1}, kneep:{n:'護膝',w:1,cat:'裝備',arm:.1,leg:.5,slot:'legs',p:60,i:'kneep',one:1},
@@ -407,6 +407,8 @@ A('kitchen',['garlic',2,1,3],['ginger',1.6,1,2],['sugar',1.8,1,2],['soy',1.2,2,5
 // ---- 夜市
 Object.assign(ITEMS,{ntok:{n:'夜市代幣',w:.002,cat:'其他',i:'ntok',d:'瓶蓋敲出來的，只有廢車場的夜市收'},pz_lant:{n:'紅燈籠',w:2,cat:'其他',p:40,i:'nm_lst',fu:'lantn',d:'擺在家裡，晚上會亮，不用電'},pz_bear:{n:'大布偶',w:1.2,cat:'其他',p:40,i:'nm_bear',fu:'bearp',d:'擺在家裡，每天看一眼心情會好'},pz_tank:{n:'魚缸',w:9,cat:'其他',p:90,i:'ftank',fu:'ftank',d:'擺在家裡，可以養金魚和小魚'}});
 Object.assign(FT,{lantn:{n:'紅燈籠',m:'nm_lst',dis:{wood:1,cloth:1},wt:3},bearp:{n:'大布偶',m:'nm_bear',deco:5,dis:{cloth:3},wt:2},ftank:{n:'魚缸',m:'ftank',tank:1,dis:{metal:1,parts:1},wt:15}});
+Object.assign(FT,{pbagt:{n:'拳擊沙袋',m:'tr_bag',play:'pbag',trn:'fit',dis:{cloth:3,metal:2},wt:32},bellt:{n:'鈴鐺繩架',m:'tr_bell',play:'bell',trn:'sneak',dis:{wood:3,rope:1},wt:18},plankt:{n:'踩點木板',m:'tr_plank',play:'creak',trn:'sneak',dis:{wood:3},wt:16}});
+Object.assign(FMK,{pbagt:{c:{cloth:6,sand:4,rope:2,metal:2},k:'鍛鍊'},bellt:{c:{wood:5,nails:6,rope:2,metal:2},k:'鍛鍊'},plankt:{c:{wood:6,nails:10},k:'鍛鍊'},dumb:{c:{metal:8,parts:1},lv:1,k:'鍛鍊'},bpres:{c:{metal:8,parts:2,cloth:2},lv:2,k:'鍛鍊'}});
 FMK.ftank={c:{metal:3,parts:1,tape:2,sand:1},lv:2,k:'擺設'};
 
 // ---- 解藥
@@ -613,7 +615,7 @@ const A=(t,...L)=>LOOT[t]?.t.push(...L);A('trunk',['cp_fog',.14,1,1],['cp_spare'
 {const F=(k,n,m,o)=>{if(FT[k])throw Error('FT '+k);FT[k]={n,m,...o}};
 F('brsh','麵包架','f_brsh',{c:'bakery',cap:50,goods:1,dis:{wood:3}});F('toysh','玩具架','f_toysh',{c:'toys',cap:50,goods:1,dis:{wood:3}});F('booksh','書架','f_booksh',{c:'bookst',cap:50,goods:1,dis:{wood:4}});F('flws','花架','f_flws',{c:'flowr',cap:30,goods:1,dis:{wood:2}});
 F('barch','理髮椅','f_barch',{sit:1,dis:{metal:2,cloth:1},wt:22});F('mirw','梳妝台','f_mirw',{c:'salon',cap:15,mir2:1,dis:{wood:2}});F('pcd','電腦桌','f_pcd',{c:'netc',cap:12,pc:1,dis:{metal:1,parts:3}});F('gchr','電競椅','f_gchr',{sit:1,dis:{metal:1,cloth:1},wt:9});
-F('arcm','大型電玩','f_arcm',{play:'arc',dis:{metal:2,parts:4}});F('claw','夾娃娃機','claw',{play:'claw',dis:{metal:2,parts:2}});F('tread','跑步機','f_tread',{play:'run',dis:{metal:3,parts:2}});F('dumb','啞鈴架','f_dumb',{c:'gymn',cap:30,play:'lift',dis:{metal:5}});F('bpres','臥推架','f_bpres',{play:'lift',dis:{metal:5}});
+F('arcm','大型電玩','f_arcm',{play:'arc',dis:{metal:2,parts:4}});F('claw','夾娃娃機','claw',{play:'claw',dis:{metal:2,parts:2}});F('tread','跑步機','f_tread',{play:'run',trn:'fit',dis:{metal:3,parts:2}});F('dumb','啞鈴架','f_dumb',{c:'gymn',cap:30,play:'lift',trn:'fit',dis:{metal:5}});F('bpres','臥推架','f_bpres',{play:'lift',trn:'fit',dis:{metal:5}});
 F('tell','銀行櫃台','f_tell',{c:'tillb',cap:20,till:1,dis:{wood:3,glassp:1}});F('atm','提款機','f_atm',{c:'atm',cap:10,dis:{metal:3,parts:3}});F('sdep','保險箱牆','f_sdep',{c:'sdep',cap:40,lock:1});F('postr','包裹架','f_postr',{c:'parcel',cap:50,dis:{wood:3}});F('herbc','中藥櫃','f_herbc',{c:'tcm',cap:40,goods:1,dis:{wood:5}});
 F('cagep','寵物籠','f_cagep',{c:'pets',cap:30,goods:1,dis:{metal:3}});F('jewc','珠寶櫃','f_jewc',{c:'jewel',cap:20,goods:1,dis:{wood:2,glassp:2}});F('piano','鋼琴','f_piano',{play:'piano',dis:{wood:6,wire:4}});F('tickm','售票機','f_tickm',{c:'atm',cap:10,dis:{metal:3,parts:3}});F('seatr','候車椅','f_seatr',{sit:1,dis:{metal:2},wt:20});
 F('xray','行李檢查機','f_xray',{c:'bagg',cap:20,dis:{metal:4,parts:4}});F('carou','行李轉盤','f_carou',{c:'bagg',cap:60,dis:{metal:5}});F('altar2','神桌','f_altar2',{c:'offer',cap:30,pray:2});F('drumb','大鼓','f_drum',{play:'drum',dis:{wood:3,lthr:2}});F('stoolr','紅塑膠椅','stoolr',{sit:1,dis:{plas:1},wt:1});F('ftabl','折疊桌','ftabl',{dis:{metal:2},wt:8});

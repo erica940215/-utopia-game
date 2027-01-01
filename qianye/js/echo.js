@@ -41,7 +41,11 @@ export function remember(){const S=G.S,M=G.M;if(G.net||!g.live()||S.why=='quit')
 export function forget(){const M=G.M;if(M.past?.at(-1)?.run===G.S.seed)M.past.pop()}
 // 永久模式倒下：回傳要留給影子的武器，剩下的還是掉在原地
 export function shadow(easy){const S=G.S;if(!g.live())return null;const p=entry(),w=main();S.flags.fd=S.day;p.sh=1;if(!easy&&w){p.wk=wkey(w);const am=WEAPONS[w.id].ammo;p.am=am&&w.mag?[am,w.mag]:0}else if(easy)p.ez=1;if(G.net&&!G.auth){delete p.lg;G.ev({e:'shd',d:p});return p.wk?w:null}if(G.net){delete p.lg;p.nm='房主';p.ow=G.net.me}add(p);return p.wk?w:null}
-export function add(p){const S=G.S;if(!p||typeof p.x!='number'||typeof p.z!='number')return;p.eq=(Array.isArray(p.eq)?p.eq:[]).filter(k=>ITEMS[k]?.slot).slice(0,8);p.w=WEAPONS[String(p.w||'').split('|')[0]]?String(p.w):'';S.sh=S.sh||[];S.sh.push(p);const L_=S.sh.filter(q=>!q.dn);if(L_.length>(G.net?6:3)){const o=L_[0];if(o.wk)g.dropAt(o.x,o.z,{[o.wk]:1}).me=1;S.sh=S.sh.filter(q=>q!==o)}}
+export function add(p){const S=G.S;if(!p||typeof p.x!='number'||typeof p.z!='number')return;p.eq=(Array.isArray(p.eq)?p.eq:[]).filter(k=>ITEMS[k]?.slot).slice(0,8);p.w=WEAPONS[String(p.w||'').split('|')[0]]?String(p.w):'';S.sh=S.sh||[];S.sh.push(p);single();const L_=S.sh.filter(q=>!q.dn);if(L_.length>(G.net?10:3))vanish(L_[0])}
+// 同一個人最多一隻影子：舊的消失，牠拿的武器掉在原地
+const who=p=>!p.nm||p.nm=='房主'?'':p.nm;
+function vanish(o){const q=spot(o),z=al.get(o.id);let x=q.x,y=q.z;if(z&&!z.dead){x=z.x;y=z.z;const f=Bs.free(x,y);x=f[0];y=f[1];puff(z.x,1,z.z,{c:0x3a3f48,a:.5,s0:.5,s1:2.4,life:.9});strip(z);z.remove();const i=G.Z.indexOf(z);if(i>=0)G.Z.splice(i,1)}al.delete(o.id);delete hps[o.id];if(o.wk){const it={[o.wk]:1};if(o.am)it[o.am[0]]=o.am[1];g.dropAt(x,y,it).me=1;G.S.log.push([Math.max(0,G.S.day),`${nameOf(o)}不見了，${WEAPONS[o.wk.split(':')[1]]?.n||'武器'}掉在原地。`])}o.dn=1;o.wk=0;o.am=0;clean()}
+function single(){const S=G.S,K=new Map();for(const p of S.sh||[]){if(p.dn)continue;const k=who(p);if(K.has(k))vanish(K.get(k));K.set(k,p)}}
 
 // ---- 站的位置：不能在家裡、牆裡、水裡或鎖起來的廠區
 function spot(p){let q=pos.get(p.id);if(q)return q;let x=p.x,z=p.z;/* 倒在下水道的，爬上來在人孔旁邊等你 */if(Sw.isU(z)){z=Sw.fz(z);const m=Sw.nearMH(x,z);if(m){x=m.x;z=m.z}}const H=TN.home;const hd=Math.hypot(Math.max(0,H.x0-x,x-H.x1),Math.max(0,H.z0-z,z-H.z1));if(hd<20){const a=Math.atan2(x-H.cx,z-H.cz)||.6,r=Math.hypot(H.x1-H.x0,H.z1-H.z0)/2+24;x=H.cx+Math.sin(a)*r;z=H.cz+Math.cos(a)*r;if(z>H.z1-4&&Math.abs(x-H.cx)<14)x+=18}if(Bs.inPl(x,z)&&!G.S.flags.rgate){x=Bs.PL.gx;z=516}x=lx(x,8);z=clamp(z,8,HH-8);const f=Bs.free(x,z);q={x:f[0],z:f[1]};
@@ -66,7 +70,7 @@ export function seen(m){look.set(m.i,m)}
 const SHOT={sg:[1,22,.85,9],ar:[4,7,.36,18],lmg:[6,6,.4,18],smg:[4,6,.36,14],pis:[2,9,.32,15],sr:[1,26,.3,20],xb:[1,20,.3,18],bow:[1,20,.3,18],nail:[5,4,.34,9],fl:[6,5,.6,7],fg:[1,20,.5,16]};
 G.hooks.ecai=(z,dt,pd,dx,dz,P)=>{const p=z.ec||{},w=z.gw;z.cT=(z.cT??2)-dt;const df=[1.15,1,.85,1.5][G.S.diff];const see=Gd.los(z.x,z.z,dx/pd,dz/pd,pd,1)>=pd-.6;
  if(!z.woke){if(z.mode<2)return false;z.woke=1;z.cT=1.5;Bs.sp(z,'look',1.2);Bs.sb(z,'an',{i:z.id,an:['Zombie_Idle_Loop',1.2]});return true}
- if(Bs.ph2(z)){if((z.ec?.gn??9)<2&&z.ec)z.ec.gn=2;return true}const B2=!!z.ph2;
+ if(!p.sh&&Bs.ph2(z)){if((z.ec?.gn??9)<2&&z.ec)z.ec.gn=2;return true}const B2=!!z.ph2;
  if(z.S){z.sT_-=dt;if(z.S=='aim'){if(z.sT_>.3)z.ry+=angd(z.ry,z.ca)*(1-Math.exp(-dt*12))}else if(z.S!='shot')z.ry+=angd(z.ry,Math.atan2(dx,dz))*(1-Math.exp(-dt*5));
   if(z.sT_<=0){if(z.S=='aim'){const q=SHOT[w?.cl]||SHOT.pis;z.ry=z.ca;Bs.sb(z,'shot',{i:z.id,x:F2(z.x),z:F2(z.z),a:F2(z.ca),len:F2(z.cl_),n:q[0],d:q[1],r:q[2],w:p.w});Bs.sp(z,'shot',.25+q[0]*.1);z.weak=1;return true}if(B2&&z.S=='shot'&&!z.ag&&!P.dead&&see&&pd<16){/* 第二階段：馬上再瞄一次 */z.ag=1;z.weak=0;const q=SHOT[w?.cl]||SHOT.pis,a=z.ca=Math.atan2(dx+(P.vx||0)*.3,dz+(P.vz||0)*.3),len=Math.min(q[3],Gd.los(z.x,z.z,Math.sin(a),Math.cos(a),q[3],1));z.cl_=len;Bs.sp(z,'aim',.55);Bs.sb(z,'line',{x:F2(z.x),z:F2(z.z),r:q[2],len:F2(len),a:F2(a),t:.55,i:z.id,an:['Pistol_Idle_Loop',1.2]});return true}z.ag=0;z.S=null;z.weak=0;z.bT=0}return true}
  if(z.mode<2||P.dead||z.sn>0||z.cT>0)return false;const a=Math.atan2(dx,dz);
@@ -95,11 +99,11 @@ export function tick(dt){const S=G.S,P=G.P;
  kT-=dt;if(kT>0||!g.live())return;kT=.7;
  // 日記：走近才放
  if(!G.net)for(const p of list()){const q=spot(p);p.pl=p.pl||placeN(p.x,p.z);const d=Math.hypot(P.x-q.bx,P.z-q.bz),v=!p.rd&&p.lg&&d<46;let o=obj.get(p.id);if(v&&!o){const m=new T.Group(),b=prop('bookopen');const bz=A.size.bookopen;b.scale.setScalar(.42/Math.max(bz[0],bz[2]));b.rotation.set(-PI/2,0,.6);b.position.y=.05;const c=prop('lantern'),lz=A.size.lantern;c.scale.setScalar(.36/lz[1]);c.position.set(.42,0,.12);m.add(c);m.add(b);m.position.set(q.bx,bldAt(q.bx,q.bz)?.05:G.gy(q.bx,q.bz),q.bz);X.scene.add(m);const l={x:q.bx+.3,y:.5,z:q.bz,i:7,r:4.5,c:0xffa850,always:1,flick:1,core:1};G.lamps.push(l);obj.set(p.id,{m,l})}else if(!v&&o){o.m.removeFromParent();const i=G.lamps.indexOf(o.l);if(i>=0)G.lamps.splice(i,1);obj.delete(p.id)}}
- if(!G.auth)return;
+ if(!G.auth)return;if(G.S.sh?.length>1)single();
  // 上一輪改過的車還停在那裡
  if(!G.net)for(const p of G.M.past||[])if(p.car&&!p.cs){p.cs=1;const c=p.car,q=C.room(c[0],c[1],c[2],c[3]);if(q){const a=[...c];a[1]=F2(q[0]);a[2]=F2(q[1]);S.cars['te'+p.id]=a;C.applyCar('te'+p.id,a)}g.saveMeta()}
  for(const p of active()){const q=spot(p);let z=al.get(p.id);if(z&&(z.dead||!G.Z.includes(z))){if(!z.dead)hps[p.id]=z.hp/z.max;al.delete(p.id);z=null}
   if(z){if(G.net&&(z.lkT=(z.lkT||0)-.7)<0){z.lkT=3;G.ev({e:'bx',k:'ec',i:z.id,q:p.eq.join('.'),w:p.w,nm:p.nm,ow:p.ow,lk:p.lk||''})}if(minD(z.x,z.z)>64){hps[p.id]=Math.min(1,z.hp/z.max+.15);strip(z);z.remove();G.Z.splice(G.Z.indexOf(z),1);al.delete(p.id)}else if(z.mode<2){if(z.hp<z.max&&minD(z.x,z.z)>16)z.hp=Math.min(z.max,z.hp+z.max*.02);/* 平常只在倒下的地方附近走動 */if(Math.hypot(z.x-q.x,z.z-q.z)>7)z.wake(q.x,q.z,6)}continue}
-  if(minD(q.x,q.z)>44)continue;const dy=Math.min(20,p.day||1),df=[.8,1,1.2,.55][S.diff];z=Zombie.get('echo',q.x,q.z,{s:1.03,hp:1.3*(p.sh?190+9*dy:300+22*dy)*df*(1+.4*(people().length-1))});if(hps[p.id])z.hp=z.max*hps[p.id];let ar=0;for(const k of p.eq)ar+=ITEMS[k].arm||0;z.arm=Math.min(.42,ar*.6);z.ec=p;z.cT=2;z.brk_=0;z.sm=0;dress(z,p.eq,p.w,nameOf(p),p.lk);al.set(p.id,z);G.Z.push(z);if(G.net)G.ev({e:'bx',k:'ec',i:z.id,q:p.eq.join('.'),w:p.w,nm:p.nm,ow:p.ow,lk:p.lk||''});
+  if(minD(q.x,q.z)>44)continue;const dy=Math.min(20,p.day||1),df=[.8,1,1.2,.55][S.diff];z=Zombie.get('echo',q.x,q.z,{s:1.03,hp:1.3*(p.sh?190+9*dy:300+22*dy)*df});if(hps[p.id])z.hp=z.max*hps[p.id];let ar=0;for(const k of p.eq)ar+=ITEMS[k].arm||0;z.arm=Math.min(.42,ar*.6);z.ec=p;z.cT=2;z.brk_=0;z.sm=0;dress(z,p.eq,p.w,nameOf(p),p.lk);al.set(p.id,z);G.Z.push(z);if(G.net)G.ev({e:'bx',k:'ec',i:z.id,q:p.eq.join('.'),w:p.w,nm:p.nm,ow:p.ow,lk:p.lk||''});
   if(!S.flags['ec'+p.id]){S.flags['ec'+p.id]=1;g.wsay(p.nm?'前面有個影子，穿著我們的衣服':p.sh?'前面有個人影，穿著你的衣服':'前面有個人影。那件衣服……是你的',1);sfx('z2',.5,.7,q.x,q.z)}}}
 export const tip=z=>z.gw?.t=='gun'?'牠會用你的槍。看到紅線就往旁邊閃，開完槍那一下最好打':'牠會揮你的武器。看到紅圈就退開，揮空那一下最好打';

@@ -12,7 +12,7 @@ import * as g from './game.js';
 import * as Ec from './echo.js';
 const PI=Math.PI,H=PI/2;
 // 出現的地方。plan 哪一種建築 lead 線索 day 第幾天開始
-export const DEF=[{id:'doc',plan:'hosp',day:3,re:7,w:'鎮立醫院',tip:'會丟毒氣罐。戴防毒面具，或別站在綠煙裡',t2:'一次丟三罐，還會射一整排針筒。站在兩條紅線中間'},{id:'cap',plan:'police',day:3,re:7,w:'警察局',tip:'正面有盾，子彈打不穿。引牠衝去撞牆，再打背後',t2:'會連衝兩次。砸地後有一圈震波往外跑，往外退'},{id:'que',plan:'church',day:4,re:7,w:'教堂',tip:'尖叫會叫來一群殭屍。先清小的，叫之前打斷牠',t2:'一次尖叫兩聲，第二聲比較大，叫來的也更多'},{id:'hun',plan:'ware',day:1,hr:2,re:7,w:'建材倉庫',tip:'倉庫的兩隻要在一分鐘內一起打倒，不然倒下的那隻會站起來。躲在暗處，跳很遠。看到地上的紅圈就閃開，落地時會停一下',t2:'連跳三次才停。被抓到會流血'},{id:'col',day:1,re:12,w:'第九煉油廠',big:1,tip:'傷口在背後。引牠衝去撞牆，或引到紅油桶旁邊開槍',t2:'砸地會有震波，血更少時還會發狂'},
+export const DEF=[{id:'doc',plan:'hosp',day:3,re:7,w:'鎮立醫院',tip:'會丟毒氣罐。戴防毒面具，或別站在綠煙裡',t2:'一次丟三罐，還會射一整排針筒。站在兩條紅線中間'},{id:'cap',plan:'police',day:3,re:7,w:'警察局',tip:'正面有盾，子彈打不穿。引牠衝去撞牆，再打背後',t2:'會連衝兩次。砸地後有一圈震波往外跑，往外退'},{id:'que',plan:'church',day:4,re:7,w:'教堂',tip:'尖叫會叫來一群殭屍。先清小的，叫之前打斷牠',t2:'一次尖叫兩聲，第二聲比較大，叫來的也更多'},{id:'hun',plan:'ware',day:1,hr:2,re:7,w:'建材倉庫',tip:'倉庫的兩隻要在三分鐘內一起打倒，不然倒下的那隻會站起來。躲在暗處，跳很遠。看到地上的紅圈就閃開，落地時會停一下',t2:'連跳三次才停。被抓到會流血'},{id:'col',day:1,re:12,w:'第九煉油廠',big:1,tip:'傷口在背後。引牠衝去撞牆，或引到紅油桶旁邊開槍',t2:'砸地會有震波，血更少時還會發狂'},
  // 4.4 建材倉庫第二隻、廢棄軍營、前夜高中、前夜機場。hr：屍變開始後幾小時出現。of：相對於建築中心站在哪裡
  {id:'bld',plan:'ware',of:[7,17],day:1,hr:2,re:7,w:'建材倉庫',tip:'大錘砸下來前會舉很久，那時候往後退。鐵球甩一圈會打到旁邊所有人',t2:'每次砸地都有震波，還會連砸三下。看準空隙再靠近'},{id:'cmd',plan:'hangar',of:[13,20],day:1,hr:3,re:7,w:'廢棄軍營',tip:'地上的紅線是機槍的彈道，站到線外面。火箭彈落點會先畫圈',t2:'會呼叫砲擊，圈圈一個接一個追著你。一直跑，不要停'},{id:'pe',plan:'hsch',of:[-9,26],day:3,re:7,w:'前夜高中',tip:'吹哨子會叫學生過來。衝刺前地上會畫線，往旁邊閃，撞到東西牠會暈',t2:'會來回衝三趟，每一趟都會重新瞄準你'},{id:'pil',plan:'term',of:[24,-19],day:3,re:7,w:'前夜機場',tip:'揮指揮棒的方向，就是跑道亮起來的方向。離開亮的地方',t2:'兩條跑道會交叉亮起來，行李箱從天上掉下來。站在四個角落'},
  // 4.2 霧港的六隻。at 是待的地方
@@ -175,15 +175,15 @@ G.hooks.bblast=(x,z,r)=>{for(const b of st.brl)if(!b.off&&Math.hypot(b.x-x,b.z-z
 // 每一隻第一次會掉自己的武器
 const UW={but:'hookw',war:'shockb',lev:'anchorw'};
 // ---- 倒下：掉東西、開保險庫
-// 建材倉庫的兩隻：第一隻倒下後六十秒內要打倒另一隻，不然牠會站起來（半血）。兩隻都倒了才掉東西
-export const TWT=60;const TW={hun:'bld',bld:'hun'};
+// 建材倉庫的兩隻：第一隻倒下後三分鐘內要打倒另一隻，不然牠會站起來（半血）。兩隻都倒了才掉東西
+export const TWT=180;const TW={hun:'bld',bld:'hun'};
 const nmB=id=>ZT['b_'+id].n;
 function twDown(z){const id=z.t.bid,o=TW[id];if(!o)return false;const t=st.tw;if(t&&t.id==o){/* 兩隻都倒了 */st.tw=null;send('twx',{});bkill(t.z);return false}if(t||!ready(by(o)))return false;st.tw={id,t:TWT,z:{t:z.t,x:z.x,z:z.z},b:z,max:z.max};st.al.delete(id);delete st.hp[id];send('twd',{id,x:F2(z.x),z:F2(z.z)});return true}
 function twTick(dt){const t=st.tw;if(!t)return;const o=TW[t.id];if((t.t-=dt)>0)return;st.tw=null;const s=spots()[t.id];if(!s||S_far(t.z)){st.hp[t.id]=.5;send('twx',{});return}
  const b=t.b;if(b.dead&&G.Z.includes(b)){b.remove();G.Z.splice(G.Z.indexOf(b),1)}const q=Gd.blocked(t.z.x,t.z.z)?free(t.z.x,t.z.z):[t.z.x,t.z.z];const z=born(by(t.id),s,q);z.max=t.max;z.hp=z.max*.5;z.ph2=1;z.mode=2;z.woke=1;z.cT=1.4;sp(z,'roar',1.5);send('twu',{id:t.id,i:z.id,x:F2(q[0]),z:F2(q[1]),an:['Zombie_Idle_Loop',1.5]})}
 const S_far=p=>minD(p.x,p.z)>62;
-mrx.twd=m=>{G.tw={id:m.id,o:TW[m.id],t:TWT,k:0};sfx('roar2',.7,.6,m.x,m.z);g.ui_.banner(`${nmB(m.id)}倒下了，還沒死透`,`一分鐘內打倒${nmB(TW[m.id])}，不然牠會站起來`,true,4200)};
-mrx.twu=m=>{G.tw=null;sfx('roar1',.8,1.1,m.x,m.z);X.shake=Math.max(X.shake,Math.hypot(G.P.x-m.x,G.P.z-m.z)<30?.5:0);fx.dust(m.x,m.z,16);puff(m.x,2,m.z,{c:0xb03a2a,a:.4,s0:.6,s1:8,life:.7});g.ui_.banner(`${nmB(m.id)}又站起來了`,'兩隻要在一分鐘內一起打倒',true,3600)};
+mrx.twd=m=>{G.tw={id:m.id,o:TW[m.id],t:TWT,k:0};sfx('roar2',.7,.6,m.x,m.z);g.ui_.banner(`${nmB(m.id)}倒下了，還沒死透`,`三分鐘內打倒${nmB(TW[m.id])}，不然牠會站起來`,true,4200)};
+mrx.twu=m=>{G.tw=null;sfx('roar1',.8,1.1,m.x,m.z);X.shake=Math.max(X.shake,Math.hypot(G.P.x-m.x,G.P.z-m.z)<30?.5:0);fx.dust(m.x,m.z,16);puff(m.x,2,m.z,{c:0xb03a2a,a:.4,s0:.6,s1:8,life:.7});g.ui_.banner(`${nmB(m.id)}又站起來了`,'兩隻要在三分鐘內一起打倒',true,3600)};
 mrx.twx=()=>{G.tw=null};
 G.hooks.bkill=z=>{if(z.t.bid=='echo')return G.hooks.eckill(z);if(twDown(z))return;bkill(z)};
 const bkill=z=>{G.hooks.nw?.('boss',{n:z.t.n});const S=G.S,d=by(z.t.bid),n=(S.flags['bn'+d.id]||0)+1;S.flags['bk'+d.id]=S.day;S.flags['bn'+d.id]=n;st.al.delete(d.id);delete st.hp[d.id];const it=O.roll('mini','bd'+d.id+n+S.day,d.big?1.25:1);it.core=(it.core||0)+(d.big?3:1);if(d.id!='col')it['tr_'+d.id]=1;if(d.at){if(!O.has('w:'+UW[d.id])&&UW[d.id])it['w:'+UW[d.id]+':'+WEAPONS[UW[d.id]].dur]=1;if(d.id=='spo')it.serum=(it.serum||0)+1;if(d.id=='clo')it.m_ppnk=it.m_cstar=1;if(d.big){it.tag=(it.tag||0)+8;it.serum=1}}else if(d.big){it.trophy=1;it.tag=(it.tag||0)+8;it.serum=1}else if(!S.flags.rgate&&!O.has('keyc'))it.keyc=1;if(d.id=='doc')it.serum=1;if(d.id=='cap')it['w:baton:180']=1;g.dropAt(z.x+rn(-.6,.6),z.z+rn(-.6,.6),it);
@@ -198,7 +198,7 @@ function nights(){const S=G.S,F=S.flags;if(S.day>1){/* 舊存檔不補那一群 
 // 倉庫那一帶不等紅圈，時間到就淪陷（大家自己算，不用傳）
 const hot=()=>{const S=G.S,F=S.flags;G.hot=S.phase!='prep'&&S.day<=1&&F.spr?[['hun',2],['cmd',3]].filter(([,h])=>since()>=h*60).map(([k])=>spots()[k]).filter(Boolean).map(p=>[p.b?.cx??p.x,p.b?.cz??p.z,40]):null};
 // 放一隻首領出來
-function born(d,s,p){const n=G.S.flags['bn'+d.id]||0;const z=Zombie.get('b_'+d.id,p[0],p[1],{home:s.b?.id,s:ZT['b_'+d.id].s});const np=people().length;z.max=z.hp=z.max*(1+.15*n)*(1+.55*(np-1));if(st.hp[d.id])z.hp=z.max*st.hp[d.id];z.ry=rn(0,6);z.woke=0;z.S=null;z.weak=0;z.cT=2;z.p2=z.p3=z.ph2=z.jn=z.ch2=z.x4=0;z.S2=null;z.hx=z.hz=undefined;z.sm=0;z.bT=0;z.jp=null;z.bA=null;z.brk_=0;st.al.set(d.id,z);G.Z.push(z);return z}
+function born(d,s,p){const n=G.S.flags['bn'+d.id]||0;const z=Zombie.get('b_'+d.id,p[0],p[1],{home:s.b?.id,s:ZT['b_'+d.id].s});z.max=z.hp=z.max*(1+.15*n);if(st.hp[d.id])z.hp=z.max*st.hp[d.id];z.ry=rn(0,6);z.woke=0;z.S=null;z.weak=0;z.cT=2;z.p2=z.p3=z.ph2=z.jn=z.ch2=z.x4=0;z.S2=null;z.hx=z.hz=undefined;z.sm=0;z.bT=0;z.jp=null;z.bA=null;z.brk_=0;st.al.set(d.id,z);G.Z.push(z);return z}
 // ---- 每一格
 let kT=0,hoT=0;
 export function tick(dt){const S=G.S,P=G.P;if((hoT-=dt)<0){hoT=1;hot()}
