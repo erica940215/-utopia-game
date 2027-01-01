@@ -6,7 +6,8 @@ for(const k of['standard','physical'])T.ShaderLib[k].uniforms.uDt={value:uDt};
 // 雜訊存成一張小貼圖：比每個點現算快很多，遠看時會自動變平滑，不會閃
 export const noise=(()=>{const n=256,d=new Uint8Array(n*n);let s=20261226;for(let i=0;i<d.length;i++){s=(s*48271)%2147483647;d[i]=s>>>9&255}const t=new T.DataTexture(d,n,n,T.RedFormat);t.wrapS=t.wrapT=T.RepeatWrapping;t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipmapLinearFilter;t.generateMipmaps=true;t.unpackAlignment=1;t.needsUpdate=true;t.clone=()=>t;return t})();
 for(const k of['standard','physical'])T.ShaderLib[k].uniforms.uNz={value:noise};
-export const level=q=>{uDt[0]=q};
+// 手機的「均衡」只算十幾公尺內的，遠的本來就看不太出來
+const ph=matchMedia('(pointer:coarse)').matches;export const level=q=>{uDt[0]=ph&&q==1?.7:q};
 const K=T.ShaderChunk;
 K.lights_pars_begin='uniform float uDt[1];uniform sampler2D uNz;\nfloat nz(vec2 p){return texture2D(uNz,p*.00390625).r;}float nq(vec2 p,vec2 a,vec2 b){return textureGrad(uNz,p*.00390625,a*.00390625,b*.00390625).r;}\n'+K.lights_pars_begin;
 // 由高度差推出表面起伏
@@ -19,7 +20,7 @@ K.lights_pars_begin+=FN;
 // ---- 貼圖材質：牆、地板、路面、屋頂
 K.normal_fragment_maps+=`
 #ifdef SDET
-if(uDt[0]>.5){float ds=length(vViewPosition);vec3 wp=cameraPosition-vViewPosition*mat3(viewMatrix),gn=nonPerturbedNormal*mat3(viewMatrix),vA=dFdx(-vViewPosition),vB=dFdy(-vViewPosition),wA=vA*mat3(viewMatrix),wB=vB*mat3(viewMatrix);float up=abs(gn.y),lu=dot(diffuseColor.rgb,vec3(.3,.59,.11)),h=0.;
+float ds=length(vViewPosition);if(uDt[0]>.5&&(uDt[0]>.9||ds<15.)){float lf=uDt[0]>.9?1.:1.-smoothstep(9.,15.,ds);vec3 b0=diffuseColor.rgb;float r0=roughnessFactor;vec3 wp=cameraPosition-vViewPosition*mat3(viewMatrix),gn=nonPerturbedNormal*mat3(viewMatrix),vA=dFdx(-vViewPosition),vB=dFdy(-vViewPosition),wA=vA*mat3(viewMatrix),wB=vB*mat3(viewMatrix);float up=abs(gn.y),lu=dot(diffuseColor.rgb,vec3(.3,.59,.11)),h=0.;
  float kd=1.-smoothstep(10.,26.,ds),kn=1.-smoothstep(2.5,8.,ds);
  if(up>.6){vec2 q=wp.xz,gx=wA.xz,gy=wB.xz;float a=nq(q*.42,gx*.42,gy*.42),b=nq(q*1.9+7.,gx*1.9,gy*1.9),c=nq(q*6.3+3.,gx*6.3,gy*6.3),f=nq(q*37.,gx*37.,gy*37.);
   diffuseColor.rgb*=mix(.78,1.16,a*.55+b*.3+c*.15)*mix(1.,.9+.2*f,kn);
@@ -50,14 +51,14 @@ if(uDt[0]>.5){float ds=length(vViewPosition);vec3 wp=cameraPosition-vViewPositio
   float ck=nq(q*vec2(3.1,2.7)+nq(q*7.,gx*7.,gy*7.)*.9,gx*vec2(3.1,2.7),gy*vec2(3.1,2.7));ck=1.-smoothstep(.0,.018,abs(ck-.5));diffuseColor.rgb*=1.-ck*.16*smoothstep(.6,.8,a)*kd;
 #endif
   h=f*.5+nq(q*8.,gx*8.,gy*8.)*.5;}
- float hx=dFdx(h),hy=dFdy(h);if(uDt[0]>1.5&&ds<12.)normal=dtC(normal,vA,vB,hx*.0036,hy*.0036,1.-smoothstep(5.,12.,ds));
+ diffuseColor.rgb=mix(b0*.97,diffuseColor.rgb,lf);roughnessFactor=mix(r0,roughnessFactor,lf);float hx=dFdx(h),hy=dFdy(h);if(uDt[0]>1.5&&ds<12.)normal=dtC(normal,vA,vB,hx*.0036,hy*.0036,1.-smoothstep(5.,12.,ds));
 }
 #endif
 #ifdef VDET
 #ifdef HQT
 if(!hq)
 #endif
-if(uDt[0]>.5){vec3 vA=dFdx(-vViewPosition),vB=dFdy(-vViewPosition),dx=dFdx(vPo),dy=dFdy(vPo);float ds=length(vViewPosition),kd=1.-smoothstep(12.,26.,ds),kn=1.-smoothstep(3.,8.,ds);if(kd>.01){vec3 n=abs(vNo),c=vCol.rgb,p=vPo;vec2 q=n.y>n.x&&n.y>n.z?p.xz:n.x>n.z?p.zy:p.xy;bool top=n.y>n.x&&n.y>n.z;vec2 gx=top?dx.xz:n.x>n.z?dx.zy:dx.xy,gy=top?dy.xz:n.x>n.z?dy.zy:dy.xy;float ro=vMR.x,me=vMR.y*255.,bs=0.,lu=dot(c,vec3(.3,.59,.11));vec2 bf=vec2(46.);
+if(uDt[0]>.5){vec3 vA=dFdx(-vViewPosition),vB=dFdy(-vViewPosition),dx=dFdx(vPo),dy=dFdy(vPo);float ds=length(vViewPosition),kd=1.-(uDt[0]>.9?smoothstep(12.,26.,ds):smoothstep(6.,13.,ds)),kn=1.-smoothstep(3.,8.,ds);if(kd>.01){vec3 n=abs(vNo),c=vCol.rgb,p=vPo;vec2 q=n.y>n.x&&n.y>n.z?p.xz:n.x>n.z?p.zy:p.xy;bool top=n.y>n.x&&n.y>n.z;vec2 gx=top?dx.xz:n.x>n.z?dx.zy:dx.xy,gy=top?dy.xz:n.x>n.z?dy.zy:dy.xy;float ro=vMR.x,me=vMR.y*255.,bs=0.,lu=dot(c,vec3(.3,.59,.11));vec2 bf=vec2(46.);
  float big=nq(q*2.7+p.zx*.3,gx*2.7,gy*2.7),md=nq(q*13.+3.,gx*13.,gy*13.);
 #ifdef VCHAR
  /* 布料：織紋和髒污；皮膚：毛孔和血色 */

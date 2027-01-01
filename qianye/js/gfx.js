@@ -9,9 +9,13 @@ export const isPhone=matchMedia('(pointer:coarse)').matches;
 {const K=T.ShaderChunk,s=K.lights_fragment_begin.split('#if ( NUM_DIR_LIGHTS');s[0]=s[0].replaceAll('RE_Direct( directLight','if ( directLight.visible ) RE_Direct( directLight');K.lights_fragment_begin=s.join('#if ( NUM_DIR_LIGHTS')}
 // 全場共用的天氣參數：時間、雲量、地面濕度、正在下雨。所有標準材質讀同一份
 X.uW=new Float32Array(4);for(const k of['standard','physical'])T.ShaderLib[k].uniforms.uW={value:X.uW};
-{const K=T.ShaderChunk;K.lights_pars_begin='uniform vec4 uW;float wh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float wn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(wh(i),wh(i+vec2(1,0)),f.x),mix(wh(i+vec2(0,1)),wh(i+vec2(1,1)),f.x),f.y);}\n'+K.lights_pars_begin;
+{const K=T.ShaderChunk;K.lights_pars_begin='uniform vec4 uW;float wh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}\n'+K.lights_pars_begin+'\n/* 一次查表代替四次亂數，手機快很多 */float wn(vec2 p){vec2 f=fract(p);return texture2D(uNz,(floor(p)+f*f*(3.-2.*f)+.5)*.00390625).r;}\n';
  // 影子圖的邊緣慢慢淡掉，看遠處時才不會有一條明顯的界線
  K.shadowmap_pars_fragment=K.shadowmap_pars_fragment.replace('return mix( 1.0, shadow, shadowIntensity );','vec2 sE=abs(shadowCoord.xy*2.-1.);shadow=mix(shadow,1.,smoothstep(.82,.98,max(sE.x,sE.y)));return mix( 1.0, shadow, shadowIntensity );');
+ if(isPhone){const a=K.shadowmap_pars_fragment,i=a.indexOf('#if defined( SHADOWMAP_TYPE_PCF )'),j=a.indexOf('#elif defined( SHADOWMAP_TYPE_PCF_SOFT )');if(i>0&&j>i)K.shadowmap_pars_fragment=a.slice(0,i)+`#if defined( SHADOWMAP_TYPE_PCF )
+vec2 sz=shadowMapSize,sp=shadowCoord.xy*sz-.5,sf=fract(sp);sp=(floor(sp)+.5)/sz;vec2 sx=1./sz;
+shadow=mix(mix(texture2DCompare(shadowMap,sp,shadowCoord.z),texture2DCompare(shadowMap,sp+vec2(sx.x,0.),shadowCoord.z),sf.x),mix(texture2DCompare(shadowMap,sp+vec2(0.,sx.y),shadowCoord.z),texture2DCompare(shadowMap,sp+sx,shadowCoord.z),sf.x),sf.y);
+`+a.slice(j);else console.warn('shadow')}
  // 雲影：太陽光被慢慢飄過的雲遮住一部分
  const a='vec3 geometryPosition = - vViewPosition;';let L=K.lights_fragment_begin.replace(a,a+`\nfloat cloudK=1.;if(uW.y>.01){vec2 cw=(cameraPosition+geometryPosition*mat3(viewMatrix)).xz*.021+uW.x*vec2(.021,.009);float cn=wn(cw)*.62+wn(cw*2.3+5.)*.38;cloudK=mix(1.,.42+.58*smoothstep(.3,.58,cn),uW.y);}`);
  const i=L.indexOf('#if ( NUM_DIR_LIGHTS');L=L.slice(0,i)+L.slice(i).replace('RE_Direct( directLight','directLight.color*=cloudK;RE_Direct( directLight');K.lights_fragment_begin=L;
@@ -51,6 +55,7 @@ export function cutMat(name,o={},k){const key='cut'+name+(k||JSON.stringify(o));
 
 // 光錐的邊緣要淡掉，不然平視時像一個帳篷
  export const softEdge=m=>{m.onBeforeCompile=s=>{s.vertexShader='varying float vE;\n'+s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\n{vec3 nn=normal;\n#ifdef USE_INSTANCING\nnn=mat3(instanceMatrix)*nn;\n#endif\nfloat e=abs(dot(normalize(normalMatrix*nn),normalize(mvPosition.xyz)));vE=e*e*exp(-dot(mvPosition.xyz,mvPosition.xyz)*.00035)*1.25;}');s.fragmentShader='varying float vE;\n'+s.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\ndiffuseColor.a*=vE;')};m.customProgramCacheKey=()=>'cone';return m};
+/* 底圖多久可以重畫一次：開車時街景一直補進來，手機不必每次都重畫 */const SHW=isPhone?480:140;const SMZ=isPhone?[896,1024,1536]:[1024,1536,2048];
 // ---- 影子。不會動的（房子、樹、圍籬、家具）先畫成一張底圖留著，走遠了或有東西變了才重畫；
 // 每一格只把底圖抄過來，再補上會動的人、殭屍、車。圖層：0 會動的、1 不會動的、2 只給影子用的替身
 const SH={s:null,run:0,dirty:true,t:0,u:1e9,v:1e9,n:0,d:new T.Vector3(),x:new T.Vector3(1,0,0),y:new T.Vector3(0,1,0),half:27,step:6,sd:38,cull:null,draws:0};X.SH=SH;
@@ -71,24 +76,27 @@ function sunAt(){const s=X.sun,sd=X.sunDir;if(!s||!sd)return;const tx=SH.half*2/
 // 影子的範圍：從上往下看只要一小塊，第三人稱要大一圈
 const shCam=()=>{const c=X.sun.shadow.camera,h=SH.half;Object.assign(c,{near:1,far:SH.sd*2.1,left:-h,right:h,top:h,bottom:-h});c.updateProjectionMatrix();SH.u=1e9;X.shd(1)};
 // 切換視角：鏡頭的視野、遠近範圍、影子範圍一起換
-const glow=()=>{const b=X.bloom;if(b&&X.comp){b.strength=X.tp?.3:.42;b.threshold=X.tp?.96:.86}};export function tpv(on){if(X.tp===on)return;X.tp=on;const c=X.cam;SH.half=on?isPhone?34:40:27;SH.step=on?8:6;SH.sd=on?72:38;c.near=on?.13:1;c.far=on?230:150;if(!on)c.fov=34;c.updateProjectionMatrix();glow();if(X.sun)shCam();VC.x=1e9;VC.t=0;X.shd(1);for(const f of X.tpf||[])f(on)}
+const glow=()=>{const b=X.bloom;if(b&&X.comp){b.strength=X.tp?.3:.42;b.threshold=X.tp?.96:.86}};export function tpv(on){if(X.tp===on)return;X.tp=on;const c=X.cam;SH.half=on?isPhone?34:40:27;SH.step=on?isPhone?11:8:6;SH.sd=on?72:38;c.near=on?.13:1;c.far=on?230:150;if(!on)c.fov=34;c.updateProjectionMatrix();glow();if(X.sun)shCam();VC.x=1e9;VC.t=0;X.shd(1);for(const f of X.tpf||[])f(on)}
 export function init(canvas,q){X.q=q;level(q);const r=X.r=new T.WebGLRenderer({canvas,antialias:q<1,powerPreference:'high-performance'});r.shadowMap.enabled=true;r.shadowMap.type=q>1?T.PCFSoftShadowMap:T.PCFShadowMap;r.toneMapping=T.ACESFilmicToneMapping;r.info.autoReset=false;shadowKit(r);
  X.cam=new T.PerspectiveCamera(34,1,1,150);X.cam.layers.mask=3;X.env=new T.PMREMGenerator(r).fromScene(new T.RoomEnvironment(),.04).texture;resize()}
 // 總像素有上限，4K 螢幕才不會一次要畫八百萬點
-const CAP=[1.3e6,2.3e6,4.2e6];
+const CAP=isPhone?[.8e6,1.05e6,2.4e6]:[1.3e6,2.3e6,4.2e6];
 const ratio=()=>{const p=Math.max(.5,Math.min(devicePixelRatio||1,[1,1.5,2][X.q])),k=Math.sqrt(CAP[X.q]/(X.W*X.H*p*p));return Math.max(.35,p*Math.min(1,k)*(X.rs||1))};
+// 手機跑不動時先關反鋸齒（最花記憶體頻寬），再降解析度
+const aaN=()=>isPhone&&(X.rs||1)<.97?0:2;
 // 動態解析度：只改渲染大小，不重建後製
-export function scale(v){X.rs=v;const p=ratio();X.r.setPixelRatio(p);X.r.setSize(X.W,X.H,false);if(X.comp)X.comp.setPixelRatio(p)}
+export function scale(v){X.rs=v;const p=ratio();if(isPhone&&X.comp&&X.cq<2){const t=X.comp.renderTarget2,n=aaN();if(t.samples!==n){t.samples=n;t.dispose()}}X.r.setPixelRatio(p);X.r.setSize(X.W,X.H,false);if(X.comp)X.comp.setPixelRatio(p)}
 export function resize(){const W=innerWidth,H=innerHeight;X.W=W;X.H=H;const p=ratio();X.r.setPixelRatio(p);X.r.setSize(W,H,false);X.cam.aspect=W/H;X.cam.updateProjectionMatrix();if(!X.scene)return;if(X.comp&&X.cq===X.q){X.comp.setPixelRatio(p);X.comp.setSize(W,H)}else buildPost()}
-export function quality(q,rs=1){X.q=q;level(q);X.rs=rs;X.fn=0;if(X.sun){X.sun.shadow.map?.dispose();X.sun.shadow.map=null;SH.u=1e9;X.shd(1);X.sun.shadow.mapSize.setScalar([1024,1536,2048][q])}resize()}
+export function quality(q,rs=1){X.q=q;level(q);X.rs=rs;X.fn=0;if(X.sun){X.sun.shadow.map?.dispose();X.sun.shadow.map=null;SH.u=1e9;X.shd(1);X.sun.shadow.mapSize.setScalar(SMZ[q])}resize()}
 // 顯示卡的名字，還有瀏覽器是不是根本沒用到它
 export function gpu(gl){let n='';try{const e=gl.getExtension('WEBGL_debug_renderer_info');n=String(gl.getParameter(e?e.UNMASKED_RENDERER_WEBGL:gl.RENDERER)||'')}catch{}const soft=/swiftshader|llvmpipe|softpipe|basic render|software/i.test(n),disc=/nvidia|geforce|\brtx|\bgtx|quadro|radeon (rx|pro|r9|r7|hd [78])|\barc.{0,6}[ab]\d{3}/i.test(n),weak=!soft&&!disc&&/intel|\buhd\b|iris|radeon.{0,6}(graphics|vega|\d{3}m)|vega \d+/i.test(n);const m=/^ANGLE \([^,]*, ?(.+?)(?: \(0x|,| Direct3D| OpenGL|\)$)/.exec(n);return{raw:n,name:soft?'沒有使用（用處理器代替）':(m?m[1]:n).replace(/\((TM|R)\)/gi,'').replace(/\s+/g,' ').trim(),soft,weak,disc}}
 
 // 色調對應、轉色彩空間、調色一次做完，少畫兩輪
-const Grade={uniforms:{tDiffuse:{value:null},uT:{value:0},uHurt:{value:0},uV:{value:.62},uNight:{value:0},uRed:{value:0}},vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
- fragmentShader:`varying vec2 vUv;uniform sampler2D tDiffuse;uniform float uT,uHurt,uNight,uRed,uV;float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
+const Grade={uniforms:{tDiffuse:{value:null},uT:{value:0},uHurt:{value:0},uV:{value:.62},uNight:{value:0},uRed:{value:0},tB:{value:null},tC:{value:null},uB:{value:0}},vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+ fragmentShader:`varying vec2 vUv;uniform sampler2D tDiffuse;uniform sampler2D tB,tC;uniform float uB;uniform float uT,uHurt,uNight,uRed,uV;float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
  bool bad(vec4 c){return any(equal(floatBitsToUint(c.rgb)&uvec3(0x7F800000u),uvec3(0x7F800000u)));}
  void main(){gl_FragColor=texture2D(tDiffuse,vUv);/* 壞掉的點拿旁邊的來補 */if(bad(gl_FragColor)){gl_FragColor=texture2D(tDiffuse,vUv+vec2(.0025,.0));if(bad(gl_FragColor))gl_FragColor=texture2D(tDiffuse,vUv-vec2(.0,.004));if(bad(gl_FragColor))gl_FragColor=vec4(0.,0.,0.,1.);}
+ if(uB>0.)gl_FragColor.rgb+=(texture2D(tB,vUv).rgb*.95+texture2D(tC,vUv).rgb*1.5)*uB;
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
  vec3 c=gl_FragColor.rgb;float l=dot(c,vec3(.299,.587,.114));vec2 q=vUv-.5;float v=dot(q,q);
@@ -98,14 +106,26 @@ const Grade={uniforms:{tDiffuse:{value:null},uT:{value:0},uHurt:{value:0},uV:{va
 const Nrm={uniforms:{tDepth:{value:null},pi:{value:new T.Matrix4()}},vertexShader:Grade.vertexShader,fragmentShader:`varying vec2 vUv;uniform highp sampler2D tDepth;uniform mat4 pi;float d(ivec2 p){return texelFetch(tDepth,p,0).x;}vec3 w(vec2 u,float z){vec4 c=pi*vec4(vec3(u,z)*2.-1.,1.);return c.xyz/c.w;}
  void main(){vec2 s=vec2(textureSize(tDepth,0));ivec2 p=ivec2(vUv*s);float c=d(p);if(c>=1.){gl_FragColor=vec4(.5,.5,1.,1.);return;}float l2=d(p-ivec2(2,0)),l1=d(p-ivec2(1,0)),r1=d(p+ivec2(1,0)),r2=d(p+ivec2(2,0)),b2=d(p-ivec2(0,2)),b1=d(p-ivec2(0,1)),t1=d(p+ivec2(0,1)),t2=d(p+ivec2(0,2));vec2 u=(vec2(p)+.5)/s,e=1./s;vec3 o=w(u,c);
  vec3 x=abs(2.*l1-l2-c)<abs(2.*r1-r2-c)?o-w(u-vec2(e.x,0.),l1):w(u+vec2(e.x,0.),r1)-o;vec3 y=abs(2.*b1-b2-c)<abs(2.*t1-t2-c)?o-w(u-vec2(0.,e.y),b1):w(u+vec2(0.,e.y),t1)-o;vec3 n=cross(x,y);float l=dot(n,n);gl_FragColor=vec4((l>1e-30?n*inversesqrt(l):vec3(0.,0.,1.))*.5+.5,1.);}`};
+// 手機用的泛光：四張小圖就做完（電腦版要畫十三次，手機每換一次畫布都很貴）
+const LBV=Grade.vertexShader,lbm=f=>new T.ShaderMaterial({uniforms:{t:{value:null},t2:{value:null},p:{value:new T.Vector2()},h:{value:.9}},vertexShader:LBV,fragmentShader:'varying vec2 vUv;uniform sampler2D t,t2;uniform vec2 p;uniform float h;'+f,depthTest:false,depthWrite:false,toneMapped:false});
+class LiteBloom{constructor(w,h,s){this.enabled=true;this.needsSwap=false;this.clear=false;this.renderToScreen=false;this.strength=s;this.threshold=.9;const o={type:T.HalfFloatType,depthBuffer:false};this.r=[0,1,2,3].map(()=>new T.WebGLRenderTarget(1,1,o));
+  /* 先挑出亮的地方，壞掉的點在這裡濾掉 */
+  this.a=lbm('vec3 g(vec2 u){vec3 c=texture2D(t,u).rgb;c=clamp(c,vec3(0.),vec3(60.));if(!(c.r>=0.&&c.g>=0.&&c.b>=0.))c=vec3(0.);return c*smoothstep(h,h+.01,dot(c,vec3(.299,.587,.114)));}void main(){gl_FragColor=vec4((g(vUv+p)+g(vUv-p)+g(vUv+vec2(p.x,-p.y))+g(vUv+vec2(-p.x,p.y)))*.25,1.);}');
+  const d='vec4 b(vec2 u){return texture2D(t,u);}';this.b=lbm(d+'void main(){gl_FragColor=b(vUv)*.25+(b(vUv+p)+b(vUv-p)+b(vUv+vec2(p.x,-p.y))+b(vUv+vec2(-p.x,p.y)))*.1875;}');
+  this.c=lbm(d+'void main(){vec2 q=p*1.6;gl_FragColor=(b(vUv+vec2(q.x,0.))+b(vUv-vec2(q.x,0.))+b(vUv+vec2(0.,q.y))+b(vUv-vec2(0.,q.y))+b(vUv+p)+b(vUv-p)+b(vUv+vec2(p.x,-p.y))+b(vUv+vec2(-p.x,p.y)))*.125*.62+texture2D(t2,vUv)*.38;}');{const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute([-1,-1,0,3,-1,0,-1,3,0],3));g.setAttribute('uv',new T.Float32BufferAttribute([0,0,2,0,0,2],2));this.q=new T.Mesh(g,this.a);this.q.frustumCulled=false;this.cam=new T.OrthographicCamera(-1,1,1,-1,0,1)}this.setSize(w,h)}
+ setSize(w,h){this.r.forEach((r,i)=>{const k=[4,8,16,8][i];r.setSize(Math.max(1,w/k|0),Math.max(1,h/k|0))})}
+ go(r,m,t,o,px,t2){m.uniforms.t.value=t.texture;if(t2)m.uniforms.t2.value=t2.texture;m.uniforms.p.value.set(px/t.width,px/t.height);this.q.material=m;r.setRenderTarget(o);r.render(this.q,this.cam)}
+ render(r,w,b){const[R0,R1,R2,R3]=this.r,ac=r.autoClear;r.autoClear=false;this.a.uniforms.h.value=this.threshold;this.go(r,this.a,b,R0,1);this.go(r,this.b,R0,R1,1);this.go(r,this.b,R1,R2,1);this.go(r,this.c,R2,R3,1.2,R1);r.autoClear=ac;const u=X.grade.uniforms;u.tB.value=R0.texture;u.tC.value=R3.texture;u.uB.value=this.strength}
+ dispose(){for(const r of this.r)r.dispose();for(const m of[this.a,this.b,this.c])m.dispose();this.q.geometry.dispose()}}
 function buildPost(){const old=X.comp;/* 換場景時沿用同一套後製，不必重編 */if(old&&X.cq===X.q){for(const p of old.passes)if(p.scene&&p.camera)p.scene=X.scene;return}if(old){for(const p of old.passes)p.dispose?.();X.nr?.dispose();X.nr=null;old.dispose()}const {r,scene,cam,W,H,q}=X;X.cq=q;X.comp=X.grade=null;if(q<1)return;const pr=r.getPixelRatio(),rt=new T.WebGLRenderTarget(W*pr,H*pr,{type:T.HalfFloatType,depthBuffer:false});const c=X.comp=new T.EffectComposer(r,rt);
  // 只有畫場景的那張需要反鋸齒和深度，後面幾輪都用普通的
- const A_=c.renderTarget1,B_=c.renderTarget2;B_.depthBuffer=true;B_.samples=q>1?(pr>1.4?2:4):2;const cr=c.render.bind(c);c.render=dt=>{c.writeBuffer=A_;c.readBuffer=B_;cr(dt)};
+ const A_=c.renderTarget1,B_=c.renderTarget2;B_.depthBuffer=true;/* 深度只有高畫質的牆角陰影會用到，其他不用搬出來 */B_.resolveDepthBuffer=q>1&&!isPhone;B_.resolveStencilBuffer=false;B_.samples=q>1?(pr>1.4?2:4):aaN();B_.qyInv=isPhone&&q<2;/* 手機：用完就丟的東西不要搬回記憶體 */const cr=c.render.bind(c);c.render=dt=>{c.writeBuffer=A_;c.readBuffer=B_;cr(dt)};
  c.addPass(new T.RenderPass(scene,cam));
  if(q>1&&!isPhone){const g=new T.GTAOPass(scene,cam,W,H),D=new g.depthTexture.constructor(W,H);D.format=1026;D.type=1014;B_.depthTexture=D;const N=X.nr=new T.WebGLRenderTarget(W/2,H/2,{depthBuffer:false}),np=new T.ShaderPass(Nrm);np.uniforms.tDepth.value=D;const nm=N.texture;g.normalRenderTarget.dispose();g.setGBuffer(D,nm);
   g.updateGtaoMaterial({radius:.55,distanceExponent:1.4,thickness:1,scale:1.1,samples:12,screenSpaceRadius:false});g.blendIntensity=.85;
   // 半解析度算就夠，反正最後會模糊
   const ss=g.setSize.bind(g),gr=g.render.bind(g),gd=g.dispose.bind(g);g.setSize=(w,h)=>{w=Math.max(1,w>>1);h=Math.max(1,h>>1);N.setSize(w,h);ss(w,h)};g.render=(r,w,b,dt,m)=>{np.uniforms.pi.value.copy(cam.projectionMatrixInverse);np.renderToScreen=false;np.render(r,N,b,dt,m);gr(r,w,b,dt,m)};g.dispose=()=>{gd();np.dispose()};c.addPass(g)}
+ if(isPhone&&q<2){const b=X.bloom=new LiteBloom(W*pr,H*pr,.42);c.addPass(b);X.grade=new T.ShaderPass(Grade);c.addPass(X.grade);glow();c.setPixelRatio(pr);c.setSize(W,H);return}
  const b=X.bloom=new T.UnrealBloomPass(new T.Vector2(W/2,H/2),.42,.55,.86);/* 一個壞點經過泛光會變成一大塊黑，所以進泛光之前先濾掉 */{const m=b.materialHighPassFilter,k='vec4 texel = texture2D( tDiffuse, vUv );';if(m.fragmentShader.includes(k)){m.fragmentShader=m.fragmentShader.replace(k,k+'if(any(equal(floatBitsToUint(texel.rgb)&uvec3(0x7F800000u),uvec3(0x7F800000u))))texel=vec4(0.,0.,0.,1.);texel.rgb=clamp(texel.rgb,vec3(0.),vec3(400.));');m.needsUpdate=true}else console.warn('bloom')}c.addPass(b);X.grade=new T.ShaderPass(Grade);c.addPass(X.grade);glow();c.setPixelRatio(pr);c.setSize(W,H)}
 
 // ---- 天空：地平線接著霧的顏色，往上變深；太陽、慢慢飄的雲、晚上有星星和月亮
@@ -122,7 +142,7 @@ gl_FragColor=vec4(c,1.);
 }`})}const m=new T.Mesh(new T.SphereGeometry(1,24,16),skM);m.frustumCulled=false;m.renderOrder=9;m.visible=X.tp;m.castShadow=m.receiveShadow=false;(X.tpf||(X.tpf=[]))[0]=v=>{if(X.sky)X.sky.visible=v&&!X.under};return m}
 // ---- 場景共用的燈光組（數量固定，避免重編譯）
 export function newScene(){const s=X.scene=new T.Scene();s.environment=X.env;s.environmentIntensity=.45;s.fog=new T.FogExp2(0x9aa39a,.012);s.background=new T.Color(0x9aa39a);
- const sun=X.sun=new T.DirectionalLight(0xfff0d8,3);sun.castShadow=true;sun.shadow.mapSize.setScalar([1024,1536,2048][X.q]);shCam();sun.shadow.bias=-.0006;sun.shadow.normalBias=.035;s.add(sun,sun.target);
+ const sun=X.sun=new T.DirectionalLight(0xfff0d8,3);sun.castShadow=true;sun.shadow.mapSize.setScalar(SMZ[X.q]);shCam();sun.shadow.bias=-.0006;sun.shadow.normalBias=.035;s.add(sun,sun.target);
  X.sky=skyDome();s.add(X.sky);
  X.hemi=new T.HemisphereLight(0xcfe0ee,0x5b5442,1);s.add(X.hemi);X.pts=[];for(let i=0;i<(X.nl||(X.nl=X.q?6:4));i++){const p=new T.PointLight(0xffc98a,0,9,1.6);s.add(p);X.pts.push(p)}
  const f=X.flash=new T.SpotLight(0xfff2d8,0,17,.52,.6,1.3);s.add(f,f.target);X.muz=new T.PointLight(0xffb35a,0,7,1.7);s.add(X.muz);
@@ -188,7 +208,7 @@ export function fxTick(dt,p,rain){for(let i=0;i<N;i++){if(P.life[i]<=0){P.siz[i]
  P.g.attributes.position.needsUpdate=P.g.attributes.pc.needsUpdate=P.g.attributes.ps.needsUpdate=true;P.m.uniforms.h.value=(X.comp?X.r.getPixelRatio():X.r.getPixelRatio())*X.H/(2*Math.tan(X.cam.fov*Math.PI/360));
  for(const m of P.tr)if(m.visible){m.t-=dt;m.material.opacity=Math.max(0,m.t/.07);if(m.t<=0)m.visible=false}X.muz.intensity*=Math.exp(-dt*22);if(X.muz.intensity<.05)X.muz.intensity=0;
  P.rm.visible=rain>0;if(rain>0){P.rm.position.set(p.x,0,p.z);const a=P.rain,n=rain>1?1100:520;P.rm.geometry.setDrawRange(0,n*2);P.rm.material.opacity=rain>1?.36:.28;for(let i=0;i<(rain>1?5:2);i++)if(Math.random()<dt*40)puff(p.x+rn(-13,13),.05,p.z+rn(-11,11),{vy:.5,c:0xb8c8d4,a:.32,s0:.1,s1:.3,life:.22});for(let i=0;i<n;i++){let y=a[i*6+1]-dt*17;if(y<0){y+=16;a[i*6]=rn(-20,20);a[i*6+2]=rn(-20,20)}a[i*6+1]=y;a[i*6+3]=a[i*6]+.06;a[i*6+4]=y+.55;a[i*6+5]=a[i*6+2]}P.rm.geometry.attributes.position.needsUpdate=true}}
-export function render(){X.pre?.();if(self.__nr)return;X.r.info.reset();{const m=X.r.shadowMap,k=X.soft?6:1,t=performance.now();m.autoUpdate=false;/* 新場景的第一格燈光還沒登記好，影子晚一格畫 */const u=X.scene.userData,f0=!u.f0;u.f0=1;const go=!f0&&((X.fn=(X.fn||0)+1)%k==0||!X.sun?.shadow.map||SH.move);m.needsUpdate=go;if(go){if(SH.move||SH.dirty&&t-SH.t>140||!SH.s){SH.need=true;SH.move=SH.dirty=false;SH.t=t}SH.run=1}}const q=X.diag&&tq();if(X.comp){X.grade.uniforms.uT.value=U.time.value%10;X.comp.render()}else X.r.render(X.scene,X.cam);SH.run=0;X.cam.layers.mask=3;q&&q()}
+export function render(){X.pre?.();if(self.__nr)return;X.r.info.reset();{const m=X.r.shadowMap,k=X.soft?6:isPhone&&X.q<2?2:1,t=performance.now();m.autoUpdate=false;/* 新場景的第一格燈光還沒登記好，影子晚一格畫 */const u=X.scene.userData,f0=!u.f0;u.f0=1;const go=!f0&&((X.fn=(X.fn||0)+1)%k==0||!X.sun?.shadow.map||SH.move);m.needsUpdate=go;if(go){if(SH.move||SH.dirty&&t-SH.t>SHW||!SH.s){SH.need=true;SH.move=SH.dirty=false;SH.t=t}SH.run=1}}const sl=X.r.shadowMap.needsUpdate&&SH.need;if(!sl)X.gcull?.();const q=X.diag&&tq();if(X.comp){X.grade.uniforms.uT.value=U.time.value%10;X.comp.render()}else X.r.render(X.scene,X.cam);if(!sl)X.gback?.();SH.run=0;X.cam.layers.mask=3;q&&q()}
 // 量顯示卡真正花的時間（打開「顯示幀數」才量）
 const TQ={e:undefined,w:[],b:null};function tq(){const gl=X.r.getContext();if(TQ.e===undefined)TQ.e=gl.getExtension('EXT_disjoint_timer_query_webgl2')||null;const e=TQ.e;if(!e)return;while(TQ.w.length&&gl.getQueryParameter(TQ.w[0],gl.QUERY_RESULT_AVAILABLE)){const o=TQ.w.shift();if(!gl.getParameter(e.GPU_DISJOINT_EXT)){const v=gl.getQueryParameter(o,gl.QUERY_RESULT)/1e6;X.gms=X.gms==null?v:X.gms+(v-X.gms)*.1}gl.deleteQuery(o)}if(TQ.w.length>5)return;const o=gl.createQuery();gl.beginQuery(e.TIME_ELAPSED_EXT,o);return()=>{gl.endQuery(e.TIME_ELAPSED_EXT);TQ.w.push(o)}}
 export function project(x,y,z,o){V.set(x,y,z).project(X.cam);if(V.z>=1){/* 在鏡頭後面 */o.x=o.y=-9999;return false}o.x=(V.x*.5+.5)*X.W;o.y=(-V.y*.5+.5)*X.H;return V.z<1}

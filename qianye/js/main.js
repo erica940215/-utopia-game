@@ -96,7 +96,7 @@ build();build2();build3();build4();build5();build5b();build6();build7();build8()
 Hq.init(X.r);G.hooks.hqWant=()=>self.__hq??G.M.hq??(isPhone||X.soft||X.gpu.weak?0:1);if(G.hooks.hqWant()){$('#boot p').textContent='讀取寫實場景';try{await Hq.load(v=>{$('#boot i').style.width=(v*100).toFixed(0)+'%'});Hq.set(1)}catch(e){console.error(e)}}
 // ---- 迴圈：高更新率螢幕不多畫（省電、不燙）；跑不動先降解析度，還是不行才降畫質
 let last=performance.now(),az=0;const QN=['流暢','均衡','高畫質'];
-const F=new Pace({now:()=>performance.now(),cap:()=>G.M.fps||60,lock:()=>G.M.q??null,canQ:()=>!G.title&&!G.P?.busy,
+const F=new Pace({now:()=>performance.now(),cap:()=>G.M.fps||60,lock:()=>G.M.q??null,canQ:()=>!G.title&&!G.P?.busy,phone:isPhone,cost:()=>F.cpu||0,
  // 改大小會先清空畫布，要等下一格開始畫之前才改，不然會閃一下
  set(q,rs){const go=()=>{F.want=()=>{if(q!==X.q)g.setQ(q);scale(rs);keep()}};q!==X.q?Wm.prep(q).then(go):go()},
  tip(k,f){f=Math.round(f);if(k=='lock')ui.toast(X.q>0?`這台跑「${QN[X.q]}」大約 ${f} 幀。到設定把畫質改成「自動」會順很多`:`大約只有 ${f} 幀。設定裡可以看是不是沒用到顯示卡`);else if(k=='down'){if(!F.told){F.told=1;ui.toast('為了順暢，已自動調低畫質')}}else if(k=='floor'&&!isPhone)ui.toast('已經調到最省，還是跑不順。設定裡可以看是不是沒用到顯示卡')}});
@@ -108,7 +108,7 @@ G.hooks.autoQ=()=>{delete G.M.q;g.saveMeta();if(X.soft||isPhone){g.setQ(X.soft?0
 async function bench(){if(isPhone||X.gpu.soft)return;const gl=X.r.getContext(),px=new Uint8Array(4),one=()=>{const a=performance.now();render();gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px);return performance.now()-a},t=()=>{one();one();let m=1e9;for(let i=0;i<4;i++){m=Math.min(m,one());if(m>120)break}return m},e=16.7,fit=(m,k,f)=>Math.max(f,Math.min(1,Math.sqrt(k*e/m)));
  try{if((X.rs||1)<1)scale(1);await Wm.prep();let m=t();F.b=[[X.q,+m.toFixed(1)]];const to=async q=>{g.setQ(q);scale(1);await Wm.prep();m=t();F.b.push([q,+m.toFixed(1)])};
   if(X.q==0&&m<e*.4){await to(1);if(m>e*.95)await to(0)}if(X.q==1&&m<e*.24){await to(2);if(m>e*.62)await to(1)}else if(X.q==2&&m>e*.95)await to(1);if(X.q==1&&m>e*1.7)await to(0);const r=fit(m,X.q>1?.62:.7,[.55,.6,.7][X.q]);if(r<.97)scale(r)}catch(e){console.error(e)}F.q=X.q;F.rs=X.rs;keep()}
-function diag(ms){const f=$('#fps');if(!f)return;const s=!!G.M.sf&&!G.title;f.hidden=!s;X.diag=s;if(!s)return;F.cpu=F.cpu==null?ms:F.cpu+(ms-F.cpu)*.05;if((F.dt=(F.dt||0)+1)%20)return;const c=X.r.domElement;f.textContent=`${Math.round(F.fps)} 幀・${QN[X.q]}・${c.width}×${c.height}・${X.gms!=null?`顯示卡 ${X.gms.toFixed(1)}・`:''}程式 ${F.cpu.toFixed(1)} 毫秒・螢幕 ${Math.round(F.hz)}Hz${X.gpu.name?'・'+X.gpu.name:''}`}
+function diag(ms){F.cpu=F.cpu==null?ms:F.cpu+(ms-F.cpu)*.05;const f=$('#fps');if(!f)return;const s=!!G.M.sf&&!G.title;if(f.hidden===s)f.hidden=!s;X.diag=s;if(!s)return;if((F.dt=(F.dt||0)+1)%20)return;const c=X.r.domElement;f.textContent=`${Math.round(F.fps)} 幀・${QN[X.q]}・${c.width}×${c.height}・${X.gms!=null?`顯示卡 ${X.gms.toFixed(1)}・`:''}程式 ${F.cpu.toFixed(1)} 毫秒・螢幕 ${Math.round(F.hz)}Hz${X.gpu.name?'・'+X.gpu.name:''}`}
 function frame(t){requestAnimationFrame(frame);if(self.__hold)return;if(!F.beat(t))return;const ms=t-last;last=t;const a=performance.now();const w=F.want;F.want=null;w?.();step(Math.max(0,Math.min(.05,ms/1000)));{const c=performance.now()-a;diag(c);Wm.idle(G.title,G.paused,c)}if(!document.hidden&&ms<700)F.frame(ms)}
 
 // 標題背景：黃昏的家

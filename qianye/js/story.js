@@ -200,7 +200,7 @@ export function tick(dt){const S=G.S,P=G.P;if(!S||G.title||!PL)return;if(was!==S
    const q=get(k);if(G.auth&&q){const p=ST[k].tick?.(q);if(p)set(k,p)}if(q&&live())ST[k].fin?.(q)}
   const w=new Set();for(const[k,p,q]of points()){const a=PL[p.at];if(un||Math.hypot(a[0]-P.x,a[1]-P.z)>62)continue;const id=k+p.k;w.add(id);if(!PM.has(id)){const v=showP(id,p,q);if(v)PM.set(id,v)}}for(const[id,v]of PM)if(!w.has(id)){hideP_(v);PM.delete(id)}
   // 風聲：到了那一天，慢慢聽說鎮上還有誰
-  if(live()&&!G.atk&&!G.paused&&!un&&!P.dead&&(rT-=.5)<0){rT=rn(70,130);const L=KEYS.filter(k=>S.day>=ST[k].day&&s_(k)<0&&!S.flags['ru_'+k]);if(L.length&&S.day>=1&&hour()>7&&hour()<22){const k=L.sort((a,b)=>ST[a].day-ST[b].day||(ST[b].L-ST[a].L))[0];S.flags['ru_'+k]=1;G.ui.banner('聽說',ST[k].rum,false,7200);S.log.push([S.day,ST[k].rum]);sfx('radio',.35)}}}
+  if(live()&&!G.atk&&!G.paused&&!un&&!P.dead&&(rT-=.5)<0&&!G.Z.some(z=>!z.dead&&z.mode==2&&z.pd<18)){rT=rn(70,130);const L=KEYS.filter(k=>S.day>=ST[k].day&&s_(k)<0&&!S.flags['ru_'+k]);if(L.length&&S.day>=1&&hour()>7&&hour()<22){const k=L.sort((a,b)=>ST[a].day-ST[b].day||(ST[b].L-ST[a].L))[0];S.flags['ru_'+k]=1;G.ui.banner('聽說',ST[k].rum,false,7200);S.log.push([S.day,ST[k].rum]);sfx('radio',.35)}}}
  // 半夜響的公用電話
  {const a=PL.ph,q=get('ph')||{s:-1},d=Math.hypot(a[0]-P.x,a[1]-P.z);loop('ring',live()&&!G.un&&d<46&&ST.ph.ring(q)&&!G.paused?.5*(1-d/46)**1.4:0)}
  for(const m of V.values())m.update(dt)}
