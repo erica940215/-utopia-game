@@ -39,6 +39,8 @@ export const home=()=>all().filter(p=>p.st=='home');
 export const lives=()=>all().filter(p=>p.st=='home'||p.st=='out');
 export const full=()=>all().length>=MAX;
 const at=()=>people().some(p=>inH(p.x,p.z,3));
+// 第二棟房子（放了信標的那一棟），由 camp.js 填
+export const H2={b:null},inB=(b,x,z,r=0)=>!!b&&x>b.x0-r&&x<b.x1+r&&z>b.z0-r&&z<b.z1+r,hOf=p=>p?.h2&&H2.b||TN.home;
 export const inH=(x,z,r=0)=>{const b=TN.home;return x>b.x0-r&&x<b.x1+r&&z>b.z0-r&&z<b.z1+r};
 export function init(S){Wh.setMouths(()=>on()?lives().reduce((s,p)=>s+(p.t=='eat'?1.35:1),0):0);S.lh??=G.M.lh??1;S.fam=S.fam||{};S.fr=S.fr||{};S.fq=S.fq||{};S.fl=S.fl||[];S.fe=S.fe||0}
 
@@ -55,9 +57,10 @@ const log=t=>{const S=G.S;S.log.push([Math.max(0,S.day),t]);if(S.log.length>90)S
 const once=(k,t,bad)=>{const S=G.S;if(S.flags['f_'+k]===S.day)return;S.flags['f_'+k]=S.day;tell(t,1,bad)};
 
 // ---- 床：玩家自己留一張（多人就多留幾張），其他給家人
-export function furn(){const L=[];for(const f of TN.home.fur)if(!f.gone)L.push({id:f.id,t:f.t,x:f.x,z:f.z,r:f.r,hw:f.hw,hd:f.hd});for(const b of G.B)if(b.t=='fur'&&b.hp>0&&inH(b.x,b.z,1))L.push({id:b.fid||'b'+b.id,t:b.ft,x:b.x,z:b.z,r:b.r*Math.PI/2,hw:b.hw,hd:b.hd});return L}
-export function beds(L=furn()){const o=[];for(const f of L){const s=FT[f.t]?.sleep;if(!s)continue;const n=f.t=='bedk'||f.t=='bunk'?2:1;for(let i=0;i<n;i++)o.push({f,s,i})}o.sort((a,b)=>b.s-a.s||(a.f.id<b.f.id?-1:1));const own=o.findIndex(b=>b.f.id.startsWith(TN.home.id));/* 原本那張床是你的 */if(own>0)o.unshift(...o.splice(own,1));return o.slice(1+G.mates.length)}
-export function bedOf(p,L){const b=beds(L),i=lives().indexOf(p);return i>=0?b[i]||null:null}
+export function furn(h=TN.home){const L=[];for(const f of h.fur)if(!f.gone)L.push({id:f.id,t:f.t,x:f.x,z:f.z,r:f.r,hw:f.hw,hd:f.hd});for(const b of G.B)if(b.t=='fur'&&b.hp>0&&inB(h,b.x,b.z,1))L.push({id:b.fid||'b'+b.id,t:b.ft,x:b.x,z:b.z,r:b.r*Math.PI/2,hw:b.hw,hd:b.hd});return L}
+export function beds(L=furn(),h=TN.home){const o=[];for(const f of L){const s=FT[f.t]?.sleep;if(!s)continue;const n=f.t=='bedk'||f.t=='bunk'?2:1;for(let i=0;i<n;i++)o.push({f,s,i})}o.sort((a,b)=>b.s-a.s||(a.f.id<b.f.id?-1:1));const own=o.findIndex(b=>b.f.id.startsWith(TN.home.id));/* 原本那張床是你的 */if(h!==TN.home)return o;if(own>0)o.unshift(...o.splice(own,1));return o.slice(1+G.mates.length)}
+export const bedAll=()=>{const q=lives(),a=beds().length,b=H2.b?beds(furn(H2.b),H2.b).length:0,n=q.filter(p=>p.h2&&H2.b).length;return{n:a+b,lack:Math.max(0,q.length-n-a)+Math.max(0,n-b)}};
+export function bedOf(p,L){const h=hOf(p),b=beds(L||furn(h),h),i=lives().filter(q=>hOf(q)===h).indexOf(p);return i>=0?b[i]||null:null}
 
 // ---- 能力。專長的事 2 倍
 export const task=p=>{if(p.k!='auto')return p.k;const t=JB[p.j].t;if(t!='help')return t;const L=home();return L.some(q=>q!==p&&task1(q)=='cook')?'farm':'cook'};
@@ -135,7 +138,7 @@ function gone(p){const S=G.S;delete S.fam[p.id];if(S.fq.a==p.id||S.fq.b==p.id)S.
 // ---- 吵架
 const WHY=[['p','誰把最後一罐水蜜桃吃掉了'],['p','半夜打呼太大聲'],['p','碗到底該誰洗'],['p','誰又忘了關門'],['p','電視要看哪一台'],['p','誰用掉了熱水'],['f','誰多拿了一份吃的'],['b','今天換誰睡床'],['g','守夜的時候誰睡著了'],['s','垃圾要不要丟進堆肥桶']];
 export const quarrel=()=>{const q=G.S?.fq;return q?.a&&get(q.a)&&get(q.b)?q:null};
-function brawl(h){const S=G.S;const q=quarrel();if(q){if(S.min>=q.e)blow(q);return}if(q!==null||S.fq.a)S.fq={};if(![9,13,17,20].includes(h)||G.atk)return;const L=home().filter(p=>p.ij<2);if(L.length<2)return;const av=L.reduce((s,p)=>s+p.md,0)/L.length;let c=.07+(av<42?.16:av<55?.05:0)-(L.some(p=>p.j=='teach')?.04:0);
+function brawl(h){const S=G.S;const q=quarrel();if(q){if(S.min>=q.e)blow(q);return}if(q!==null||S.fq.a)S.fq={};if(![9,13,17,20].includes(h)||G.atk)return;const L=home().filter(p=>p.ij<2&&!p.h2);if(L.length<2)return;const av=L.reduce((s,p)=>s+p.md,0)/L.length;let c=.07+(av<42?.16:av<55?.05:0)-(L.some(p=>p.j=='teach')?.04:0);
  const T_=[];for(let i=0;i<L.length;i++)for(let j=i+1;j<L.length;j++){const a=L[i],b=L[j],n=t=>(a.t==t?1:0)+(b.t==t?1:0);T_.push([1+n('hot')*1.6+n('loud')*1.2-n('calm')*.45-n('lazy')*.4+Math.max(0,-rel(a,b))*.03,a,b])}c*=Math.min(2.2,Math.max(...T_.map(t=>t[0]))*.7)*[.8,1,1.15,.45][S.diff];if(Math.random()>c)return;let r=Math.random()*T_.reduce((s,t)=>s+Math.max(.1,t[0]),0),P_=T_[0];for(const t of T_){r-=Math.max(.1,t[0]);if(r<=0){P_=t;break}}const[,a,b]=P_;start(a,b)}
 export function start(a,b){const S=G.S,av=(a.fd+b.fd)/2;const w=pick(WHY.filter(w=>w[0]=='p'||w[0]=='f'&&av<55||w[0]=='b'&&(!bedOf(a)||!bedOf(b))||w[0]=='g'&&(task(a)=='guard'||task(b)=='guard')));S.fq={a:a.id,b:b.id,w:w[1],t:Math.round(S.min),e:Math.round(S.min+170)};tell(`${a.n}和${b.n}吵起來了，為了${w[1]}`,1,1);G.hooks.nw?.('fight',{a:a.n,b:b.n,w:w[1]})}
 function blow(q){const S=G.S,a=get(q.a),b=get(q.b);S.fq={};relAdd(a,b,-18);for(const p of[a,b])p.md=Math.max(0,p.md-10);const tc=home().find(p=>p.j=='teach'&&p!==a&&p!==b);if(tc&&Math.random()<.6){relAdd(a,b,14);return tell(`${tc.n}勸了很久，${a.n}和${b.n}總算不吵了`)}if(Math.random()<(rel(a,b)<-40?.45:.12)+(a.t=='hot'||b.t=='hot'?.2:0)&&S.diff!=3){const l=a.t=='hot'?b:b.t=='hot'?a:pick([a,b]);if(!l.ij)hurt(l,1,1);return tell(`${a.n}和${b.n}打起來了，${l.n}受了點傷`,1,1)}tell(`${a.n}和${b.n}吵完了，誰也不理誰`)}
@@ -189,7 +192,8 @@ function exec(m){const S=G.S,p=get(m.i);switch(m.a){
  case'gift':if(p){p.md=Math.min(100,p.md+m.v);p.gf=S.day}return;
  case'heal':if(p){p.tr=1;p.hp=Math.min(100,p.hp+(m.k=='aid'?40:14));if(m.k=='aid'&&p.ij>1)p.ij=1;if(p.st=='down'){p.st='fol';p.fo=m.by;p.ij=1;p.hp=Math.max(p.hp,34)}}return;
  case'fol':if(p&&p.st=='home'){p.st='fol';p.fo=m.by;p.x=F2(m.x);p.z=F2(m.z);G.hooks.famsync?.()}return;
- case'stay':if(p&&p.st=='fol'){p.st='home'}return;
+ case'stay':if(p&&p.st=='fol'){p.st='home';p.h2=m.h?1:0;if(p.d==null){p.st='fol';arrive(p)}G.hooks.famsync?.()}return;
+ case'mvh':if(p&&p.st=='home'&&(H2.b||p.h2)){p.h2=p.h2?0:1;if(S.fq.a==p.id||S.fq.b==p.id)S.fq={};G.hooks.famgone?.(p.id);G.hooks.famsync?.();tell(`${p.n}搬到${p.h2?'第二棟房子':'住家'}了`,1)}return;
  case'kick':if(p){for(const q of home())if(q!==p)q.md=Math.max(0,q.md-6-Math.max(0,rel(p,q))*.1);tell(`${p.n}離開了`);log(`你請${p.n}（${JB[p.j].n}）離開了。`);gone(p)}return;
  case'calm':{const q=quarrel();if(!q)return;const a=get(q.a),b=get(q.b);S.fq={};if(m.k=='both'){if(m.ok){relAdd(a,b,10);a.md=Math.min(100,a.md+6);b.md=Math.min(100,b.md+6);tell(`你把${a.n}和${b.n}勸開了`)}else{relAdd(a,b,-6);a.md-=3;b.md-=3;tell(`${a.n}和${b.n}閉嘴了，但是還在生氣`)}}else{const w=m.k=='a'?a:b,l=m.k=='a'?b:a;w.md=Math.min(100,w.md+9);l.md=Math.max(0,l.md-11);relAdd(a,b,-7);tell(`你站在${w.n}這邊，${l.n}氣沖沖走開`)}return}
  case'eat':S.fe=m.v?1:0;return}}
@@ -210,7 +214,7 @@ export const act={
  talk(p){const S=G.S,nw=p.tk!==S.day;if(nw){p.tk=S.day;run({a:'talk',i:p.id});S.mood=Math.min(100,S.mood+2)}return line(p)},
  gift(p,k){const v=giftV(k);if(!O.exact(k))return;O.payX(k);p.gf=G.S.day;run({a:'gift',i:p.id,v});sfx('pack',.6);g.say(`${p.n}：「${pick(['真的要給我嗎？','好久沒看到這個了。','你還記得我喜歡這個。'])}」`);G.ui.hud()},
  follow(p,x,z){if(all().filter(q=>q.st=='fol'&&q.fo==(G.net?.me||'H')).length>=TEAM)return g.say(`一次最多帶 ${TEAM} 個人`,1);run({a:'fol',i:p.id,x,z});g.say(`${p.n}跟著你走`)},
- stay(p){run({a:'stay',i:p.id});g.say(`${p.n}留在家裡`)},
+ stay(p){const h=inB(H2.b,G.P.x,G.P.z,4)&&!inH(G.P.x,G.P.z,4)?1:0;run({a:'stay',i:p.id,h});g.say(`${p.n}留在${h?'第二棟房子':'家裡'}`)},mvh(p){run({a:'mvh',i:p.id})},
  kick(p){run({a:'kick',i:p.id})},
  calm(k){const q=quarrel();if(!q)return;const L=home(),ok=Math.random()<.5+.045*lvl('aid')+(L.some(p=>p.j=='teach')?.2:0)+(G.S.mood>70?.1:0);run({a:'calm',k,ok});gain('aid',5);const a=get(q.a)?.n,b=get(q.b)?.n;g.say(k!='both'?`你站在${k=='a'?a:b}這邊`:ok?'兩個人都冷靜下來了':'兩個人不講話了，臉還是很臭',k=='both'&&!ok);sfx(ok?'ok2':'click',.6)},
  eat(v){G.S.fe=v?1:0;run({a:'eat',v})},

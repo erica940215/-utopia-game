@@ -33,6 +33,7 @@ import * as Fi from './fish.js';
 import * as D from './data.js';
 import {sfx,music} from './sfx.js';
 import * as Cl from './cloud.js';
+import * as Cp from './camp.js';
 import * as Rb from './rebuild.js';
 import {Link,Room,Track,myId,MAXG} from './net.js';
 import {RX} from './bus.js';
@@ -64,7 +65,7 @@ const W_=['diff','phase','day','rain','gridD','gridH','watD','pw','evac','fogS',
 const SEC={cont:()=>G.S.cont,ops:()=>G.S.ops,gone:()=>G.S.gone,fen:()=>G.S.fen,px:()=>G.S.px||(G.S.px={}),off:()=>G.S.off,hs:()=>G.S.hs||(G.S.hs={}),sr:()=>G.S.sr,sw:()=>G.S.sw||(G.S.sw={}),hm:()=>G.S.hm||(G.S.hm={}),rg:()=>G.S.rg,al:()=>G.S.al||(G.S.al={}),fam:()=>G.S.fam||(G.S.fam={}),fz:()=>G.S.fz||(G.S.fz={}),cars:()=>G.S.cars,
  build:()=>Object.fromEntries(G.B.map(b=>[b.id,row(b)])),
  flags:()=>{const o={};for(const k in G.S.flags)if(!g.PFL.has(k))o[k]=G.S.flags[k];return o},
- w:()=>{const o={};for(const k of W_)o[k]=k=='pw'?Math.round(G.S.pw):G.S[k];return o},j:()=>({log:G.S.log,hordes:G.S.hordes,mk:G.S.mk,fr:G.S.fr,fq:G.S.fq,fl:G.S.fl,dog:G.S.dog||0,bc:G.S.bc||[],rv:G.S.rv||0,v7:G.S.v7||0})};
+ w:()=>{const o={};for(const k of W_)o[k]=k=='pw'?Math.round(G.S.pw):G.S[k];return o},j:()=>({log:G.S.log,hordes:G.S.hordes,mk:G.S.mk,fr:G.S.fr,fq:G.S.fq,fl:G.S.fl,dog:G.S.dog||0,bc:G.S.bc||[],rv:G.S.rv||0,rv1:G.S.rv1||0,rv2:G.S.rv2||0,rv3:G.S.rv3||0,cps:G.S.cps||0,v7:G.S.v7||0})};
 const SK=['cont','ops','w','cont','build','flags','cont','ops','cont','cars','cont','gone','px','j','cont','fen','off','hs','rg','sr','sw','hm','al','fam','fz','j'];
 const QK=['r_bat','r_board','r_ant','disc1','disc2','disc3','c4','keyc','can','canred','mre','ramen','potato','flour','jam','pickle','water','soda','hammer','nails','wood'];
 function share(){const S=G.S,q={};for(const k of QK)if(S.inv[k]>0)q[k]=S.inv[k];const j=JSON.stringify(q);if(j!==N.qj){N.qj=j;G.ev({e:'qi',d:q})}const eq=eqCode(S.eq),lk=Lk.mine();if(eq+'|'+lk!==N.eqj){N.eqj=eq+'|'+lk;G.ev({e:'eq',q:eq,l:lk})}const w=S.way&&!S.way.auto?[S.way.x,S.way.z]:0,v=JSON.stringify(w);if(v!==N.wj){if(w||N.wj)G.ev({e:'wy',a:w});N.wj=v}}
@@ -121,7 +122,7 @@ const AP={
  cars(k,v){if(!v)return;G.S.cars[k]=v;C.applyCar(k,v)},
  flags(k,v){G.S.flags[k]=v;if(k=='gate'&&v&&!TN.gate.open)O.openGate()},
  w(k,v){const S=G.S;if(k=='phase'){if(S.phase=='prep'&&v!='prep')g.outbreak();return}if(k=='diff'){if(S.diff!==v){S.diff=v;for(const f of TN.fur.values())f._g=null;ui().toast('房主把難度改了')}return}if(k=='day'){const q=v>S.day&&S.day>0;if(q)g.spoil(true);S.day=v;if(q)Nw.morning();return}S[k]=v},
- j(k,v){if(k=='dog'||k=='rv')G.S[k]=v||null;else if(v)G.S[k]=v},
+ j(k,v){if(k=='dog'||/^rv\d?$/.test(k))G.S[k]=v||null;else if(v)G.S[k]=v},
  build(k,v){const S=G.S;let b=G.B.find(b=>String(b.id)===k);if(!v){if(b)O.rmBuild(b);return}if(!b){const n={...v,lit:v.lit?150:0};S.build.push(n);O.spawnBuild(n);if(Math.hypot(v.x-G.P.x,v.z-G.P.z)<30){sfx(v.t=='fur'?'drop':'build',.7,1,v.x,v.z);fx.dust(v.x,v.z,4)}return}
   const was=b.hp;if(v.lv!=b.lv){b.lv=v.lv;b.max=b.d.hp*(1+.5*((b.lv||1)-1))}b.hp=v.hp;b.wtr=v.wtr;b.og=v.og;b.gp=v.gp;b.fn=v.fn;b.dr=v.dr;b.fz=v.fz;b.an=v.an;b.fd=v.fd;b.wt=v.wt;b.pr=v.pr;b.mn=v.mn;b.bd=v.bd;b.ex=v.ex;b.us=v.us;b.fu=v.fu>0?Math.max(v.fu,Math.min(b.fu||0,v.fu)):0;if(b.crop!=v.crop||b.grow!=v.grow||b.wet!=v.wet||b.bg!=v.bg){b.crop=v.crop;b.grow=v.grow;b.wet=v.wet;b.bg=v.bg;if(b.pl)O.cropShow(b)}if(v.lit&&!(b.lit>0))b.lit=150;if(!v.lit&&b.lit>3)b.lit=0;if(b.hp<=0&&was>0)O.wreck(b,true);else if(b.hp>0&&was<=0){b.g.rotation.z=0;b.g.position.y=0;b.g.scale.y=1;if(b.c)b.c.off=false;for(const i of b.cl||[])Gd.setBrk(i,b);G.navT=0}else if(b.hp<was-1){b.shk=.15;sfx('wood2',.4,rn(.85,1.1),b.x,b.z)}}};
 function applyW(L_,l){const SH=l.SH,CH=l.CH;for(const[s,k,v]of L_){if(!AP[s]||HO(s,k)&&N.host)continue;const j=JSON.stringify(v),h=SH[s];if(h.get(k)===j)continue;
@@ -200,7 +201,7 @@ const EV={
  nz(m){L.noise(m.a[0],m.a[1],m.a[2],m.a[3])},
  zd(m){N.gone.add(m.i);if(N.gone.size>400)N.gone.delete(N.gone.values().next().value);const z=N.zm.get(m.i);if(!z||z.id!==m.i||z.dead)return;z.loot=m.l;z.down=z.ac==3?1:0;z.vx=z.vz=0;z.kx=m.x*2;z.kz=m.z*2;z.die(m.x,m.z);if(m.b===N.me&&!z.t.rat){G.hooks.nw?.('kill',{z});G.S.kills++;G.M.kills=(G.M.kills||0)+1;G.S.mood=Math.min(100,G.S.mood+.25)}},
  sr(m){const z=N.host?G.Z.find(z=>z.id===m.i):N.zm.get(m.i)||G.Z.find(z=>z.id===m.i);if(z&&z.id===m.i)z.sr=1},
- rv(m,M){rise(false);ui().toast((M?M.nm:'隊友')+'把你扶起來了')},
+ rv(m,M){rise(false);ui().toast((m.w||(M?M.nm:'隊友'))+'把你扶起來了')},
  me(m,M,l){if(N.host){(G.S.mates||(G.S.mates={}))[l.key||l.peer]=m.d;if(l.mate)m.d.no=l.mate.no}},
  hi(m,_,l){if(!N.host)return;l.rdy=false;if(l.mate)drop(l.mate);const S=G.S,st=S.mates||(S.mates={}),used=n=>G.mates.some(m=>m.no===n);
   // 用帳號認人，換手機進來角色也在。同一個帳號重複進來的那個改用裝置認
@@ -220,10 +221,10 @@ function drop(M){offCar(M);M.car=null;M.bye();const i=G.mates.indexOf(M);if(i>=0
 // ---- 倒下、扶起、在家醒來
 function down(){sfx('sting',.8);N.dn={t:45};document.querySelector('#down').hidden=false}
 function rise(q){if(!N.dn&&!G.P.dead)return;N.dn=null;document.querySelector('#down').hidden=true;const P=G.P,S=G.S;P.dead=false;P.one=null;P.inv=2.5;S.hp=Math.max(S.hp,35);for(const w of S.wounds){w.band=1;w.b=0}if(S.inf>=60)S.inf=55;S.food=Math.max(S.food,18);S.water=Math.max(S.water,18);S.st=50;ui().hud()}
-function respawn(){G.hooks.nw?.('fall');const P=G.P,S=G.S,it={...S.inv},sw=Ec.shadow(S.diff==3);for(const w of S.weps){if(w===sw)continue;const k=D.wkey(w);it[k]=(it[k]||0)+1;const am=WEAPONS[w.id].ammo;if(am&&w.mag)it[am]=(it[am]||0)+w.mag}if(Object.keys(it).length)g.dropAt(P.x,P.z,it).me=1;S.inv={};S.weps=[];S.cur=-1;P.setW();rise(true);S.inf=0;S.wounds=[];S.hp=60;S.en=Math.max(S.en,40);S.food=Math.max(S.food,40);S.water=Math.max(S.water,40);S.mood=Math.max(15,S.mood-20);const s=TN.start;P.x=s.x;P.z=s.z;P.vx=P.vz=0;Sw.sync();ui().fade(true,'……');setTimeout(()=>ui().fade(false),900);ui().banner('在家裡醒來',sw?`東西掉在倒下的地方，${WEAPONS[sw.id].n}被你的影子拿走了`:'身上的東西掉在倒下的地方')}
+function respawn(){G.hooks.nw?.('fall');const P=G.P,S=G.S,it={...S.inv},sw=Ec.shadow(S.diff==3);for(const w of S.weps){if(w===sw)continue;const k=D.wkey(w);it[k]=(it[k]||0)+1;const am=WEAPONS[w.id].ammo;if(am&&w.mag)it[am]=(it[am]||0)+w.mag}if(Object.keys(it).length)g.dropAt(P.x,P.z,it).me=1;S.inv={};S.weps=[];S.cur=-1;P.setW();rise(true);S.inf=0;S.wounds=[];S.hp=60;S.en=Math.max(S.en,40);S.food=Math.max(S.food,40);S.water=Math.max(S.water,40);S.mood=Math.max(15,S.mood-20);const s=Cp.at();P.x=s.x;P.z=s.z;P.vx=P.vz=0;Sw.sync();ui().fade(true,'……');setTimeout(()=>ui().fade(false),900);ui().banner(`在${s.n}醒來`,sw?`東西掉在倒下的地方，${WEAPONS[sw.id].n}被你的影子拿走了`:'身上的東西掉在倒下的地方')}
 
 // ---- 掛進主迴圈
-const tick=dt=>{N.at=now();if(N.host&&!G.title){const z=N.zz,h=String(N.sl||'');N.zz=sleepy();N.hd=held()?1:0;if(z!==N.zz||h!==String(N.sl||'')){if(G.sleep)ui().fade(true,N.zz?'睡覺中…':wtx());else if(N.zz)ui().toast('大部分的人睡了，時間快轉中')}}if(G.ride)G.P.ry=G.ride.r;if(N.dn){G.S.hp=0;const any=mates().length,up=mates().some(m=>!m.dead),t=!any?Math.min(N.dn.t,10):!up?Math.min(N.dn.t,8):N.dn.t;N.dn.t=t-dt;const e=document.querySelector('#down');e.children[1].textContent=Math.ceil(Math.max(0,N.dn.t));e.children[2].textContent=up?'等隊友過來扶你':'時間到會在家裡醒來';if(N.dn.t<=0)respawn()}
+const tick=dt=>{N.at=now();if(N.host&&!G.title){const z=N.zz,h=String(N.sl||'');N.zz=sleepy();N.hd=held()?1:0;if(z!==N.zz||h!==String(N.sl||'')){if(G.sleep)ui().fade(true,N.zz?'睡覺中…':wtx());else if(N.zz)ui().toast('大部分的人睡了，時間快轉中')}}if(G.ride)G.P.ry=G.ride.r;if(N.host&&!G.title&&G.S?.phase=='live'){/* 全滅保護 */const L=people(),all=L.length>1&&L.every(p=>p.dead);if(all&&!N.wp){N.wp=1;const v=G.S.v7||(G.S.v7={});v.wk=Math.round(G.S.min+720);g.wban('怪物變虛弱了','大家都倒下了。接下來十二個小時，所有怪物的數值少一成',false)}else if(!all)N.wp=0}if(N.host&&!G.title&&G.S?.phase=='live')for(const p of people()){if(!p.dead){p._rs=0;continue}if(p._rs)continue;p._rs=1;Rv.rescue(p,null)}if(N.dn){G.S.hp=0;const any=mates().length,up=mates().some(m=>!m.dead),t=!any?Math.min(N.dn.t,10):!up?Math.min(N.dn.t,8):N.dn.t;N.dn.t=t-dt;const e=document.querySelector('#down');e.children[1].textContent=Math.ceil(Math.max(0,N.dn.t));e.children[2].textContent=up?'等隊友過來扶你':'時間到會在家裡醒來';if(N.dn.t<=0)respawn()}
  if(N.on&&N.rdy){scan();if((N.sq=(N.sq||0)-dt)<0){N.sq=.6;share()}if(!N.host){if((N.pg=(N.pg||0)-dt)<0){N.pg=.4;for(let i=G.Z.length-1;i>=0;i--){const z=G.Z[i];if(z.net&&!z.t.hu&&!z.dead&&N.at-z.seen>Math.max(1100,N.link.iv*2.6)){N.zm.delete(z.id);z.remove();G.Z.splice(i,1)}}for(const c of[...G.cars])if(c.rem===1&&N.at-c.seen>Math.max(1500,N.link.iv*3))C.dropCar(c)}{/* 身上的東西一有變，一秒後就讓房主記住，突然斷線才不會少東西 */const q=G.S.weps.length+Object.values(G.S.inv).reduce((a,b)=>a+b,0)*8;if(q!==N.iq){N.iq=q;N.mt=Math.min(N.mt||6,1)}}if((N.mt=(N.mt||6)-dt)<0){N.mt=8;N.link.send({e:'me',d:g.packMe()})}}}
  // 對方的車
  for(const c of G.cars)if(c.rem&&c.ct){const q=c.ct.at((c.rem===2?c.lnk:N.link).view(),CB);if(q){c.x=q[0];c.z=q[1];c.r=q[2];C.place(c)}}};

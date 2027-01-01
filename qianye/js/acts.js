@@ -39,6 +39,7 @@ import * as Fm2 from './fmarket.js';
 import * as Mk from './market.js';
 import * as Hy from './homey.js';
 import * as Cu from './cure.js';
+import * as Cp from './camp.js';
 import * as Rb from './rebuild.js';
 import * as Ea from './east.js';
 import * as Sy from './story.js';
@@ -55,7 +56,7 @@ export function find(){const P=G.P,S=G.S,c=[];/* 翻到一半不能再按，不�
   if(q.op){const o=q.op;const d=Math.hypot(P.x-o.x,P.z-o.z);if(d<1.3+(o.w>2?.7:0)+(o.k=='win'&&here===o.b?.6:0)&&see(o.x,o.z,.5))add(d*(o.k=='win'?.8:.65),o.x,o.z,o.k=='win'?.3:G.Z.some(z=>!z.dead&&z.mode==2&&z.pd<12)?-.7:-.15,()=>opT(o),{x:o.x,z:o.z,hw:o.ax?(o.w||1)/2:.12,hd:o.ax?.12:(o.w||1)/2,y0:o.k=='win'?.9:0,h:o.k=='win'?2:2.15})}
   if(q.fence&&!q.fence.dead&&!q.fence.open){const f=q.fence;const[d,x,z]=near({x:f.x,z:f.z,hw:q.hw,hd:q.hd});if(d<.75&&see(x,z))add(d,x,z,.35,()=>fenceT(f))}});
  if(here)for(const f of here.fur)if(!f.gone&&FT[f.t].top){const[d,x,z]=near(f);if(d<1&&see(x,z,.3))add(d,x,z,.4,()=>furT(f),fbx(f))}
- for(const b of G.B){if(b.d.till){const d=Math.hypot(b.x-P.x,b.z-P.z);if(d<1.75)add(d*.45,b.x,b.z,Farm.urgent(b)?.12:.75,()=>bldT(b));continue}const[d,x,z]=near(b);if(d<1.02&&see(x,z))add(d,x,z,b.d.block?0:.35,()=>b.t=='fur'?furT({id:b.fid,t:b.ft,x:b.x,z:b.z,r:b.r*Math.PI/2,hw:b.hw,hd:b.hd,h:b.d.h,y:b.d.yo?O.hang(b.d,b.x,b.z,b.r):0},b):bldT(b),fbx(b,b.d.h))}
+ for(const b of G.B){if(b.d.till){const d=Math.hypot(b.x-P.x,b.z-P.z);if(d<1.75)add(d*.45,b.x,b.z,Farm.urgent(b)?.12:.75,()=>bldT(b));continue}const[d,x,z]=near(b);if(b.t=='tent'){if(d<1.25)add(d*.6,x,z,.1,()=>bldT(b));continue}if(d<1.02&&see(x,z))add(d,x,z,b.d.block?0:.35,()=>b.t=='fur'?furT({id:b.fid,t:b.ft,x:b.x,z:b.z,r:b.r*Math.PI/2,hw:b.hw,hd:b.hd,h:b.d.h,y:b.d.yo?O.hang(b.d,b.x,b.z,b.r):0},b):bldT(b),fbx(b,b.d.h))}
  for(const k of G.cars){if(k.ai||Math.abs(k.x-P.x)>6||Math.abs(k.z-P.z)>6)continue;const d=carDist(P,k);if(d<(k.d.boat?2.2:1.15)&&(k.d.boat||see(k.x,k.z,1.4)))add(k.d.boat?d*.5:d,k.x,k.z,k.d.boat?-.3:.1,()=>carT(k),{x:k.x,z:k.z,hw:Math.max(k.hw,Math.abs(Math.sin(k.r))*k.hl),hd:Math.max(k.hw,Math.abs(Math.cos(k.r))*k.hl),y0:0,h:1.5})}
  for(const z of G.Z)if(z.dead&&z.dt>.8&&Math.hypot(z.x-P.x,z.z-P.z)<1.35&&!z.sr)add(Math.hypot(z.x-P.x,z.z-P.z),z.x,z.z,.3,()=>corpseT(z));
  for(const d of S.drops)if(Math.hypot(d.x-P.x,d.z-P.z)<1.3)add(Math.hypot(d.x-P.x,d.z-P.z)*.6,d.x,d.z,-.1,()=>({x:d.x,z:d.z,y:.4,n:'地上的東西',acts:[{n:'查看',do:()=>G.ui.open('cont',{id:'d'+d.id,n:'地上',cap:999,drop:d})}]}));
@@ -111,7 +112,7 @@ function coreT0(f,b){const S=G.S;if(!f.core||S.flags.root)return{x:f.x,z:f.z,y:1
 // 對準座位：挑離自己最近的一格坐下
 export function sitOn(f){const P=G.P,q=SEAT[f.t];if(!q)return;let r=f.r;/* 沒有椅背的長椅：從哪一側走過來就面向哪一側 */if(f.t=='bench'&&(P.x-f.x)*Math.sin(r)+(P.z-f.z)*Math.cos(r)<-.05&&!Gd.blocked(f.x-Math.sin(r)*.75,f.z-Math.cos(r)*.75))r+=Math.PI;const s=Math.sin(r),c=Math.cos(r),z=q.f-.1;let b=null,bd=1e9;for(const u of q.s){const x=f.x+u*c+z*s,y=f.z-u*s+z*c,d=Math.hypot(x-P.x,y-P.z);if(d<bd){bd=d;b=[x,y]}}P.seat(b[0],b[1],r,q.h-.43)}
 export function layOn(f){const P=G.P,q=LAY[f.t];if(!q)return;const s=Math.sin(f.r),c=Math.cos(f.r);const r=f.r+(q[3]?Math.PI/2:0);const u=Math.abs((P.x-f.x)*c-(P.z-f.z)*s)>.01&&q[0]?Math.sign((P.x-f.x)*c-(P.z-f.z)*s)*Math.abs(q[0]):q[0];P.seat(f.x+u*c+q[1]*s+Math.sin(r)*LYO,f.z-u*s+q[1]*c+Math.cos(r)*LYO,r,q[2],{lay:1})}
-const LYO=0;
+const LYO=0;G.hooks.sleep=(q,f)=>sleep(q,f);
 export function sleep(q,f,c){const S=G.S;if(!g.live())return say('沒時間睡。晚上七點，一切就會開始。',1);if(g.nearDanger(20))return say('附近有殭屍，睡不著',1);if(G.atk)return say('屍群就在外面！',1);if(S.en>85)return say('還不睏',1);if(S.wounds.some(w=>!w.band&&w.b>.04))return say('先包紮傷口，睡著會流血過多',1);if(f)layOn(f);if(c&&G.ride!==c)C.ride(c);G.sleep={q,car:c?1:0};G.ui.fade(true,G.net?.on&&!G.net.bothSleep()?G.net.wtx():'睡覺中…')}
 const NEWS=['主播：「醫院表示急診不尋常地擁擠，民眾請多喝水。」','主播：「恆生生技否認實驗室外洩，股價下跌四成。」','氣象：「今晚七點過後有霧，請減速慢行。」','快訊：「第三小學球場今晚作為軍方直升機臨時起降點。」'];
 function tv(f){const S=G.S,h=Math.floor(g.now()/60);const l={x:f.x,y:1.1,z:f.z,i:9,r:6,c:0x9fc4ff,always:1,flick:1,core:1};G.lamps.push(l);const end=()=>{const i=G.lamps.indexOf(l);if(i>=0)G.lamps.splice(i,1)};g.pass(30,'看電視',()=>{end();S.mood=Math.min(100,S.mood+8);if(!g.live())return say(pick(NEWS));const p={9:['cook','烹飪節目'],10:['cook','烹飪節目'],13:['carp','木工時間'],14:['carp','木工時間'],17:['farm','農村曲'],18:['farm','農村曲'],20:['aid','急救教室'],21:['mech','黑手人生']}[h];if(p&&S.flags.tv!=S.day*100+h){S.flags.tv=S.day*100+h;gain(p[0],22);say(`重播的${p[1]}。學到一些東西`)}else say('緊急廣播：「請留在室內，等待救援。」')},{anim:G.P.sit?'Sitting_Idle_Loop':'Idle_FoldArms_Loop',no:end,sit:1})}
@@ -153,7 +154,7 @@ function carT(c){if(c.d.boat)return Bo.target(c);const S=G.S,P=G.P,L_=[],prep=!g
 export function hotwire(){const c=G.drv,S=G.S;if(!c)return;if(c.key){if(c.fuel<=0)return say('油箱是空的',1);if(c.hp<=0)return say('引擎壞了',1);c.on=!c.on;sfx(c.on?'crank':'click',.7);return}if(!O.tool('sdriver')&&lvl('mech')<2)return say('接線要螺絲起子（或機械 2 級）',1);G.P.busy=null;g.busy(3.4-.22*lvl('mech'),'接線發動',()=>{if(!G.drv)return;if(Math.random()<.5+.1*lvl('mech')){c.key=2;gain('mech',12);if(c.fuel>0&&c.hp>0){c.on=true;sfx('crank',.8)}say('發動了！');C.saveCar(c)}else{gain('mech',4);say('火花一閃，沒接上。再試一次',1);G.nz(c.x,c.z,8,'step');if(c.alarm&&Math.random()<.5)C.alarm(c)}G.ui.carUI()},{hold:1})}
 
 // ---- 自己蓋的東西
-function bldT(b){const S=G.S,L_=[],d=b.d;const q=(n,do_,off)=>L_.push({n,do:do_,off:off||null});
+function bldT(b){const S=G.S,L_=[],d=b.d;const q=(n,do_,off)=>L_.push({n,do:do_,off:off||null});if(d.camp){Cp.acts(b,q);return{x:b.x,z:b.z,y:1,n:b.t=='beacon'?'庇護所信標':'帳篷',acts:L_}}
  if(b.t=='bear'&&b.us)q('重新打開',()=>g.busy(1.6,'打開捕獸夾',()=>{b.us=0;b.uso=null;sfx('latch',.8);gain('mech',2)},{anim:'Fixing_Kneeling'}));if(b.t=='flmt')q(b.fu>0?`看油量（還能噴 ${Math.ceil(b.fu)} 秒）`:'加一桶汽油',()=>{if(b.fu>30)return say('還夠用');O.pay({fuel:1});O.give('jerry');b.fu=(b.fu||0)+60;sfx('water',.8);say('噴火塔加滿了')},b.fu>30||O.has('fuel')?null:'要一桶汽油');
  if(b.hp<b.max*.95&&b.t!='mine'){const m=d.cost.metal||d.cost.parts?'metal':d.cost.wire?'wire':d.cost.sand?'sand':'wood';q(`修理（${ITEMS[m].n} 1）`,()=>g.busy(1.4,'修理'+d.n,()=>{O.pay({[m]:1});O.fixBuild(b);gain('carp',3);G.ui.hud()},{anim:'Fixing_Kneeling'}),O.has(m)?null:`要 1 ${ITEMS[m].n}`)}
  if(d.k=='防禦'){const e=Fx.groups().find(e=>e.t==b.t);if(e&&(e.L.length>1||e.L[0]!==b))q(Fx.btnTxt(e),()=>Fx.run(b.t),O.has1(e.m)?null:`要有${ITEMS[e.m].n}`)}

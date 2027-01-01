@@ -9,7 +9,7 @@ import * as O from './ops.js';
 import * as g from './game.js';
 import * as L from './life.js';
 import * as C from './cars.js';
-import * as Rv from './rival.js';
+import {A0 as Rv} from './rival.js';
 import * as Ci from './cinema.js';
 import * as Mn from './mini.js';
 import {ask,tell,RX,v7} from './bus.js';

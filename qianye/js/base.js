@@ -1,5 +1,7 @@
 // 地下室：少數房子有，老兵的家一定有。房間和下水道在同一層（z 加上 UZ），但互相不通。
 // 有兩條路：屋裡的地板門（爬梯），還有屋外往下的車道（鐵捲門，車子開得進去）
+import {LOOK} from './looks.js';
+export {LOOK};
 import {A,T,Batch,surf,prop} from './assets.js';
 import {X,cutMat,cutProp,camShift,fx,puff,isPhone,calm} from './gfx.js';
 import {G,rn,pick,clamp,people,minD,late,gain,PX} from './actors.js';
@@ -159,10 +161,6 @@ function mat(){if(GM)return GM;const m=mats();const k=aoKit();const sh=k.m.cone.
   wa:{home:cutMat('plaster',{color:0xdcd8ca}),work:cutMat('concrete',{color:0xc9c4b6}),wine:cutMat('brick',{color:0xb58a6c}),prep:cutMat('concrete',{color:0xb9beb4}),laun:cutMat('tilew',{color:0xcdd5d2}),nest:cutMat('brick',{color:0x9a8f80}),grow:cutMat('plaster',{color:0xd4d9cb}),game:cutMat('siding',{color:0xb08a62}),junk:cutMat('concrete',{color:0xb8ad98})},
   w2:cutMat('concrete',{color:0xb8b4a7}),dgf:surf('ground',{color:0x8a6c58,wet:'0.'}),dgw:cutMat('concrete',{color:0x8c6b4e}),dgp:cutMat('wood',{color:0xb08a5e}),ln:surf('plaster',{color:0xd9b23a,wet:'.7'}),sk:cutMat('plaster',{color:0x5c6a63})}}
 // ---- 自己的地下室可以換樣子：牆面、地板、天花板。存在 S.sw.lk，隊友看到的也一樣
-export const LOOK={
- w:[['白灰泥','plaster','#dcd8ca'],['水泥','concrete','#c9c4b6'],['紅磚','brick','#b58a6c'],['白磚','brick','#d8d2c6'],['木板','siding','#b08a62'],['深色木板','siding','#6d5236'],['白瓷磚','tilew','#cdd5d2'],['藍瓷磚','tilew','#8fb0c0'],['米黃灰泥','plaster','#e0c896'],['墨綠灰泥','plaster','#6f8468'],['暖紅灰泥','plaster','#b87a64'],['岩石','paving','#8f8a80'],['土牆木樁','soil','#8c6b4e']],
- f:[['水泥','concrete','#bab6aa'],['深色水泥','concrete','#7c7a74'],['木地板','floor','#c8a878'],['深色木地板','floor','#7a5a3c'],['石板','paving','#9c8f7c'],['白瓷磚','tilew','#c4ccca'],['花磚','tile','#d0c8b8'],['紅地毯','carpet','#9a4a42'],['藍地毯','carpet','#4a627e'],['米色地毯','carpet','#b8a68a'],['泥土','ground','#8a6c58']],
- c:[['水泥','concrete','#b8b4a7'],['白灰泥','plaster','#e6e2d6'],['木板','siding','#a8845c'],['深色木板','siding','#5e4630'],['黑色','plaster','#3a3c3e'],['天空藍','plaster','#a8c4d4'],['鐵皮','corr','#a8aeb0'],['土頂木樑','soil','#8c6b4e']]};
 export const look=()=>{const a=String(G.S?.sw?.lk||'0.0.0').split('.').map(Number);return{w:LOOK.w[a[0]]?a[0]:0,f:LOOK.f[a[1]]?a[1]:0,c:LOOK.c[a[2]]?a[2]:0}};
 export function setLook(k,i){const l=look();if(!LOOK[k]?.[i])return;l[k]=i;(G.S.sw||(G.S.sw={})).lk=[l.w,l.f,l.c].join('.')}
 const LKM=new Map(),lkm=(k,i)=>{const e=LOOK[k][i],id=k+i;let m=LKM.get(id);if(m)return m;const c={color:parseInt(e[2].slice(1),16)};m=e[1]=='soil'?mat().dgw:k=='f'?e[1]=='ground'?mat().dgf:surf(e[1],e[1]=='concrete'?{...c,wet:'.7'}:c):cutMat(e[1],c);LKM.set(id,m);return m};

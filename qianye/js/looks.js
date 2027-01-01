@@ -1,0 +1,10 @@
+// 牆、地板、天花板可以換的樣子：地下室一組（LOOK），地面上的房間一組（RL）
+export const LOOK={
+ w:[['白灰泥','plaster','#dcd8ca'],['水泥','concrete','#c9c4b6'],['紅磚','brick','#b58a6c'],['白磚','brick','#d8d2c6'],['木板','siding','#b08a62'],['深色木板','siding','#6d5236'],['白瓷磚','tilew','#cdd5d2'],['藍瓷磚','tilew','#8fb0c0'],['米黃灰泥','plaster','#e0c896'],['墨綠灰泥','plaster','#6f8468'],['暖紅灰泥','plaster','#b87a64'],['岩石','paving','#8f8a80'],['土牆木樁','soil','#8c6b4e']],
+ f:[['水泥','concrete','#bab6aa'],['深色水泥','concrete','#7c7a74'],['木地板','floor','#c8a878'],['深色木地板','floor','#7a5a3c'],['石板','paving','#9c8f7c'],['白瓷磚','tilew','#c4ccca'],['花磚','tile','#d0c8b8'],['紅地毯','carpet','#9a4a42'],['藍地毯','carpet','#4a627e'],['米色地毯','carpet','#b8a68a'],['泥土','ground','#8a6c58']],
+ c:[['水泥','concrete','#b8b4a7'],['白灰泥','plaster','#e6e2d6'],['木板','siding','#a8845c'],['深色木板','siding','#5e4630'],['黑色','plaster','#3a3c3e'],['天空藍','plaster','#a8c4d4'],['鐵皮','corr','#a8aeb0'],['土頂木樑','soil','#8c6b4e']]};
+export const RL={
+ w:[...LOOK.w.filter(e=>e[1]!='soil'),['淺藍灰泥','plaster','#a8c0cc'],['淡粉灰泥','plaster','#dcb8b4'],['檸檬黃灰泥','plaster','#e8d88a'],['紫灰灰泥','plaster','#9a8ea8'],['白木板','siding','#dcd6c8'],['灰木板','siding','#8c8f8c'],['黑磚','brick','#4a4a4c'],['鐵皮','corr','#a8aeb0'],['粉紅瓷磚','tilew','#d8a8b0'],['薄荷瓷磚','tilew','#9ccab4']],
+ f:[...LOOK.f.filter(e=>e[1]!='ground'),['灰木地板','floor','#a09a90'],['黑木地板','floor','#4a3a2e'],['橡木人字紋','wood','#c09a68'],['黑白花磚','tile2','#c8c8c4'],['黑瓷磚','tilew','#4a4e52'],['綠地毯','carpet','#5a7a58'],['紫地毯','carpet','#6a5278'],['灰地毯','carpet','#8a8a8c']],
+ c:[...LOOK.c.filter(e=>e[1]!='soil'),['米白','plaster','#f0ead8'],['淡黃','plaster','#e8dca0'],['淡粉','plaster','#e4c4c0'],['白木板','siding','#dcd6c8'],['紅磚','brick','#b58a6c']],
+ e:[['白木板','siding','#e0dacb'],['黃木板','siding','#d8bf7a'],['藍木板','siding','#6f8ea6'],['綠木板','siding','#6e8a68'],['紅木板','siding','#9a4f42'],['深棕木板','siding','#5e4630'],['紅磚','brick','#b58a6c'],['白磚','brick','#d8d2c6'],['黑磚','brick','#4a4a4c'],['白灰泥','plaster','#e6e2d6'],['米黃灰泥','plaster','#e0c896'],['水泥','concrete','#b0aca0'],['鐵皮','corr','#9aa2a6']]};
