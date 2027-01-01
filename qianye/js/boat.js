@@ -19,7 +19,7 @@ export const get=()=>G.cars.find(c=>c.d.boat);
 export const mine=()=>{const c=G.drv||G.ride;return c?.d.boat?c:null};
 export const on=()=>!!mine();
 export const ready=()=>{const f=G.S.flags;return !!(f.bt1&&f.bt2&&f.bt3)};
-const sea=(x,z)=>Wt.sd(Wt.SEA,x,z);
+const sea=(x,z)=>Wt.sdb(x,z); // 月牙灣的淺灘太淺，船開不進去
 // 離岸多遠：0 近海，1 深海
 export const off=(c=mine())=>c?Math.max(0,sea(c.x,c.z)):0;
 export const far=(c=mine())=>clamp((off(c)-60)/230,0,1);
@@ -32,11 +32,11 @@ export const home=c=>DIR[Math.round(Math.atan2(DOCK[0]-c.x,DOCK[1]-c.z)/(PI/4)+8
 export const hud=c=>{const d=off(c);return `${zone(d)}　離岸 ${Math.round(d)} 公尺${d>30?`　碼頭在${home(c)}邊`:''}`};
 
 // ---- 新的一局、讀檔：把船放在碼頭
-export function init(add){const c=add({m:'boatf',x:DOCK[0],z:DOCK[1],r:DOCK[2]},'boat');c.lock=false;c.alarm=false;c.ti=0;c.p='';if(!G.S.cars.boat){c.fuel=0;c.hp=0;c.key=0}if(!ready()&&!(c.hp>0)){c.x=DOCK[0];c.z=DOCK[1];c.r=DOCK[2]}c.glass=3;c.h=2.5;return c}
+export function init(add){const c=add({m:'boatf',x:DOCK[0],z:DOCK[1],r:DOCK[2]},'boat');c.lock=false;c.alarm=false;c.ti=0;c.p='';if(!G.S.cars.boat){c.fuel=0;c.hp=0;c.key=0}if(!ready()&&!(c.hp>0)||Wt.bay(c.x,c.z)>.2&&Wt.sdb(c.x,c.z)<1.4){c.x=DOCK[0];c.z=DOCK[1];c.r=DOCK[2]}c.glass=3;c.h=2.5;return c}
 
 // ---- 位置和搖晃
 const wave=(x,z,t)=>sn(x*.22+z*.09+t*.7)*.5+cs(z*.19-x*.05+t*.55)*.5;
-export function place(c){if(!c.g)return;c.plT=G.tick;const t=performance.now()/1000,k=.06+.16*ss(20,200,off(c))+(G.S.rain?.07:0),s=sn(c.r),q=cs(c.r),f=wave(c.x+s*3,c.z+q*3,t),b=wave(c.x-s*3,c.z-q*3,t),l=wave(c.x+q*1.2,c.z-s*1.2,t),r=wave(c.x-q*1.2,c.z+s*1.2,t),ok=ready()&&c.hp>0;c.by=Wt.WL+.04+(f+b)*.5*k*.6+(ok?0:-.16);c.bp=-(f-b)*k*.12-(c.pit||0);c.brl_=(l-r)*k*.3+(c.rol||0)+(ok?0:.1);c.gy=c.by;c.g.position.set(c.x,c.by,c.z);c.g.rotation.y=c.r;c.mesh.rotation.x=c.bp;c.mesh.rotation.z=c.brl_;if(c.bl)c.bl.visible=false;if(!ok!==!!c.wk){if(ok){c.wk.removeFromParent();c.wk=null}else{c.wk=prop('boatw');c.mesh.add(c.wk)}X.shd()}}
+export function place(c){if(!c.g)return;c.plT=G.tick;const t=performance.now()/1000,k=.06+.16*ss(20,200,off(c))+(G.S.rain?.07:0),s=sn(c.r),q=cs(c.r),f=wave(c.x+s*3,c.z+q*3,t),b=wave(c.x-s*3,c.z-q*3,t),l=wave(c.x+q*1.2,c.z-s*1.2,t),r=wave(c.x-q*1.2,c.z+s*1.2,t),ok=ready()&&c.hp>0;c.by=Wt.lv(c.x)+.04+(f+b)*.5*k*.6+(ok?0:-.16);c.bp=-(f-b)*k*.12-(c.pit||0);c.brl_=(l-r)*k*.3+(c.rol||0)+(ok?0:.1);c.gy=c.by;c.g.position.set(c.x,c.by,c.z);c.g.rotation.y=c.r;c.mesh.rotation.x=c.bp;c.mesh.rotation.z=c.brl_;if(c.bl)c.bl.visible=false;if(!ok!==!!c.wk){if(ok){c.wk.removeFromParent();c.wk=null}else{c.wk=prop('boatw');c.mesh.add(c.wk)}X.shd()}}
 // 甲板上站的位置：第一個是駕駛
 const SP=[[0,.52,0],[1,-2.75,PI/2],[-1,-2.75,-PI/2],[.62,3.1,.5],[-.62,3.1,-.5],[1,-1.2,PI/2],[-1,-1.2,-PI/2]];
 const crew=c=>{const L=[];if(G.P.car===c)L.push([String(G.net?.me??''),G.P,G.drv===c]);for(const m of G.mates)if(m.on&&m.car===c)L.push([String(m.id??''),m,m.drives]);return L.sort((a,b)=>(b[2]?1:0)-(a[2]?1:0)||(a[0]<b[0]?-1:a[0]>b[0]?1:0))};
@@ -63,7 +63,7 @@ const XM=WW+430,Z0=-300,Z1=H-8;
 function bump(c){for(const u of[3.4,0,-3.4]){const px=c.x+sn(c.r)*u,pz=c.z+cs(c.r)*u,R=u?1.25:1.45,d=sea(px,pz);if(d<R&&d>-30){const e=.5;let nx=sea(px+e,pz)-sea(px-e,pz),nz=sea(px,pz+e)-sea(px,pz-e);const l=Math.hypot(nx,nz)||1;nx/=l;nz/=l;c.x+=nx*(R-d);c.z+=nz*(R-d);hit(c,nx,nz,u)}if(px<WW)Gd.near(px,pz,R,q=>{if(q.water||q.off||q.edge)return;const a=px-clamp(px,q.x-q.hw,q.x+q.hw),b=pz-clamp(pz,q.z-q.hd,q.z+q.hd),l=Math.hypot(a,b);if(l>=R||l<.001)return;c.x+=a/l*(R-l);c.z+=b/l*(R-l);hit(c,a/l,b/l,u)})}
  if(c.x>XM||c.z<Z0||c.z>Z1){if(c.x>XM){c.x=XM;c.vx=Math.min(0,c.vx)}if(c.z<Z0){c.z=Z0;c.vz=Math.max(0,c.vz)}if(c.z>Z1){c.z=Z1;c.vz=Math.min(0,c.vz)}if(!(c.edT>G.tick)){c.edT=G.tick+400;say('前面的浪太大，再過去就回不來了',1)}}}
 function hit(c,nx,nz,u){const vn=-(c.vx*nx+c.vz*nz);if(vn<=0)return;c.vx+=nx*vn*1.2;c.vz+=nz*vn*1.2;c.yaw+=clamp((nx*cs(c.r)-nz*sn(c.r))*u*.05*vn,-.3,.3);if(vn>1.6&&!(c.crT>G.tick)){c.crT=G.tick+16;c.hp-=vn*vn*.28;X.shake=Math.max(X.shake,Math.min(.4,vn*.06));sfx('wood1',Math.min(1,.3+vn*.1),.7);G.nz(c.x,c.z,16,'crash');if(c.hp<=0)sink(c)}}
-function wake(c,dt,av){if(av<1||!c.g)return;c.wkT=(c.wkT||0)-dt;if(c.wkT>0)return;c.wkT=.16;const s=sn(c.r),k=cs(c.r),e=c.v<0?-1:1;Wt.ripple(c.x-s*4.4*e+rn(-.3,.3),c.z-k*4.4*e+rn(-.3,.3),1+av*.14,.4);if(av>3)for(const u of[-1,1]){const x=c.x+s*3.2*e+k*u*1.3,z=c.z+k*3.2*e-s*u*1.3;puff(x,Wt.WL+.1,z,{vx:k*u*1.6,vy:rn(.5,1.1)+av*.05,vz:-s*u*1.6,c:0xd8e6e6,a:.4,s0:.16,s1:.5,life:.6,g:4})}}
+function wake(c,dt,av){if(av<1||!c.g)return;c.wkT=(c.wkT||0)-dt;if(c.wkT>0)return;c.wkT=.16;const s=sn(c.r),k=cs(c.r),e=c.v<0?-1:1;Wt.ripple(c.x-s*4.4*e+rn(-.3,.3),c.z-k*4.4*e+rn(-.3,.3),1+av*.14,.4);if(av>3)for(const u of[-1,1]){const x=c.x+s*3.2*e+k*u*1.3,z=c.z+k*3.2*e-s*u*1.3;puff(x,Wt.lv(c.x)+.1,z,{vx:k*u*1.6,vy:rn(.5,1.1)+av*.05,vz:-s*u*1.6,c:0xd8e6e6,a:.4,s0:.16,s1:.5,life:.6,g:4})}}
 
 // ---- 上船下船
 export function out(c){let b=null,bd=1e9;for(let i=0;i<32;i++){const a=i*PI/16;for(let q=1.6;q<7;q+=.5){const x=c.x+sn(a)*q,z=c.z+cs(a)*q;if(Gd.blocked(x,z)||Gd.blocked(x+.4,z)||Gd.blocked(x-.4,z)||Gd.blocked(x,z+.4)||Gd.blocked(x,z-.4))continue;const s=sn(c.r),k=cs(c.r),u=Math.abs((x-c.x)*k-(z-c.z)*s)-1.42,w=Math.abs((x-c.x)*s+(z-c.z)*k)-4.3,d=Math.hypot(Math.max(0,u),Math.max(0,w));if(d<bd&&d<2.6){bd=d;b=[x,z]}break}}return b}

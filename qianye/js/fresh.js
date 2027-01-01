@@ -14,7 +14,7 @@ export const mine=id=>{const{f,m}=spot(id);return f?!!f.b.own:!!m||/^(B|c|d)/.te
 // 停電時冰箱撐得久一點：停電越久才壞得越快，而且是放外面的三分之一
 const warm=()=>g.gridOut()?Math.max(0,1.35*(1-g.gridFrac())-.35)/3:0;
 // 這個地方現在壞的速度、平均的速度（1 是放在外面，0 是不會壞）
-export function env(id){if(id=='me')return{r:1,a:1};if(id[0]=='c'&&!TN.fur.has(id)&&G.cars.some(c=>'c'+c.id==id&&c.d.on.ice&&c.fuel>1))return{r:0,a:0,cold:1};const{f,m,t}=spot(id);if(!t||!FT[t].cold)return{r:1,a:1};const z=f||m;if(g.powered(z.x,z.z)&&(!g.gridOn()||!g.gridOut()))return{r:0,a:0,cold:1};const a=warm(),o=Math.max(.04,1-g.gridFrac());return{r:g.powered(z.x,z.z)?0:Math.min(1/3,a/o),a,cold:1}}
+export function env(id){if(id=='me')return G.S?.inv.icebx>0?{r:1/3,a:1/3}:{r:1,a:1};if(id[0]=='c'&&!TN.fur.has(id)&&G.cars.some(c=>'c'+c.id==id&&c.d.on.ice&&c.fuel>1))return{r:0,a:0,cold:1};const{f,m,t}=spot(id);if(!t||!FT[t].cold)return{r:1,a:1};const z=f||m;if(g.powered(z.x,z.z)&&(!g.gridOn()||!g.gridOut()))return{r:0,a:0,cold:1};const a=warm(),o=Math.max(.04,1-g.gridFrac());return{r:g.powered(z.x,z.z)?0:Math.min(1/3,a/o),a,cold:1}}
 // ---- 對帳：數量變少的先放進 pool，別的地方變多就接過去，接不到的才是新的
 let gift_=[],nw_=[];const now=()=>performance.now();
 const sum=L=>{let n=0;for(const b of L)n+=b[0];return n};

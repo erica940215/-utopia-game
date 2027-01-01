@@ -15,6 +15,7 @@ import * as L from './life.js';
 import * as Sw from './sewer.js';
 import * as Bs from './boss.js';
 import * as Cm from './cam.js';
+import * as Aq from './aqua.js';
 const PI=Math.PI,H_=PI/2,sn=Math.sin,cs=Math.cos,say=(t,b)=>G.say(t,b);
 export {inPort};
 // 每一隻頭目的場地：中間要空著
@@ -85,6 +86,7 @@ export function gen(){openPort();hn=0;TN.tcar=null;for(let j=0;j<GZ;j++)for(let 
  seed(4242);for(const[x,z]of[[1680,330],[1690,336],[1682,120],[1679,112],[1680,424],[1682,440],[1640,512],[1624,514]])prop('p_tetr',x,z,rnd()*6,{k:1,pad:.8,sea:1});
  for(const[m,x,z,r]of[['p_fbo2',1692,345,.3],['p_fbo1',1700,358,-.2],['p_fbo3',1688,372,.1],['p_fbo1',1692,400,.5],['p_fbo2',1744,330,1.2],['p_fbo3',1740,126,1.5],['p_fbo1',1650,530,.2],['pb_buoy',1696,430,0],['pb_buoy',1720,440,0],['pb_buoy',1752,300,0],['pb_buoy',1748,150,0]])prop(m,x,z,r,{k:1,sea:1,y:-.28,col:false});
  streets();dress();layers(RG.pd);seed(6161);for(let n=0;n<150;n++){const u=rnd(),s=n%3;TN.trees.push({t:pick(['pine1','pine2','pine1','tree2']),x:s?PX0-rr(1,24):PX0+u*250,z:s?-20+u*(H+40):-rr(1,20),r:rnd()*6,s:rr(.9,1.35)})}decor();
+ Aq.site(bigPad,Pp);
  // 頭目的場地清乾淨
  for(const p of TN.props.slice(RG.p))if(!p.hid&&!p.y&&inAr(p.x,p.z)&&!/p_quay|track|p_ring/.test(p.m)){p.hid=1;const c=p.c||p.soft;if(c){Gd.unsolid(c);p.soft=null;p.c=null}}for(let i=TN.trees.length-1;i>=0;i--){const t=TN.trees[i];if(t.x>PX0&&inAr(t.x,t.z)){if(t.c)Gd.unsolid(t.c);TN.trees.splice(i,1)}}for(const f of[...TN.fur.values()])if(f.yard&&f.x>PX0&&inAr(f.x,f.z)){if(f.c)Gd.unsolid(f.c);TN.fur.delete(f.id);f.b.fur.splice(f.b.fur.indexOf(f),1)}for(let i=TN.cars.length-1;i>=RG.c;i--)if(inAr(TN.cars[i].x,TN.cars[i].z,3))TN.cars.splice(i,1);
  // 馬戲團的矮牆

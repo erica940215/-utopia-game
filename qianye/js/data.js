@@ -46,7 +46,8 @@ function dish(k){const p=k.split('.'),t=DT[p[1]];if(!t||p.length<11)return;const
 // 5.1 特別的個體。q 算幾級品質 p 價錢 f 份量
 export const VR={s:{n:'迷你',q:0,p:1.2,f:.5,t:'只有正常的三分之一大'},b:{n:'巨大',q:1,p:2.4,f:2,t:'比正常的大一倍，能切出更多魚肉'},w:{n:'白化',q:2,p:5,f:1,t:'全身雪白，非常少見'},g:{n:'金色',q:2,p:9,f:1,t:'全身金色，釣一輩子也不一定會遇到'}};
 const vari=(k,v)=>{const b=ITEMS[k],r=VR[v];return{...b,n:r.n+b.n,ql:r.q,q:0,base:k,ic:k,vr:v,w:b.w*(v=='s'?.4:v=='b'?1.9:1),food:Math.round(b.food*QF[r.q]*(v=='s'?.5:1)),mood:Math.max(0,b.mood||0)+r.q*3,p:Math.round((b.p||4)*r.p),fv:Math.max(1,Math.round((b.fv||1)*r.f)),d:r.t}};
-function calc(k){const vm=/^(f_[a-z0-9]+)_([sbwg])$/.exec(k);if(vm&&VR[vm[2]]&&QB.has(vm[1]))return vari(vm[1],vm[2]);if(k.startsWith('b.'))return mixB(k);const m=/^(.+)_([12])$/.exec(k);if(m&&QB.has(m[1])){const b=ITEMS[m[1]],q=+m[2],f=QF[q];return{...b,n:QN[q]+b.n,ql:q,q:0,base:m[1],ic:m[1],food:b.food&&Math.round(b.food*f),water:b.water&&Math.round(b.water*f),mood:Math.max(0,b.mood||0)+q*3,p:Math.round((b.p||1)*(1+q))}}return k.startsWith('d.')?dish(k):undefined}
+const perf=k=>{const b=ITEMS[k];if(!b||b.cat!='食物'||b.raw||!b.food)return;return{...b,n:'完美的'+b.n,base:k,ic:b.ic||k,pf:1,q:0,food:Math.round(b.food*1.15),mood:(b.mood||0)+6,p:Math.round((b.p||4)*1.6),...(b.ef?{ef:b.ef.map(([e,l])=>[e,Math.min(5,l+1)]),h:(b.h||6)+1}:{})}};
+function calc(k){if(k.endsWith('_p')&&k[1]!='_')return perf(k.slice(0,-2));const vm=/^(f_[a-z0-9]+)_([sbwg])$/.exec(k);if(vm&&VR[vm[2]]&&QB.has(vm[1]))return vari(vm[1],vm[2]);if(k.startsWith('b.'))return mixB(k);const m=/^(.+)_([12])$/.exec(k);if(m&&QB.has(m[1])){const b=ITEMS[m[1]],q=+m[2],f=QF[q];return{...b,n:QN[q]+b.n,ql:q,q:0,base:m[1],ic:m[1],food:b.food&&Math.round(b.food*f),water:b.water&&Math.round(b.water*f),mood:Math.max(0,b.mood||0)+q*3,p:Math.round((b.p||1)*(1+q))}}return k.startsWith('d.')?dish(k):undefined}
 Object.setPrototypeOf(ITEMS,new Proxy({},{get(t,k){if(typeof k!='string')return t[k];const v=k.length<90&&(k.includes('_')||k[1]=='.')?calc(k):undefined;if(v)Object.defineProperty(ITEMS,k,{value:v});return v??t[k]}}));
 // 只用在圖示的模型
 export const ICX={bt_mix:'bt_mix',bt_hid:'bt_hid',d_cream:'dcrm',d_fruit:'dfrt',d_meat:'dmeat'};
@@ -81,7 +82,7 @@ export const ZT={
  rat:{n:'感染老鼠',hp:1,spd:4.3,dmg:3.4,rate:1.25,v:['rat'],s:.3,rat:1,xp:.5},
 };
 // 聲音傳多遠（乘在原本的公尺數上）。喇叭、爆炸、誘餌照舊
-export const VERS='5.1';// 標題畫面上的版本
+export const VERS='5.2';// 標題畫面上的版本
 export const NZK={step:.8,hit:.8,build:.8,hammer:.8,bang:.85,break:.85,glass:.85,voice:.8,gun:.9,car:.88,crash:.9};
 export const HORDES=[{day:3,n:'便利街屍群',size:18,mix:{walker:9,runner:1}},{day:5,n:'地鐵站屍群',size:26,mix:{walker:8,runner:2}},{day:7,n:'體育館屍群',size:36,mix:{walker:7,runner:2,brute:1}},{day:9,n:'高速公路屍群',size:44,mix:{walker:6,runner:2,armor:2,scream:1}},{day:11,n:'市政廳屍群',size:50,mix:{walker:6,runner:3,armor:2,brute:1,scream:1}},{day:14,n:'百萬屍潮',size:68,mix:{walker:6,runner:3,armor:3,brute:2,scream:1},boss:1}];
 export const PERKS={money:{n:'先見之明',d:'開局多 $400',max:5,c:3},pack:{n:'負重訓練',d:'背包多背 4 公斤',max:4,c:2},gun:{n:'射擊記憶',d:'槍械傷害 +8%，開局射擊技能 +1',max:4,c:3},hand:{n:'工兵本能',d:'建造省 8% 材料，開局木工、機械 +1',max:4,c:3},body:{n:'老兵體魄',d:'生命上限 +10，耐力消耗 -6%',max:5,c:2},immune:{n:'抗體',d:'被咬後感染機率 -12%，惡化變慢',max:4,c:4},clue:{n:'記得的地方',d:'開局就知道 2 個藏匿點的位置',max:3,c:3},gear:{n:'床底的箱子',d:'開局帶手槍和 48 發子彈，再升一級換成霰彈槍',max:2,c:5}};
@@ -979,3 +980,28 @@ COOK.push({id:'fhead',q:2,n:'砂鍋魚頭 ×2（用魚頭）',c:{fhd:1,tofu:1,st
 export const fuguP=l=>Math.min(.98,.45+.055*l);
 // 食譜做的菜也要有效果（之前只有自由料理的有）
 for(const k of Object.keys(ITEMS))if(ITEMS[k].ef?.length)ITEMS[k].dish=1;
+
+// ================= 5.2 退潮、水族館、清晨魚市、顧火候 =================
+Object.assign(ITEMS,{
+ clam:{n:'蛤蜊',w:.08,cat:'食物',food:5,raw:1,rot:2.5,p:5,i:'clamb',fv:1,d:'退潮時在月牙灣的沙灘挖的'},
+ razr:{n:'竹蟶',w:.1,cat:'食物',food:7,raw:1,rot:2,p:8,i:'razrb',fv:1,d:'躲在鑰匙孔形狀的洞裡，動作慢就縮回去了'},
+ oyst:{n:'生蠔',w:.18,cat:'食物',food:9,raw:1,rot:2.5,p:12,i:'oystb',fv:1,d:'用刀從礁石上撬下來的'},
+ urch:{n:'海膽',w:.2,cat:'食物',food:8,raw:1,rot:2,p:16,i:'urchb',fv:1,d:'躲在水窪裡，刺很多'},
+ kelp:{n:'海帶',w:.15,cat:'食物',food:5,rot:8,p:4,i:'kelpb',d:'被浪沖上來的，煮湯很鮮'},
+ star:{n:'海星',w:.1,cat:'收藏',p:12,i:'starb',d:'曬乾了當擺飾。魚市有人收'},
+ pearl:{n:'珍珠',w:.01,cat:'收藏',p:120,i:'pearlb',d:'很圓，很亮。魚市的人看到會搶'},
+ ftk:{n:'魚市券',w:0,cat:'收藏',i:'ftkb',d:'霧港清晨魚市用的。賣魚拿到，換平常買不到的東西'},
+ icebx:{n:'保冰箱',w:1.6,cat:'工具',p:140,i:'icebxb',one:1,d:'帶在身上就有用。背包裡的食物壞得慢三倍'},
+ aqbdg:{n:'館長徽章',w:0,cat:'收藏',p:200,i:'aqbdgb',one:1,d:'月牙灣水族館館長。魚市的人看到，出價多一成'},
+ fnote:{n:'老漁夫的紙條',w:0,cat:'收藏',i:'fnoteb',use:1,d:'打開來看，會知道一種隱藏的混餌配方'},
+});
+Object.assign(ING,{clam:['reg',1,'f'],razr:['spd',1.2,'f'],oyst:['str',1.4,'f'],urch:['luk',1.6,'f'],kelp:['imm',1.1,'v']});
+DS('clsp','蛤蜊湯',{clam:4,ginger:1,water:1},42,16,[['reg',3]],7,0,2,{water:30});
+DS('clgr','蒜炒蛤蜊',{clam:5,garlic:1,chili:1},46,20,[['sta',3]],7,1);
+DS('oysg','烤生蠔',{oyst:3,garlic:1},48,24,[['str',3]],7,0);
+DS('oyom','蚵仔煎',{oyst:3,gegg:1,flour:1,lettuce:1},62,26,[['str',3],['cap',2]],8,1);
+DS('urdn','海膽丼',{urch:3,rice:1},60,34,[['luk',4],['fsh',2]],9,2);
+DS('razg','鹽烤竹蟶',{razr:4,lemon:1},44,22,[['spd',4]],8,1);
+DS('klps','海帶排骨湯',{kelp:2,pmeat:1,water:1},56,20,[['imm',3],['reg',2]],9,1,3,{water:28});
+for(const k of['clsp','clgr','oysg','oyom','urdn','razg','klps'])ITEMS[k].dish=1;
+// 顧火候：顧得完美，效果多一級，代號後面加 _p
