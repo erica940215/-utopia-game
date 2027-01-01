@@ -13,6 +13,7 @@ import * as Wt from './water.js';
 import * as Fz from './fresh.js';
 import * as Sw from './sewer.js';
 import * as Ro from './rod.js';
+import * as Ba from './bait.js';
 import {sfx} from './sfx.js';
 const say=(t,b)=>G.say(t,b),F2=v=>Math.round(v*100)/100;
 
@@ -52,7 +53,7 @@ const POOL={lake:['f_shr','f_crb','f_eel','f_cry','f_prw'],wood:['f_shr','f_crb'
 // 收籠子：放了多久決定有幾隻、有沒有壞掉
 export function haul(t){const h=hrs(t),L=LIM[t.k],late=h>L,o={};let n=t.k=='trap'?Math.min(7,Math.floor(h/3.2)*rn(.7,1.15)+(t.b?1.4:0)):Math.min(12,Math.floor(h/2.1)*rn(.7,1.1)+(t.b?2:0));n*=1+.03*lvl('fish');if(late)n*=h>L*1.9?0:.35;n=Math.floor(n);const F=t.k=='trap'?(POOL[t.l]||POOL.lake).map(k=>[k,1/(1+(FI[k]?.p||.2)*2.4)]):Object.keys(FI).filter(k=>FI[k][t.l]&&FI[k].p<.62&&FI[k].t!='N').map(k=>[k,FI[k][t.l]]);const S_=F.reduce((s,e)=>s+e[1],0);while(n-->0&&S_>0){let r=Math.random()*S_;for(const[k,w]of F)if((r-=w)<=0){o[k]=(o[k]||0)+(t.k=='trap'&&/shr|cry|prw|lch/.test(k)?2:1);break}}
  return{o,bad:late&&Math.random()<(h>L*1.9?1:.5),late,h}}
-function take(t){if(GONE.has(t.i))return;g.busy(2,'收'+TN_[t.k],()=>{if(GONE.has(t.i)||!traps().some(q=>q.i===t.i))return say('隊友收走了',1);GONE.add(t.i);const r=haul(t);ask('trx',{i:t.i});Wt.splash(t.x,t.z,1);sfx('water',.7,.9);for(const k in r.o)O.give(k,r.o[k]);const R=G.M.fish||(G.M.fish={});for(const k in r.o){const q=R[k]||(R[k]=[0,0]);q[0]+=r.o[k];q[1]=Math.max(q[1],F2(FI[k].kg[0]*1.4))}if(Object.keys(r.o).length)g.saveMeta();if(r.bad){const b=t.k=='trap'?{wire:1}:{rope:1};for(const k in b)O.give(k,b[k]);say(t.k=='trap'?'籠子被咬破了，只剩一點鐵絲':'網子破掉了，只剩一條繩子',1)}else O.give(t.k=='trap'?'trapi':'neti');const s=list(r.o);say(s?'收到 '+s:r.late?'放太久，裡面的都被吃光了':'裡面還沒有東西',!s);gain('fish',5+Object.values(r.o).reduce((a,b)=>a+b,0)*2);g.tickMin(6);G.ui.hud()},{anim:'Fixing_Kneeling'})}
+function take(t){if(GONE.has(t.i))return;g.busy(2,'收'+TN_[t.k],()=>{if(GONE.has(t.i)||!traps().some(q=>q.i===t.i))return say('隊友收走了',1);GONE.add(t.i);const r=haul(t);ask('trx',{i:t.i});Wt.splash(t.x,t.z,1);sfx('water',.7,.9);for(const k in r.o)O.give(k,r.o[k]);const R=G.M.fish||(G.M.fish={});for(const k in r.o){const q=R[k]||(R[k]=[0,0]);q[0]+=r.o[k];q[1]=Math.max(q[1],F2(FI[k].kg[0]*1.4))}if(Object.keys(r.o).length){g.saveMeta();Ba.full()}if(r.bad){const b=t.k=='trap'?{wire:1}:{rope:1};for(const k in b)O.give(k,b[k]);say(t.k=='trap'?'籠子被咬破了，只剩一點鐵絲':'網子破掉了，只剩一條繩子',1)}else O.give(t.k=='trap'?'trapi':'neti');const s=list(r.o);say(s?'收到 '+s:r.late?'放太久，裡面的都被吃光了':'裡面還沒有東西',!s);gain('fish',5+Object.values(r.o).reduce((a,b)=>a+b,0)*2);g.tickMin(6);G.ui.hud()},{anim:'Fixing_Kneeling'})}
 function trapT(){const P=G.P,L=traps();for(const[i,m]of TV)if(!L.some(t=>t.i===i&&Math.hypot(t.x-P.x,t.z-P.z)<56)){m.removeFromParent();TV.delete(i)}for(const t of L)if(!TV.has(t.i)&&!GONE.has(t.i)&&!Sw.isU(t.z)===!G.un&&Math.hypot(t.x-P.x,t.z-P.z)<48){const m=prop(t.k=='trap'?'tbuoy':'tbuoy2');m.rotation.y=t.r+(t.k=='trap'?0:Math.PI/2);X.scene.add(m);TV.set(t.i,m)}}
 const bob=()=>{const t=performance.now()/1000;for(const q of traps()){const m=TV.get(q.i);if(m)m.position.set(q.x,Wt.WL+.01+Math.sin(t*1.6+q.i*2)*.025,q.z)}};
 export function shoreActs(q,s){const S=G.S;if(S.inv.trapi>0)q(`放蝦籠（${S.inv.trapi}）`,()=>put('trap',s));if(S.inv.neti>0&&s.l.k!='sewer')q(`放漁網（${S.inv.neti}）`,()=>put('net',s))}
@@ -62,7 +63,7 @@ export const marks=()=>{const o=[];for(const k in spots())if(G.S.inv[LOCK[k].key
 
 // ================= 養魚池 =================
 export const PCAP=12;
-const fk=k=>k.replace(/_[12]$/,''),fsh=b=>b.an||(b.an=[]);
+const fk=k=>k.replace(/_[12sbwg]$/,''),fsh=b=>b.an||(b.an=[]);
 // 剛釣起來、還活著的才能養
 export const alive=k=>{const q=FI[fk(k)];if(!q||!(G.S.inv[k]>0))return false;const d=Fz.soon(k,['me']);return d==null||d>=1};
 const stp=k=>{const[a,b]=FI[k].kg;return{a,b,t:Math.min(b*.8,a+(b-a)*.55)}};
@@ -93,9 +94,9 @@ export function pondHtml({icon,bt},b){const S=G.S,L=fsh(b);const mine=Object.key
 export const pop=(b,k)=>{if(alive(k))pondAdd(b,k)};
 
 // ================= 身上直接用的東西 =================
-export function use(k){const S=G.S,it=ITEMS[k];if(k=='rod'||it?.rp){G.ui.open('rodp');return true}if(k=='trapi'||k=='neti'){say('走到水邊，選「放'+(k=='trapi'?'蝦籠':'漁網')+'」');return true}if(k=='fisho'){say('倒進魚油燈。到「製作」的「據點」可以做');return true}if(LOCK[k.slice(2)]?.key===k){say(LOCK[k.slice(2)].hint);return true}
+export function use(k){const S=G.S,it=ITEMS[k];if(it?.cat=='釣具'&&(k.startsWith('bt_')||k.startsWith('b.')||k=='chum')){G.ui.open('bait');return true}if(k=='rod'||it?.rp){G.ui.open('rodp');return true}if(k=='trapi'||k=='neti'){say('走到水邊，選「放'+(k=='trapi'?'蝦籠':'漁網')+'」');return true}if(k=='fisho'){say('倒進魚油燈。到「製作」的「據點」可以做');return true}if(LOCK[k.slice(2)]?.key===k){say(LOCK[k.slice(2)].hint);return true}
  if(k=='ptox'){G.ui.close();g.busy(1.6,'塗河豚毒',()=>{if(!(S.inv.ptox>0))return;O.take('ptox');O.give('empty');S.flags.ptx=(S.flags.ptx||0)+12;sfx('cloth',.6);say(`接下來 ${S.flags.ptx} 支箭有毒。弓、弩、魚叉槍都算`);G.ui.hud()},{anim:'Interact'});return true}return false}
-export const usable=k=>k=='rod'||k=='ptox'||k=='trapi'||k=='neti'||k=='fisho'||!!ITEMS[k]?.rp||!!LOCK[k.slice(2)]&&k[0]=='k';
+export const usable=k=>/^(bt_|b\.|chum$)/.test(k)||k=='rod'||k=='ptox'||k=='trapi'||k=='neti'||k=='fisho'||!!ITEMS[k]?.rp||!!LOCK[k.slice(2)]&&k[0]=='k';
 
 // ================= 每一格 =================
 let sT=0,was=null;

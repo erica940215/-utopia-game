@@ -12,7 +12,7 @@ import {sfx} from './sfx.js';
 const inH=(x,z,r=0)=>{const b=TN.home;return x>b.x0-r&&x<b.x1+r&&z>b.z0-r&&z<b.z1+r};
 // 哪一種架子收什麼
 export const KN={fish:'釣到的魚',gun:'武器',any:'小東西（吃的除外）',trop:'首領身上的東西'};
-const fishId=k=>{const b=ITEMS[k]?.base||k;return/^f_[a-z]+$/.test(b)&&ITEMS[b]?.fv?'sp_'+b.slice(2):ITEMS[k]?.sp?k:null};
+const fishId=k=>{const b=ITEMS[k]?.base||k;return/^f_[a-z0-9]+$/.test(b)&&ITEMS[b]?.fv?'sp_'+b.slice(2):ITEMS[k]?.sp?k:null};
 export const fits=(t,k)=>{const i=O.itm(k);if(!i?.n)return false;if(t=='fish')return!!fishId(k);if(t=='gun')return!!i.wp;if(t=='trop')return/^tr_|^trophy$|^core$/.test(k);return!i.wp&&!i.live&&i.cat!='任務'&&(i.cat!='食物'||k=='wine')&&!fishId(k)};
 
 // ---- 套組。need 要有哪些；c 只要湊到幾樣；m 擺著的時候有什麼加成（乘上去；mood 是每天早上加的心情）

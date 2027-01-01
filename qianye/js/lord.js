@@ -30,7 +30,7 @@ const CD=12; // 釣起來之後幾天，又會有一條住進來
 export const away=k=>{const d=st(k).d;return d!=null&&G.S.day-d<CD};
 const inH=(h,[a,b])=>a<b?h>=a&&h<b:h>=a||h<b;
 export const time=k=>inH(g.now()/60%24,LD[k].h);
-export const eats=(k,b)=>LD[k]&&(LD[k].b===b||LD[k].b2?.includes(b));
+export const eats=(k,b)=>LD[k]&&(LD[k].b===b||LD[k].b2?.includes(b)||!!ITEMS[b]?.mx?.includes(LD[k].b));
 // 這一下會不會是牠。知道得越多越容易遇到
 export function roll(k,b){const l=LD[k];if(!l||away(k)||!eats(k,b)||!time(k))return false;const q=st(k).q||0,n=(q&1)+(q>>1&1)+(q>>2&1);return Math.random()<.42+.1*n+.02*lvl('fish')}
 export const isBait=k=>WK.some(w=>eats(w,k));

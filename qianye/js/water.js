@@ -87,7 +87,7 @@ export function genSea(){const l=SEA;if(!LK.includes(l))LK.push(l);const inn=(x,
  TN.zones.push({k:'w_sea',n:l.n,x:PX0+345,z:230,w:1})}
 export function start(){V=LK.map(l=>{const m=surface(l);X.scene.add(m);return m});JF=[];const rg=new T.RingGeometry(.86,1,28);rg.rotateX(-Math.PI/2);RI=[...Array(12)].map(()=>{const m=new T.Mesh(rg,new T.MeshBasicMaterial({color:0xcfe0dc,transparent:true,opacity:0,depthWrite:false}));m.visible=false;m.renderOrder=3;m.t=0;X.scene.add(m);return m})}
 export function ripple(x,z,s=1,a=.5){const m=RI[rT++%RI.length];if(!m)return;m.position.set(x,WL+.02,z);m.t=m.d=1.1+s*.35;m.s=s;m.a=a;m.visible=true}
-export function splash(x,z,k=1){for(let i=0;i<7*k;i++)puff(x+rn(-.1,.1),WL+.05,z+rn(-.1,.1),{vx:rn(-1,1)*k,vy:rn(1.2,2.8)*Math.sqrt(k),vz:rn(-1,1)*k,c:0xcfe0e0,a:.55,s0:.1,s1:.05,life:rn(.35,.6),g:9});ripple(x,z,.9*k,.65);ripple(x,z,1.6*k,.35)}
+export function splash(x,z,k=1,c=0xcfe0e0){for(let i=0;i<7*k;i++)puff(x+rn(-.1,.1),WL+.05,z+rn(-.1,.1),{vx:rn(-1,1)*k,vy:rn(1.2,2.8)*Math.sqrt(k),vz:rn(-1,1)*k,c,a:c==0xcfe0e0?.55:.85,s0:.1,s1:.05,life:rn(.35,.6),g:9});ripple(x,z,.9*k,.65);ripple(x,z,1.6*k,.35)}
 const FISH=['fcru','ftil','fbas','ftro'];
 export function tick(dt,p){let nr=null;LK.forEach((l,i)=>{const d=Math.hypot(Math.max(0,Math.abs(p.x-l.x)-l.rx),Math.max(0,Math.abs(p.z-l.z)-l.rz));if(V[i])V[i].visible=l.sea?p.x>MID&&p.z<H+60:d<72;if(l.sea?p.x>MID&&sd(l,p.x,p.z)>-24:d<22)nr=l});
  for(const m of RI)if(m.visible){m.t-=dt;const u=1-m.t/m.d;m.scale.setScalar(.12+m.s*u);m.material.opacity=m.a*(1-u)*(1-u*.4);if(m.t<=0)m.visible=false}

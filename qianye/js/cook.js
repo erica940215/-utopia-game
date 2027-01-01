@@ -22,7 +22,7 @@ export const can=k=>!!ING[base(k)];
 export const trait=k=>{const i=ING[base(k)];return i?BF[i[0]][0]:''};
 // 旁邊能拿來煮的食材
 export function stock(){const o={};for(const s of G.src||(G.src=O.sources()))for(const k in s)if(s[k]>0&&can(k))o[k]=(o[k]||0)+s[k];return o}
-export function plan(L,w){if(!L.length)return null;const P={},B=[],cl=lvl('cook');let food=0,water=0,q=0;for(const k of L){const it=ITEMS[k],b=base(k),[t,p]=ING[b],f=QM[it.ql||0];P[t]=(P[t]||0)+p*f*(1+.04*cl);food+=(CF[b]||it.food||4)*(CF[b]&&it.ql?1.3:1);water+=it.water||0;q+=it.ql||0;if(!B.includes(b))B.push(b)}
+export function plan(L,w){if(!L.length)return null;const P={},B=[],cl=lvl('cook');let food=0,water=0,q=0;const br=L.some(k=>base(k)=='stk')?1.45:1;for(const k of L){const it=ITEMS[k],b=base(k),[t,p]=ING[b],f=QM[it.ql||0]*(b=='stk'?1:br);P[t]=(P[t]||0)+p*f*(1+.04*cl);food+=(CF[b]||it.food||4)*(CF[b]&&it.ql?1.3:1);water+=it.water||0;q+=it.ql||0;if(!B.includes(b))B.push(b)}
  const n=L.length,sv=n>2?2:1,av=q/n,Q=av>=1.5?2:av>=.6?1:0;const r5=(v,a,b)=>clamp(Math.round(v/5)*5,a,b);
  const ef=Object.entries(P).map(([k,p])=>[k,lv(p),p]).filter(e=>e[1]).sort((a,b)=>b[1]-a[1]||b[2]-a[2]).slice(0,2);
  const gs=new Set(B.map(b=>ING[b][2])),h=c=>gs.has(c),only=(...c)=>[...gs].every(x=>c.includes(x));

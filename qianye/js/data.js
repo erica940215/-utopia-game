@@ -43,10 +43,13 @@ export const bfTxt=(k,l)=>{const b=BF[k],v=b[2]*l;return`${b[1]} ${b[3][0]}${v}$
 export const DT={soup:['fsoup',(a,b)=>a+b+'湯'],cream:['d_cream',(a,b)=>a+b+'濃湯'],pie:['egg',(a,b)=>(a=='麵'||a=='小麥'?b||'原味':a+(b=='麵'||b=='小麥'?'':b))+'煎餅'],fruit:['d_fruit',(a,b)=>a+b+'盤'],stew:['stew',(a,b)=>b?a+'燉'+b:'燉'+a],fish:['gfish',(a,b)=>'烤'+a+b],meat:['d_meat',(a,b)=>'烤'+a+b],egg:['eggs',(a,b)=>b?b+'炒蛋':'荷包蛋'],stir:['cabb',(a,b)=>'炒'+a+b]};
 const sn=k=>k?SN[k]||ITEMS[k]?.n||'':'';
 function dish(k){const p=k.split('.'),t=DT[p[1]];if(!t||p.length<11)return;const q=Math.min(2,+p[4]||0),ef=[p[5],p[6]].filter(Boolean).map(e=>[e.slice(0,3),+e.slice(3)]).filter(e=>BF[e[0]]&&e[1]>0);return{n:QN[q]+t[1](sn(p[2]),sn(p[3])),w:.45,cat:'食物',food:+p[8]||0,water:+p[9]||0,mood:+p[10]||0,rot:3+q,ql:q,ic:t[0],i:'pot',ef,h:+p[7]||0,dish:1,hot:1,hp:Math.max(2,Math.round((+p[8]||0)*.16))+q*2}}
-function calc(k){const m=/^(.+)_([12])$/.exec(k);if(m&&QB.has(m[1])){const b=ITEMS[m[1]],q=+m[2],f=QF[q];return{...b,n:QN[q]+b.n,ql:q,q:0,base:m[1],ic:m[1],food:b.food&&Math.round(b.food*f),water:b.water&&Math.round(b.water*f),mood:Math.max(0,b.mood||0)+q*3,p:Math.round((b.p||1)*(1+q))}}return k.startsWith('d.')?dish(k):undefined}
+// 5.1 特別的個體。q 算幾級品質 p 價錢 f 份量
+export const VR={s:{n:'迷你',q:0,p:1.2,f:.5,t:'只有正常的三分之一大'},b:{n:'巨大',q:1,p:2.4,f:2,t:'比正常的大一倍，能切出更多魚肉'},w:{n:'白化',q:2,p:5,f:1,t:'全身雪白，非常少見'},g:{n:'金色',q:2,p:9,f:1,t:'全身金色，釣一輩子也不一定會遇到'}};
+const vari=(k,v)=>{const b=ITEMS[k],r=VR[v];return{...b,n:r.n+b.n,ql:r.q,q:0,base:k,ic:k,vr:v,w:b.w*(v=='s'?.4:v=='b'?1.9:1),food:Math.round(b.food*QF[r.q]*(v=='s'?.5:1)),mood:Math.max(0,b.mood||0)+r.q*3,p:Math.round((b.p||4)*r.p),fv:Math.max(1,Math.round((b.fv||1)*r.f)),d:r.t}};
+function calc(k){const vm=/^(f_[a-z0-9]+)_([sbwg])$/.exec(k);if(vm&&VR[vm[2]]&&QB.has(vm[1]))return vari(vm[1],vm[2]);if(k.startsWith('b.'))return mixB(k);const m=/^(.+)_([12])$/.exec(k);if(m&&QB.has(m[1])){const b=ITEMS[m[1]],q=+m[2],f=QF[q];return{...b,n:QN[q]+b.n,ql:q,q:0,base:m[1],ic:m[1],food:b.food&&Math.round(b.food*f),water:b.water&&Math.round(b.water*f),mood:Math.max(0,b.mood||0)+q*3,p:Math.round((b.p||1)*(1+q))}}return k.startsWith('d.')?dish(k):undefined}
 Object.setPrototypeOf(ITEMS,new Proxy({},{get(t,k){if(typeof k!='string')return t[k];const v=k.length<90&&(k.includes('_')||k[1]=='.')?calc(k):undefined;if(v)Object.defineProperty(ITEMS,k,{value:v});return v??t[k]}}));
 // 只用在圖示的模型
-export const ICX={d_cream:'dcrm',d_fruit:'dfrt',d_meat:'dmeat'};
+export const ICX={bt_mix:'bt_mix',bt_hid:'bt_hid',d_cream:'dcrm',d_fruit:'dfrt',d_meat:'dmeat'};
 // g=握把 f=護木（模型座標） dur=耐用次數 noise=噪音半徑
 export const WEAPONS={
  fist:{n:'徒手',t:'melee',dmg:9,rate:.62,range:1.35,arc:.9,w:0,sta:3},
@@ -78,7 +81,7 @@ export const ZT={
  rat:{n:'感染老鼠',hp:1,spd:4.3,dmg:3.4,rate:1.25,v:['rat'],s:.3,rat:1,xp:.5},
 };
 // 聲音傳多遠（乘在原本的公尺數上）。喇叭、爆炸、誘餌照舊
-export const VERS='5.0';// 標題畫面上的版本
+export const VERS='5.1';// 標題畫面上的版本
 export const NZK={step:.8,hit:.8,build:.8,hammer:.8,bang:.85,break:.85,glass:.85,voice:.8,gun:.9,car:.88,crash:.9};
 export const HORDES=[{day:3,n:'便利街屍群',size:18,mix:{walker:9,runner:1}},{day:5,n:'地鐵站屍群',size:26,mix:{walker:8,runner:2}},{day:7,n:'體育館屍群',size:36,mix:{walker:7,runner:2,brute:1}},{day:9,n:'高速公路屍群',size:44,mix:{walker:6,runner:2,armor:2,scream:1}},{day:11,n:'市政廳屍群',size:50,mix:{walker:6,runner:3,armor:2,brute:1,scream:1}},{day:14,n:'百萬屍潮',size:68,mix:{walker:6,runner:3,armor:3,brute:2,scream:1},boss:1}];
 export const PERKS={money:{n:'先見之明',d:'開局多 $400',max:5,c:3},pack:{n:'負重訓練',d:'背包多背 4 公斤',max:4,c:2},gun:{n:'射擊記憶',d:'槍械傷害 +8%，開局射擊技能 +1',max:4,c:3},hand:{n:'工兵本能',d:'建造省 8% 材料，開局木工、機械 +1',max:4,c:3},body:{n:'老兵體魄',d:'生命上限 +10，耐力消耗 -6%',max:5,c:2},immune:{n:'抗體',d:'被咬後感染機率 -12%，惡化變慢',max:4,c:4},clue:{n:'記得的地方',d:'開局就知道 2 個藏匿點的位置',max:3,c:3},gear:{n:'床底的箱子',d:'開局帶手槍和 48 發子彈，再升一級換成霰彈槍',max:2,c:5}};
@@ -761,7 +764,62 @@ const FS=[
  ['mar','藍槍魚',22,28,190,'w_tun',['#1f4f9a',.75,2.7],1.05,15,'spd',3,1,[70,280],{deep:.75},'d',1,0,'海裡游得最快的魚之一，會整條跳出水面'],
  ['oar','皇帶魚',12,16,110,'feel',['#c9d0d6',.85,2.9],2.1,7,'sta',2.7,.78,[10,48],{deep:.6},'N',0,0,'老人家說，看到牠浮上來就快要地震了'],
  ['gsq','大王魷',14,20,120,'w_squ',['#a8402e',.8,2.5],2.2,9,'luk',2.6,.9,[18,110],{deep:.8},'N',1,0,'眼睛跟碗一樣大'],
- ['bet2','大目鮪',16,26,130,'w_tun',['#3c4e6a',.7,2.4],.85,11,'str',2.7,.96,[26,120],{deep:1.6},'',1]];
+ ['bet2','大目鮪',16,26,130,'w_tun',['#3c4e6a',.7,2.4],.85,11,'str',2.7,.96,[26,120],{deep:1.6},'',1],
+ // 5.1 湖
+ ['ysh','銀魚',.03,4,8,'w_ayu',['#dfe8ec',.9,2.8],.6,1,'imm',1,.06,[.01,.04],{lake:4},'d',0,1,'身體幾乎是透明的，一撈一大把'],
+ ['wht','白鰱',2.4,14,18,'fbig',['#b9c0bd',.7,2.5],.72,3,'sta',1.7,.55,[.8,7],{lake:2.2,farm:1}],
+ ['rdf','赤眼鱒',1,13,24,'w_gra',['#a86a4a',.6,2.3],.7,2,'spd',1.7,.5,[.4,2.6],{lake:2,wood:.5},'d',1],
+ ['glp','鱤魚',6,22,74,'w_gra',['#c8b25a',.75,2.5],1.1,6,'gun',2.6,.92,[3,24],{lake:.7},'d',1,0,'湖裡跑最快的獵手，別的魚看到牠都會散開'],
+ ['gdc','金鯽',.5,10,60,'fcru',['#e0b04a',.85,2.6],1.1,1,'luk',2.2,.3,[.2,1.2],{lake:.45,farm:.4},'',0,1,'一整群灰色的鯽魚裡，才會有一條金的'],
+ // 林中水潭
+ ['gby','蝦虎魚',.05,4,7,'w_snk',['#8a7a52',.7,2.3],.35,1,'snk',1.1,.08,[.01,.06],{wood:3.2,farm:1},'',0,1,'肚子上有吸盤，黏在石頭上'],
+ ['dmp','爬岩鰍',.06,5,9,'w_lch',['#6a7a52',.7,2.3],.8,1,'sta',1.1,.12,[.02,.08],{wood:3}],
+ ['wtr','七星鱧',.9,13,24,'w_snk',['#3f5a4a',.7,2.3],.8,2,'def',1.7,.56,[.4,2],{wood:1.4},'nr',1],
+ ['brn','褐鱒',1.2,14,30,'ftro',['#a07a3a',.65,2.3],1.15,2,'reg',1.8,.58,[.5,3.4],{wood:1.5},'d',1],
+ ['skr','櫻花鉤吻鮭',.7,15,120,'ftro',['#e08aa0',.7,2.7],1,2,'reg',3,.6,[.3,1.6],{wood:.28},'d',1,1,'冰河時期留下來的魚。只有最乾淨、最冷的水裡才有'],
+ // 荷花池
+ ['ogr','蘭壽金魚',.12,3,26,'w_gld',['#e0562a',.8,2.6],1.5,1,'luk',1,.06,[.04,.2],{park:1.8},'',0,1,'頭上長了一團肉瘤，游得很慢'],
+ ['blc','黑蝶尾',.08,3,30,'w_gld',['#26242a',.9,2.2],1.35,1,'snk',1.3,.06,[.03,.14],{park:1.3},'',0,1,'尾巴張開像一隻黑蝴蝶'],
+ ['sho','昭和錦鯉',1.3,9,54,'fkoi',['#c2422e',.45,2.3],1.1,1,'luk',2.1,.38,[.7,3.4],{park:1.3},'',0,1],
+ ['tnc','丹頂錦鯉',1.5,9,150,'fkoi',['#f6f2ea',.85,3],1.15,1,'luk',3,.42,[.8,3.8],{park:.26},'d',0,1,'全身雪白，只有頭頂一個紅圓點'],
+ ['trt','巴西龜',.9,10,14,'w_tur',['#4f7a3a',.6,2.3],.7,1,'def',1.5,.4,[.3,1.8],{park:2,town:1.2},'d',0,1,'被人放生的，眼睛後面有兩條紅線'],
+ // 灌溉水塘
+ ['mud','大鱗泥鰍',.12,7,10,'w_lch',['#8a7238',.7,2.3],1.3,1,'reg',1.3,.16,[.05,.24],{farm:3.4},'nr'],
+ ['ric','稻田魚',.2,7,9,'ftil',['#b08a4a',.7,2.4],.6,1,'sta',1.2,.2,[.08,.4],{farm:3.2},'d',0,1,'插秧的時候放進田裡養的'],
+ ['pcu','巴沙魚',2.2,14,20,'fcat',['#8f9aa4',.75,2.5],1.1,3,'cap',1.8,.56,[.8,6],{farm:2.2,town:.8}],
+ ['blt','藍吳郭',.9,12,16,'ftil',['#5a86b0',.65,2.5],1.1,2,'gun',1.5,.36,[.3,1.8],{farm:2.6,town:1.8}],
+ // 社區魚塘
+ ['osc','地圖魚',.7,10,26,'ftil',['#3a2a24',.7,2.1],1,1,'gun',1.7,.44,[.2,1.3],{town:2.2},'',1,1,'身上的花紋像地圖，會認人'],
+ ['pac','紅腹水虎',.6,11,38,'ftil',['#a8382a',.65,2.4],.85,1,'str',2.1,.52,[.2,1.2],{town:1},'',1,1,'一口小鋸子。有人嫌牠太會吃，倒進魚塘裡'],
+ ['flw','花羅漢',.8,10,56,'ftil',['#e0705a',.7,2.7],1.15,1,'luk',2,.4,[.3,1.6],{town:.9},'',1,1,'額頭越大越值錢'],
+ ['arw','銀龍魚',1.8,13,130,'w_mac',['#e6d9a0',.85,3],1.35,2,'luk',2.8,.66,[.8,4],{town:.3},'n',1,1,'以前一條可以換一台車'],
+ // 下水道
+ ['jly','玻璃魚',.05,3,14,'w_bln',['#c8dce0',.9,3],.7,1,'snk',1.5,.08,[.01,.07],{sewer:2.4},'',0,1,'看得到骨頭和心臟'],
+ ['irn','鐵皮鯽',.8,9,16,'fcru',['#6a6f72',.85,2.3],1.1,1,'def',1.9,.36,[.3,1.6],{sewer:2.2},'',0,0,'鱗片硬得像鐵片，會卡住菜刀'],
+ ['rte','鼠尾鰻',.6,10,24,'feel',['#8a6a62',.75,2.3],.85,1,'snk',1.9,.5,[.2,1.4],{sewer:1.5},'n'],
+ ['two','雙頭魚',1.1,11,76,'w_mut',['#7a5a8a',.65,2.4],1.05,2,'str',2.7,.64,[.5,3],{sewer:.55},'',1,1,'兩個頭會搶同一個餌'],
+ ['sil','水銀魚',1.4,8,160,'w_mac',['#8fa4d8',.95,3.2],.9,1,'imm',3,.74,[.5,3.2],{sewer:.26},'N',1,1,'像一攤會游的水銀，實驗室的編號是零'],
+ // 海
+ ['bfs','虱目魚',1,14,16,'w_mac',['#7f9a8e',.7,2.5],1.3,2,'sta',1.6,.44,[.3,2.2],{sea:4}],
+ ['had','午仔魚',.5,13,22,'fbas',['#cfd0c4',.7,2.6],.8,1,'reg',1.6,.36,[.2,1.4],{sea:2.8},'d'],
+ ['sal','剝皮魚',.5,12,18,'fcru',['#8a8a7a',.75,2.3],1.05,1,'imm',1.5,.34,[.2,1.2],{sea:3}],
+ ['fly','飛魚',.35,11,20,'w_mac',['#3f6aa8',.7,2.6],1,1,'spd',1.9,.4,[.15,.6],{sea:2.8,deep:1},'n',0,0,'會跳出水面飛一大段'],
+ ['soq','軟絲',.9,13,34,'w_squ',['#c88aa8',.75,2.7],1.3,1,'luk',1.8,.4,[.3,2.4],{sea:2},'n',1],
+ ['sak','櫻花蝦',.02,4,12,'w_shr',['#e86a7a',.9,2.8],.5,1,'luk',1,.04,[.005,.02],{sea:3.2},'n',0,0,'小小一隻，炒飯最香'],
+ ['con','海鰻',2.4,16,34,'feel',['#8a8f8a',.75,2.4],1.6,3,'str',2.1,.72,[.8,7],{sea:1.8},'n',1],
+ ['par','鸚哥魚',1.6,13,40,'fcru',['#3aa89a',.75,2.7],1.4,2,'imm',1.9,.5,[.5,4],{sea:1.5},'d',0,0,'嘴巴像鸚鵡，會咬珊瑚'],
+ ['stn','石頭魚',.8,12,68,'fcru',['#6a5040',.85,2],1.05,2,'def',2.5,.46,[.3,1.8],{sea:.8},'',1,0,'長得跟石頭一樣，背上的刺有毒'],
+ ['dra','七彩龍蝦',1.8,18,190,'w_shr',['#3a8ab0',.8,2.9],2.5,3,'str',3.1,.44,[.8,3.6],{sea:.24},'n',0,0,'整隻都是彩色的，以前只有飯店大廳看得到'],
+ // 外海
+ ['lfn','黃鰭鮪',18,27,140,'w_tun',['#c8a83a',.5,2.5],.95,12,'str',2.8,.97,[30,140],{deep:1.5},'d',1],
+ ['slp','鱈魚',3,17,38,'fcat',['#9aa294',.7,2.5],1.3,4,'reg',2.1,.58,[1.2,9],{deep:2.6}],
+ ['dgr','深海石斑',5,20,64,'fcru',['#8a3a2e',.8,2.3],1.8,5,'def',2.5,.8,[2,20],{deep:1.5}],
+ ['snc','松葉蟹',1,15,54,'w_crb',['#c8643a',.8,2.6],1.7,2,'def',2.2,.36,[.4,2],{deep:1.5},'n'],
+ ['ang','鮟鱇魚',4,17,72,'fcat',['#3a3230',.9,2],1.25,4,'sta',2.5,.66,[1.5,14],{deep:.9},'n',1,0,'頭上掛著一盞小燈，用來釣別的魚'],
+ ['vip','毒蛇魚',.4,7,66,'feel',['#26303a',.9,2.2],.8,1,'snk',2.5,.5,[.1,.9],{deep:.9},'N',1,0,'牙齒比臉還長，嘴巴閉不起來'],
+ ['kng','帝王蟹',3.6,22,110,'w_crb',['#a8342a',.85,2.5],2.5,5,'cap',2.8,.5,[1.5,8],{deep:.75}],
+ ['ghs','幽靈鯊',6,18,180,'w_tun',['#c4c8d4',.9,3],.6,5,'snk',3.2,.86,[3,20],{deep:.24},'N',1,0,'眼睛是綠的，游過去一點聲音都沒有'],
+ ['coe','腔棘魚',20,20,260,'fbas',['#3a5078',.85,2.3],2.6,10,'cap',3.2,.94,[20,95],{deep:.2},'n',1,0,'大家以為牠六千萬年前就消失了']];
 export const FNEW={};for(const[k,n,w,food,p,src,col,sz,fv,ef,ea,pw,kg,at,t,hu,li,d]of FS){const id='f_'+k;ITEMS[id]=F_(n,w,food,1.5,p,'w2_'+k,{raw:1,fv,...(d?{d}:{})});QB.add(id);ITEMS['sp_'+k]={n:n+'標本',w:w*.7,cat:'收藏',i:'w2_'+k,ic:id,sp:id,d:'做好的標本，放多久都不會壞'};ING[id]=[ef,ea,'f'];FNEW[id]={src,col,sz,li,hu,f:{p:pw,kg,...at,...(t?{t}:{})}}}
 for(const[k,v]of[['swo',1.5],['shk',1.8],['mah',3],['amb',2.4],['cob',2],['hai',1.4],['oct',.9],['rsb',1.2]])FNEW['f_'+k].f.deep=v;
 LOOT.seafd.t.push(['f_hom',4,1,3],['f_sau',4,1,4],['f_swc',2,1,2],['f_bbr',1.6,1,1],['f_lob',.5,1,1]);
@@ -819,3 +877,105 @@ for(const[t,...L]of[['gearf',['rl_thick',1.6,1,1],['rl_thin',1.8,1,1],['rh_big',
 Object.assign(BUILD,{
  pond:{n:'養魚池',d:'把釣到的魚養起來，最多 12 條。有餵就會長大、生小魚，停電停水都不怕',cost:{wood:8,nails:10,plas:3},hp:420,block:1,s:[4,3],m:'pondb',k:'農務',soil:1,dig:1},
  olamp:{n:'魚油燈',d:'燒魚油，不用電，晚上自己會亮。一瓶亮 12 小時',cost:{metal:1,cloth:1,empty:1},hp:60,block:1,s:[1,1],m:'olampb',k:'據點'}});
+
+// ================= 5.1 餌、稀有度、魚料理 =================
+// 稀有度：1 普通 2 少見 3 稀有 4 傳說（5 只有一條，是水域霸主）
+const R4=new Set('stu swo mar gsq oar gko skr tnc arw sil dra ghs coe'.split(' ')),R3=new Set('big moo tri glo shk ele mrm opa glp gdc flw two stn ang vip kng tun bet2 lfn bkc lob koi pac'.split(' '));
+export const RN5=['','普通','少見','稀有','傳說','只有一條'],RC5=['','#cfd6d2','#7fd08a','#6ab4ff','#d79aff','#ff7a5a'];
+export const rarOf=k=>{k=k.slice(2);if(R4.has(k))return 4;if(R3.has(k))return 3;const f=FNEW['f_'+k]?.f;if(!f)return /^(bas|tro|eel|crb|snk|gra|tur|mut|grp)$/.test(k)?2:1;return Math.max(...['lake','wood','park','farm','town','sewer','sea','deep'].map(w=>f[w]||0))<=1.9?2:1};
+// 魚的分類。h 掠食 v 吃素 b 底棲 s 小魚 c 蝦蟹烏賊 m 變種 g 會發光 o 觀賞魚 e 鰻魚 d 深海
+const TG={v:'cru til car gra big wht bre red bhd gam opp acr ric blt plc had bfs par gko koi sho tnc ogr blc gdc gld rdf',b:'cat eel tur lch wcf alb plc mrm ssw pcu mud dmp flt slp dgr stn ang grp cob con rte stu bkc ele',c:'shr crb squ cry prw oct lob swc soq sak dra snc kng gsq',m:'mut tri bln alb two irn jly sil rte',g:'moo glo lan ang vip sil',o:'koi sho tnc ogr blc gko gld arw flw osc bet',e:'eel mrm ssw glo ele con rte oar vip hai',d:'lan opa mar oar gsq bet2 lfn slp dgr snc ang vip kng ghs coe'};
+const TS={};for(const t in TG)for(const k of TG[t].split(' '))(TS['f_'+k]||(TS['f_'+k]=new Set())).add(t);
+export const tagsOf=k=>TS[k]||(TS[k]=new Set());
+export const TGN={h:'掠食的魚',v:'吃素的魚',b:'底層的魚',s:'小魚',c:'蝦、蟹、烏賊',m:'變種魚',g:'會發光的魚',o:'觀賞魚',e:'鰻魚',d:'深海魚'};
+// 餌。sp 上鉤快慢 t 對每一類的倍數 f 特別愛吃的魚 x 其他魚的倍數 re 不會用掉 r 稀有魚的倍數
+export const BT={
+ worm:{sp:1.25,t:{b:1.2},x:1,d:'什麼魚都吃一點'},
+ lure:{sp:1.05,t:{h:2},x:.35,re:1,d:'掠食的魚才會咬，可以一直用'},
+ guts:{sp:1.3,t:{h:1.8,b:1.8},x:.6,d:'味道很重，底層和掠食的魚愛吃'},
+ corn:{sp:.95,t:{h:.25,v:1.9},x:1,f:['f_gra','f_car'],d:'草魚、鯉魚愛吃'},
+ bread:{sp:.85,t:{h:.25,v:1.5,s:1.6},x:1,f:['f_koi'],d:'小魚和錦鯉愛吃'},
+ cheese:{sp:.95,t:{b:1.5},x:.5,f:['f_cat','f_wcf','f_pcu','f_slp'],d:'鯰魚和鱈魚聞到就來'},
+ berry:{sp:.9,t:{v:1.7,o:1.6,h:.2},x:.6,f:['f_car','f_rdf','f_bre'],d:'又甜又紅，鯉魚愛吃'},
+ spud:{sp:.9,t:{v:2,h:.15},x:.6,f:['f_til','f_big','f_wht','f_bhd'],d:'蒸軟捏成團，鰱魚和吳郭魚愛吃'},
+ f_shr:{sp:1.1,t:{h:1.5,b:1.3},x:.7,f:['f_grp','f_bbr','f_rsb','f_dgr','f_sba'],d:'石斑、黑鯛最愛'},
+ bt_dgh:{sp:1.05,t:{v:2.2,o:2.4,h:.1},x:.5,f:['f_ogr','f_sho','f_bfs'],d:'麵粉加蜂蜜揉的，觀賞魚和虱目魚愛吃'},
+ bt_rot:{sp:1,t:{m:3.6,b:1.2},x:.35,f:['f_mut','f_two'],d:'臭到你也受不了，變種魚最愛'},
+ bt_fly:{sp:.9,t:{g:5},x:.35,f:['f_moo','f_glo','f_lan'],d:'還在一閃一閃，會發光的魚以為是同伴'},
+ bt_hop:{sp:1.2,t:{s:1.3,h:1.2},x:.7,f:['f_tro','f_rbt','f_brn','f_skr','f_opp','f_arw'],d:'在水面掙扎的樣子，鱒魚忍不住'},
+ bt_snl:{sp:.85,t:{b:1.2},x:.4,f:['f_bkc','f_tur','f_trt','f_puf','f_par'],d:'硬殼的，青魚和龜才咬得開'},
+ bt_mag:{sp:1.45,t:{s:2.6,v:1.2,h:.4},x:.9,f:['f_ayu','f_zac'],d:'小魚一直咬，釣活餌最快'},
+ bt_liv:{sp:1.15,t:{b:1.7,e:2.2,h:1.2},x:.45,f:['f_eel','f_mrm','f_con'],d:'血水會散開，鰻魚很遠就來'},
+ bt_spn:{sp:.95,t:{h:2.5},x:.2,re:1,f:['f_mac','f_amb','f_bas','f_glp'],d:'湯匙磨的，轉起來閃閃發亮。可以一直用'},
+ bt_frg:{sp:.85,t:{h:1.5},x:.15,re:1,f:['f_snk','f_wtr','f_pac','f_osc'],d:'塑膠青蛙，鱧魚看到就撲。可以一直用'},
+ bt_egi:{sp:.95,t:{c:2},x:.15,re:1,f:['f_squ','f_soq','f_oct','f_gsq'],d:'木頭削的蝦子，專釣烏賊章魚。可以一直用'},
+ bt_glo:{sp:.9,t:{d:2.4,g:3},x:.5,f:['f_ang','f_vip','f_ghs'],d:'在黑暗裡會亮，深海的魚才看得到'},
+ none:{sp:.4,t:{},x:1,d:'什麼都沒有，偶爾也會有魚好奇'}};
+// 活餌
+export const LBT=['f_cru','f_zac','f_gam','f_lch','f_cry','f_squ','f_hom','f_ysh','f_sak','f_sau','f_bet2','f_mah','f_amb','f_tun','meat'];for(const k of LBT)BT[k]={sp:k=='meat'?1:1.1,t:{h:2.4},x:.2,lv:1,d:k=='meat'?'一大塊肉，大魚才吞得下':'活的小魚，掠食的大魚愛吃'};
+// 收滿一個水域送的餌：永遠不會用完，只能在那個水域用
+export const WB={lake:['bw_lake','湖心飯糰','南湖'],wood:['bw_wood','山泉毛鉤','林中水潭'],park:['bw_park','蓮子糕','荷花池'],farm:['bw_farm','稻香餌','灌溉水塘'],town:['bw_town','社區阿伯的祕方','社區魚塘'],sewer:['bw_sewer','第零號飼料','下水道'],sea:['bw_sea','海女的珍珠','霧港的海'],deep:['bw_deep','深海燈','外海']};
+for(const w in WB)BT[WB[w][0]]={sp:1.35,t:{},x:1,r:3.2,re:1,wb:w,d:`只能在${WB[w][2]}用。稀有和傳說的魚多三倍，永遠不會用完`};
+const BI=(n,i,d,o={})=>({n,w:.05,cat:'釣具',p:4,i,d,...o});
+Object.assign(ITEMS,{
+ bt_dgh:BI('蜂蜜麵團','bt_dgh','觀賞魚和虱目魚愛吃'),bt_rot:BI('臭肉','bt_rot','放到發臭的肉。變種魚最愛'),bt_fly:BI('螢火蟲','bt_fly','晚上在水邊抓的。專釣會發光的魚'),bt_hop:BI('蚱蜢','bt_hop','白天在水邊的草裡抓的。鱒魚愛吃'),bt_snl:BI('田螺','bt_snl','水邊撿的。青魚和龜愛吃'),bt_mag:BI('蛆','bt_mag','從內臟養出來的。小魚一直咬'),bt_liv:BI('雞肝','bt_liv','血水會散開。鰻魚愛吃'),
+ bt_spn:BI('湯匙亮片','bt_spn','可以一直用。掠食的魚愛咬',{p:26}),bt_frg:BI('塑膠青蛙','bt_frg','可以一直用。鱧魚愛咬',{p:24}),bt_egi:BI('木蝦','bt_egi','可以一直用。專釣烏賊和章魚',{p:30}),bt_glo:BI('夜光餌','bt_glo','深海的魚才看得到',{p:14}),
+ feast:{n:'海鮮大餐',w:2,cat:'食物',i:'feastb'},chum:{n:'誘餌粉',w:.3,cat:'釣具',p:8,i:'chumb',d:'在水邊撒一把，一個半小時內上鉤快很多，但是會來什麼魚不一定'},
+ ffl:{n:'魚片',w:.15,cat:'食物',food:9,raw:1,rot:2,p:6,i:'fflb',fv:1,d:'切好的魚肉，做什麼都方便'},fhd:{n:'魚頭',w:.5,cat:'食物',food:8,raw:1,rot:2,p:6,i:'fhdb',d:'煮砂鍋最好'},fbn:{n:'魚骨',w:.2,cat:'材料',p:2,i:'fbnb',d:'熬高湯用的'},
+});
+for(const w in WB)ITEMS[WB[w][0]]={n:WB[w][1],w:0,cat:'釣具',i:WB[w][0],one:1,d:BT[WB[w][0]].d};
+// ---- 自己混餌：兩三種揉在一起。代號 b.材料.材料（.材料）
+export const MIXX={garlic:['大蒜',{b:1.5,e:1.3}],honey:['蜂蜜',{v:1.4,o:1.6}],chili:['辣椒',{h:1.4,m:1.3}],milk:['牛奶',{s:1.5,o:1.3}],fisho:['魚油',{h:1.5,d:1.4}],shroom:['蘑菇',{m:1.5,g:1.4}],sugar:['糖',{v:1.3,s:1.3}],chem:['化學藥劑',{m:2.2,g:1.6}]};
+export const MXOK=k=>!!MIXX[k]||!!BT[k]&&k!='none'&&!BT[k].re&&!(ITEMS[k]?.w>4);
+// 隱藏配方：對的材料湊在一起，會變成有名字的餌。[材料, 名字, 特別愛吃的魚, 說明]
+export const HID=[[['cheese','garlic','guts'],'鯰魚炸彈',['f_cat','f_wcf','f_alb','f_pcu','f_ele']],[['berry','corn','honey'],'三月的風',['f_car','f_sho','f_tnc','f_gko','f_koi']],[['bt_rot','chem'],'第十六號實驗',['f_two','f_sil','f_tri','f_mut']],[['bt_fly','bt_glo'],'星星掉下來了',['f_moo','f_glo','f_vip','f_lan','f_ghs']],[['bt_hop','honey','worm'],'溪谷的早晨',['f_skr','f_brn','f_rbt','f_tro','f_kuh']],[['bt_snl','f_shr','guts'],'老漁夫便當',['f_bkc','f_stu','f_grp','f_dgr']],[['bt_liv','garlic','worm'],'半夜的敲門聲',['f_mrm','f_eel','f_con','f_ele']],[['bread','milk','sugar'],'小朋友的早餐',['f_ogr','f_blc','f_gld','f_flw','f_arw']],[['f_squ','fisho','guts'],'船長的最後一餐',['f_swo','f_mar','f_bet2','f_lfn','f_shk','f_tun']],[['chili','f_cry','meat'],'辣到跳起來',['f_glp','f_pac','f_snk','f_shk']],[['bt_dgh','spud'],'外婆的地瓜球',['f_bhd','f_wht','f_big','f_til','f_bfs']],[['bt_glo','f_sak','fisho'],'燈塔關掉以後',['f_coe','f_ang','f_oar','f_gsq','f_kng']]];
+const HK=new Map(HID.map((h,i)=>[[...h[0]].sort().join('.'),i]));
+export const hidOf=k=>HK.get(k.slice(2));
+const bn=k=>(MIXX[k]?.[0]||ITEMS[k]?.n||'').replace(/^(蜂蜜)?麵團$/,'麵團');
+function mixB(k){const L=k.slice(2).split('.');if(L.length<2||L.length>3||L.some(x=>!MXOK(x)))return;const h=HK.get(L.join('.'));return{n:h!=null?HID[h][1]:L.map(bn).join('')+'餌',w:.06,cat:'釣具',p:8+(h!=null?14:0),i:'bt_mix',ic:h!=null?'bt_hid':'bt_mix',mx:L,d:h!=null?'配方對了。專釣'+HID[h][2].map(f=>ITEMS[f].n).join('、'):'自己揉的，'+L.map(bn).join('、')+'的味道都有'}}
+// 這種餌對這條魚的倍數
+const one=(B,k,T_)=>{if(B.f?.includes(k))return 4.2;let m=0;for(const t in B.t)if(T_.has(t))m=Math.max(m,B.t[t]);if(m)return m;let lo=1;for(const t in B.t)if(T_.has(t))lo=Math.min(lo,B.t[t]);return lo<1?lo:B.x};
+export const btOf=b=>{if(BT[b])return BT[b];const L=ITEMS[b]?.mx;if(!L)return BT.none;const M=L.filter(x=>BT[x]);return BT[b]={sp:M.length?M.reduce((s,x)=>s+BT[x].sp,0)/M.length+.08:.9,mx:L,t:{},x:1,d:ITEMS[b].d}};
+export function bMul(b,k){const B=btOf(b),T_=tagsOf(k);if(B.r)return rarOf(k)>2?B.r:1;if(!B.mx)return one(B,k,T_);const h=hidOf(b);let m=0,n=0,x=1;for(const c of B.mx){if(BT[c]){m+=one(BT[c],k,T_);n++}else if(MIXX[c])for(const t in MIXX[c][1])if(T_.has(t))x=Math.max(x,MIXX[c][1][t])}m=(n?m/n:1)*x;return h!=null?HID[h][2].includes(k)?7:m*.5:m}
+RECIPES.push({id:'bt_dgh',q:5,n:'蜂蜜麵團 ×5',c:{flour:1,honey:1},k:'釣具',anywhere:1},{id:'bt_rot',q:3,n:'臭肉 ×3',c:{meat:1},k:'釣具',anywhere:1},{id:'bt_mag',q:8,n:'養蛆 ×8',c:{guts:1},k:'釣具',anywhere:1},{id:'bt_liv',q:3,n:'取雞肝 ×3',c:{cmeat:1},k:'釣具',anywhere:1},{id:'bt_spn',q:1,n:'湯匙亮片',c:{metal:1,nails:2},k:'釣具'},{id:'bt_frg',q:1,n:'塑膠青蛙',c:{plas:2,glue:1},k:'釣具'},{id:'bt_egi',q:1,n:'木蝦',c:{wood:1,cloth:1,nails:3},k:'釣具'},{id:'bt_glo',q:4,n:'夜光餌 ×4',c:{f_glo:1,flour:1},k:'釣具',anywhere:1},{id:'bt_glo',q:4,n:'夜光餌 ×4（藥劑）',c:{chem:1,flour:1},k:'釣具'},{id:'chum',q:3,n:'誘餌粉 ×3',c:{guts:2,bread:1},k:'釣具',anywhere:1},{id:'chum',q:3,n:'誘餌粉 ×3（玉米）',c:{guts:2,corn:2},k:'釣具',anywhere:1});
+if(LOOT.gearf)LOOT.gearf.t.push(['bt_spn',1,1,1],['bt_frg',.9,1,1],['bt_egi',.9,1,1],['bt_glo',.8,2,4],['chum',1.4,1,3]);
+// ---- 魚料理
+BF.fsh=['釣運','遇到稀有的魚',20,'+%'];
+Object.assign(ING,{ffl:['reg',.9,'f'],fhd:['cap',1.5,'f'],stk:['reg',.2,'s']});
+const DS=(id,n,rec,food,mood,ef,h,lv,q=2,o={})=>{ITEMS[id]=F_(n,o.w||.45,food,o.rot||2.5,0,'e_'+id,{mood,ef,h,hot:1,...o});COOK.push({id,q,n:n+(q>1?' ×'+q:'')+(o.rot>20?'（放很久）':''),c:rec,...(lv?{lv}:{})});KM_[id]='魚'};
+ITEMS.stk=F_('魚高湯',.5,10,4,6,'e_stk',{water:26,mood:4,hot:1,d:'料理的時候加一份，味道和效果都會變強'});COOK.push({id:'stk',q:2,n:'魚高湯 ×2',c:{fbn:2,water:1}});KM_.stk='魚';
+DS('sasi','綜合生魚片',{ffl:3,ginger:1},46,22,[['spd',3],['reg',1]],7,0);
+DS('sushi','握壽司',{rice:1,ffl:2},50,20,[['gun',3]],7,1,3);
+DS('tunad','鮪魚丼',{f_tun:1,rice:2},74,30,[['str',5],['cap',2]],10,2,4);
+DS('fbento','釣客便當',{rice:1,ffl:1,gegg:1,pickle:1},60,18,[['fsh',3],['sta',1]],9,1);
+DS('hsao','紅燒魚',{ffl:2,soy:1,scal:1},52,18,[['str',2],['reg',2]],7,0);
+DS('sbao','三杯小卷',{f_squ:2,ginger:1,garlic:1},48,20,[['gun',3]],7,1);
+DS('fballs','魚丸湯',{ffl:2,flour:1,water:1},44,14,[['def',2]],7,0,3,{water:20});
+DS('gsoup','薑絲魚湯',{ffl:2,ginger:1,stk:1},48,16,[['reg',4]],8,1,2,{water:30});
+DS('eelx','特上鰻魚飯',{f_mrm:1,rice:2,sugar:1},72,28,[['str',4],['sta',3]],10,3,3,{en:70,d:'吃完整個晚上都不會累'});
+DS('fcong','海鮮粥',{rice:1,f_shr:2,f_squ:1,stk:1},54,18,[['reg',3],['imm',2]],8,1,3,{water:26});
+DS('fchip','炸魚薯條',{ffl:2,potato:2,oil:1},60,20,[['cap',3]],7,0);
+DS('fburg','魚排堡',{bread:1,ffl:1,cheese:1},52,16,[['spd',2],['cap',1]],6,0);
+DS('fkim','泡菜魚鍋',{ffl:2,kimch:1,tofu:1,stk:1},62,20,[['imm',4],['str',1]],8,1,3,{water:16});
+DS('stgrp','清蒸石斑',{f_grp:1,scal:1,ginger:1},66,26,[['def',4],['reg',2]],9,2,3);
+DS('lobg','焗烤龍蝦',{f_lob:1,cheese:1,butter:1},58,32,[['str',4],['luk',2]],9,3);
+DS('takoy','章魚燒',{f_oct:1,flour:1,gegg:1},42,24,[['luk',3]],7,1,4);
+DS('inkp','墨魚麵',{f_squ:1,flour:1,garlic:1},52,18,[['snk',3]],8,1);
+DS('hargo','蝦餃',{f_shr:3,flour:1},40,18,[['spd',3]],7,1,3);
+DS('mala','麻辣小龍蝦',{f_cry:3,chili:1,garlic:1},46,26,[['str',3]],7,1);
+DS('suan','酸菜魚',{ffl:3,kimch:1,chili:1},60,22,[['sta',4]],8,2,3);
+DS('smkt','煙燻鱒魚',{f_rbt:1,wood:1},36,12,[['sta',2]],8,0,3,{rot:40});
+DS('bouil','馬賽魚湯',{ffl:2,f_shr:2,tomato:1,stk:1},66,28,[['reg',4],['def',2]],10,3,3,{water:28});
+DS('fsung','魚鬆',{ffl:3,sugar:1},22,10,[['cap',1]],6,0,4,{rot:60,w:.1});
+DS('fbone','炸魚骨',{fbn:3,oil:1},20,12,[['def',2]],6,0,3,{w:.1});
+DS('crabr','蟹黃炒飯',{f_crb:1,rice:1,gegg:1},58,22,[['cap',3],['luk',1]],8,1);
+DS('sakur','櫻花蝦炒飯',{f_sak:3,rice:1,scal:1},54,22,[['fsh',2],['luk',2]],8,1);
+DS('heil','旗魚黑輪',{f_swo:1,flour:2,oil:1},38,18,[['sta',3],['gun',2]],9,2,10,{rot:12,w:.2});
+DS('kcrab','帝王蟹腿',{f_kng:1,butter:1,lemon:1},70,34,[['cap',5],['def',3]],10,3,3);
+DS('glojl','夜光凍',{f_glo:1,sugar:1,water:1},24,26,[['snk',4],['fsh',2]],9,2,3,{water:14,d:'在黑暗裡會微微發亮，吃起來像汽水'});
+DS('chowd','鱈魚巧達湯',{f_slp:1,milk:1,potato:1,stk:1},64,26,[['sta',4],['imm',2]],9,2,4,{water:22});
+DS('fugu','河豚生魚片',{f_puf:1,lemon:1},40,36,[['str',5],['spd',4],['gun',4]],12,0,1,{fugu:1,d:'毒沒有去乾淨會中毒，烹飪等級越高越安全。成功的話，這是最強的一道'});
+COOK.push({id:'fhead',q:2,n:'砂鍋魚頭 ×2（用魚頭）',c:{fhd:1,tofu:1,stk:1}});
+export const fuguP=l=>Math.min(.98,.45+.055*l);
+// 食譜做的菜也要有效果（之前只有自由料理的有）
+for(const k of Object.keys(ITEMS))if(ITEMS[k].ef?.length)ITEMS[k].dish=1;
