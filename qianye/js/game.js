@@ -27,6 +27,7 @@ import * as Cam from './cam.js';
 import * as Far from './far.js';
 import * as Fi from './fish.js';
 import * as An from './angle.js';
+import * as Ba from './bait.js';
 import * as Bo from './boat.js';
 import * as Rd from './ride.js';
 import * as Wi from './wild.js';
@@ -135,7 +136,7 @@ G.hooks.bite=(d,z,who)=>{const P=G.P,S=G.S;if(who?.fk)return who.bit(d,z);if(who
 // 這個東西能不能用在這處傷口
 export const fits=(w,k)=>{const q=D.TREAT[k];if(!q)return false;if(q.small&&w.k!='scratch'&&w.k!='glass')return false;if(q.spl)return !w.spl&&w.k!='scratch'&&/臂|腿/.test(w.p);return !!(q.band&&!w.band||q.cl&&!w.cl)};
 export const bad=w=>(w.band?0:50+w.b*100)+(w.sep?40:0)+(w.cl?0:8)+w.t/1000;
-const heal=n=>{G.S.hp=Math.min(maxHp(),G.S.hp+n)};
+export const heal=n=>{G.S.hp=Math.min(maxHp(),G.S.hp+n)};
 export const treatT=k=>D.TREAT[k].t*(1-.06*lvl('aid'));
 export function treat(w,k){const S=G.S,q=D.TREAT[k],l=lvl('aid');if(!(S.inv[k]>0))return say(`沒有${ITEMS[k].n}`,1);const save=l>=6&&/^(bandage|bandaid|alcohol)$/.test(k)&&Math.random()<.3;if(!save)O.take(k);if(q.band){w.band=1;w.b=0}if(q.cl){w.cl=1;w.sep=0;if(!q.band&&!(S.pain>0))S.mood=Math.max(0,S.mood-2)}if(q.spl)w.spl=1;w.t*=(q.q||1)*(1-.04*l);if(q.hp)heal(q.hp+(l>=3?5:0));gain('aid',{aid:9,suture:12,salve:8}[k]||6);sfx('cloth',.8);if(save)say(`省著用，${ITEMS[k].n}沒有用掉`);ui.hud()}
 const worst=k=>G.S.wounds.filter(w=>fits(w,k)).sort((a,b)=>bad(b)-bad(a))[0];
@@ -150,7 +151,7 @@ export function useItem(k){const S=G.S,P=G.P;if(P.busy)return;const it=ITEMS[k];
  if(Kit.use(k,eat)||An.use(k))return;if(it.sk||k=='novel')return readBook(k);if(it.slot){const o=S.eq[it.slot];O.take(k);S.eq[it.slot]=k;if(o)O.give(o);sfx('cloth',.7);return ui.re()}
  if(D.TREAT[k]&&k!='suture'){const n=S.wounds.filter(w=>fits(w,k)).length;if(n>1)return ui.open('health');ui.close();return useMed(k)}if(k=='note'){ui.close();return Hs.read()}if(k=='news4')return ui.open('news',{n:S.np4?.n});if(k=='pills')return eat(.8,'吃止痛藥',()=>{O.take(k);S.pain=480;S.mood=Math.min(100,S.mood+3);say('傷口沒那麼痛了');ui.hud()});if(k=='antib')return eat(.8,'吃抗生素',()=>{O.take(k);S.abx=Math.min(2200,S.abx+900);for(const w of S.wounds)w.sep=0;if(S.inf>0)S.inf=Math.max(.1,S.inf-14);say(S.inf>0?'體溫降下來了一些，但牠還在身體裡':'吃了抗生素');ui.hud()});if(k=='serum')return eat(1.2,'注射血清',()=>{O.take(k);S.inf=0;S.hp=Math.min(maxHp(),S.hp+30);say('血管像被冰過一樣。感染消失了');sfx('ok2',.7);ui.hud()});
  if(k=='smokes'){if(!O.tool('lighter'))return say('沒有打火機',1);return eat(1.6,'抽菸',()=>{O.take(k);S.mood=Math.min(100,S.mood+it.mood);S.st=Math.max(0,S.st-20);ui.hud()})}
- if(it.cat=='食物'){return eat(it.food?1.3:.9,(it.food?'吃':'喝')+it.n,()=>{O.take(k);const raw=it.raw&&Math.random()<.6;S.food=Math.min(100,S.food+(it.food||0)*(it.can&&O.tool('canop')?1.3:1));S.water=Math.min(100,S.water+(it.water||0));S.en=Math.min(100,S.en+(it.en||0));S.mood=clamp(S.mood+(it.mood||0),0,100);if(it.hp&&!raw)heal(Math.round(it.hp*(it.hot&&lvl('cook')>=6?1.5:1)));if(raw){S.hp-=9;S.mood-=10;say(k=='rawater'?'生水讓你肚子絞痛':'生肉讓你肚子絞痛',1)}if(it.alc){S.pain=240;S.st=Math.max(0,S.st-30)}if(['water','rawater','soda','wine','juice','beer'].includes(k))O.give('empty');sfx(it.food?'eat':'gulp',.7);if(it.dish)Ck.eat(it);ui.hud()})}
+ if(it.cat=='食物'){return eat(it.food?1.3:.9,(it.food?'吃':'喝')+it.n,()=>{O.take(k);const raw=it.raw&&Math.random()<.6;S.food=Math.min(100,S.food+(it.food||0)*(it.can&&O.tool('canop')?1.3:1));S.water=Math.min(100,S.water+(it.water||0));S.en=Math.min(100,S.en+(it.en||0));S.mood=clamp(S.mood+(it.mood||0),0,100);if(it.hp&&!raw)heal(Math.round(it.hp*(it.hot&&lvl('cook')>=6?1.5:1)));if(raw){S.hp-=9;S.mood-=10;say(k=='rawater'?'生水讓你肚子絞痛':'生肉讓你肚子絞痛',1)}if(it.alc){S.pain=240;S.st=Math.max(0,S.st-30)}if(['water','rawater','soda','wine','juice','beer'].includes(k))O.give('empty');sfx(it.food?'eat':'gulp',.7);if(it.fugu&&Ba.fugu());else if(it.dish)Ck.eat(it);ui.hud()})}
  if(it.en)return eat(.8,'吃'+it.n,()=>{O.take(k);S.en=Math.min(100,S.en+it.en);if(k=='vita')S.vit=S.min+1440;ui.hud()})}
 export const usable=k=>{const it=ITEMS[k];return it&&(it.use||An.usable(k)||it.fu||it.cat=='投擲'||it.cat=='食物'||it.cat=='醫療'||it.sk||it.slot||k=='novel'||k=='smokes'||k=='note'||k=='news4'||it.en)};
 function readBook(k){const S=G.S,it=ITEMS[k];if(nearDanger())return say('附近有殭屍，靜不下心',1);if(G.nt>.55&&!litHere())return say('太暗了，看不清楚字',1);ui.close();pass(k=='novel'?60:120,`讀《${it.n}》`,()=>{if(it.sk){if(S.bk[it.sk])say('內容都記住了。複習一遍',0);S.bk[it.sk]=1;gain(it.sk,30);say(`${D.SKILLS[it.sk]}：之後經驗值 +60%`)}else{S.mood=Math.min(100,S.mood+it.mood);O.take(k);say('看完了。好久沒有想別的事')}ui.hud()},{anim:G.P.sit?'Sitting_Idle_Loop':'Idle_TalkingPhone_Loop',sit:1,d:4})}

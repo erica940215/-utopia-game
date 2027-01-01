@@ -108,12 +108,12 @@ const bldW=()=>!!(G.build&&!G.carry||G.bt);
 export const srcOf=()=>{const w=bldW();if(!G.src||G.srcW!==w){G.src=sources(w);G.srcW=w}return G.src};
 export function sources(w=bldW()){const S=G.S,P=G.P,L=[S.inv];const b=bldAt(P.x,P.z),hb=TN.bms?.find(u=>u.own),ow=b?.own||w||atH(P.x,P.z);if(ow&&!b?.own){for(const f of hb?[...TN.home.fur,...hb.fur]:TN.home.fur)if(!f.gone&&S.cont[f.id])L.push(S.cont[f.id]);if(b)for(const f of b.fur)if(!f.gone&&f._sr&&S.cont[f.id])L.push(S.cont[f.id])}else if(b){for(const f of ow&&hb?[...TN.home.fur,...hb.fur]:b.fur)if(!f.gone&&S.cont[f.id]&&(b.own||f._sr))L.push(S.cont[f.id])}for(const x of G.B){if(Math.hypot(x.x-P.x,x.z-P.z)>14&&!(ow&&hb&&(x.z>=hb.z0&&hb.at(x.x,x.z)>=0||bldAt(x.x,x.z)===TN.home)))continue;if(x.d?.disp)continue;const c=S.cont[x.t=='crate'?'B'+x.id:x.fid||''];if(c)L.push(c)}for(const c of G.cars)if(Math.hypot(c.x-P.x,c.z-P.z)<(b?.own?18:7)&&S.cont['c'+c.id])L.push(S.cont['c'+c.id]);return L}
 // 「魚肉」可以用任何一種魚代替，大魚抵好幾份；「生肉」也是。有品質的食材，食譜都能用，會先用普通的
-const ALT={},vq=k=>QB.has(k)?[k,k+'_1',k+'_2']:[k],val=(k,i)=>k=='fish'?ITEMS[i].fv:1;
-export const alts=k=>ALT[k]||(ALT[k]=k=='fish'||k=='meat'?Object.keys(ITEMS).filter(i=>ITEMS[i][k=='fish'?'fv':'mv']).flatMap(vq).sort((a,b)=>(ITEMS[a].ql||0)-(ITEMS[b].ql||0)||val(k,a)-val(k,b)):vq(k));
+const ALT={},vq=k=>QB.has(k)?[k,k+'_1',k+'_2',...(k[0]=='f'&&k[1]=='_'?['s','b','w','g'].map(v=>k+'_'+v):[])]:[k],val=(k,i)=>k=='fish'||k=='ffl'?ITEMS[i].fv||1:1;
+export const alts=k=>ALT[k]||(ALT[k]=k=='ffl'?['ffl',...alts('fish').filter(i=>i!='ffl')]:k=='fish'||k=='meat'?Object.keys(ITEMS).filter(i=>ITEMS[i][k=='fish'?'fv':'mv']).flatMap(vq).sort((a,b)=>(ITEMS[a].ql||0)-(ITEMS[b].ql||0)||val(k,a)-val(k,b)):vq(k));
 export const cnt=k=>{let n=0;const L=alts(k);for(const o of srcOf())for(const i of L)if(o[i]>0)n+=o[i]*val(k,i);return n};
 export const has=(k,n=1)=>cnt(k)>=n;
 export const can=(c,w)=>Object.keys(c).every(k=>(w?cnt1(k):cnt(k))>=c[k]);
-export function pay(c,w){const L=w?sources(true):sources();for(const k in c){let n=c[k];for(const i of alts(k)){const v=val(k,i);for(const o of L){const t=Math.min(Math.ceil(n/v),o[i]||0);if(t>0){o[i]-=t;if(o[i]<=0)delete o[i];n-=t*v}if(n<=0)break}if(n<=0)break}if(n<0&&k=='fish')give('fish',-n)}G.src=null}
+export function pay(c,w){const L=w?sources(true):sources();for(const k in c){let n=c[k];for(const i of alts(k)){const v=val(k,i);for(const o of L){const t=Math.min(Math.ceil(n/v),o[i]||0);if(t>0){o[i]-=t;if(o[i]<=0)delete o[i];n-=t*v}if(n<=0)break}if(n<=0)break}if(n<0&&(k=='fish'||k=='ffl'))give(k,-n)}G.src=null}
 export const cnt1=k=>{let n=0;for(const o of sources(true))for(const i of alts(k))if(o[i]>0)n+=o[i]*val(k,i);return n},has1=(k,n=1)=>cnt1(k)>=n;
 export const exact=k=>{let n=0;for(const o of srcOf())n+=o[k]||0;return n};
 export function payX(k,n=1){for(const o of sources()){const t=Math.min(n,o[k]||0);if(t>0){o[k]-=t;if(o[k]<=0)delete o[k];n-=t}if(n<=0)break}G.src=null;return n<=0}
