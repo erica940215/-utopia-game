@@ -1,7 +1,7 @@
 // 3.0 改建：敲牆、補牆、裝門窗、加蓋房間、挖地下室。
 // 全部記在 S.hm：小鎮原本的資料不動，載入時再一條一條套上去，所以怎麼改都能還原，多人也只要傳這幾條
 //   w.房子.x或z.線.格 = 1 洞　2 門　3 窗　　r.x0.z0.x1.z1 = 第幾個加蓋的　　d.x0.z0.x1.z1 = 第幾個挖的
-import {A,T} from './assets.js';
+import {A,T,surf} from './assets.js';
 import {X,cutMat,fx,puff} from './gfx.js';
 import {G,rn,gain,lvl,people} from './actors.js';
 import {TN,Gd,W,H,UZ,P,RW,wallUp,wallDown,opInit,WW} from './town.js';
@@ -10,6 +10,8 @@ import {BUILD,ITEMS} from './data.js';
 import * as O from './ops.js';
 import * as g from './game.js';
 import * as Bm from './base.js';
+import {RL} from './looks.js';
+export {RL};
 import * as Hs from './stash.js';
 import {tell,RX} from './bus.js';
 import {sfx} from './sfx.js';
@@ -20,7 +22,7 @@ const HA=2.45;// 加蓋的房間矮一點，屋頂剛好塞進原本的屋簷下
 const mn=k=>k.split('.').slice(1).map(Number);
 const rk=(c,r)=>c+'.'+r.join('.');
 const lst=c=>Object.entries(HM()).filter(([k])=>k[0]===c).sort((a,b)=>a[1]-b[1]).map(([k])=>mn(k));
-export const rooms=()=>lst('r');export const dug=()=>lst('d');
+export const rooms=()=>lst('r');export const roomsOf=b=>b===TN.home?rooms():Object.entries(HM()).filter(([k])=>k.startsWith('R.'+b.id+'.')).sort((a,c)=>a[1]-c[1]).map(([k])=>k.split('.').slice(2).map(Number));const rKey=(b,r)=>b===TN.home?rk('r',r):`R.${b.id}.${r.join('.')}`;export const dug=()=>lst('d');
 
 // ================= 套用到房子 =================
 const B0=new Map(),MO=new Map();// 原本的樣子、自己裝的門窗
@@ -45,17 +47,17 @@ function opening(b,ax,p,q,v){const s=segAt(b,ax,p,q);if(!s||s.ops.some(o=>Math.a
   // 狀態：存過的就照存的
   const e=G.S.ops[id];o.lvl=e?e[1]:0;o.open=!!e?.[2];o.lock=!!e?.[3];o.curt=!!e?.[4];o.glass=e?!!e[5]:o.k=='win';o.gone=!!e?.[6];o.hp=e?e[0]:O.omax(o)}
  s.ops.push(o);b.ops.push(o);return s}
-function put(b){const q=plain(b);b.und=[];const H=HM(),D=new Set();if(b===TN.home)for(const r of rooms())addRoom(b,r,q);const pre='w.'+b.id+'.';for(const k in H)if(k.startsWith(pre)){const[,,a,p,n]=k.split('.');const ax=a=='x',s=segAt(b,ax,+p,+n);if(!s)continue;if(!D.has(s)){D.add(s);wallDown(s)}opening(b,ax,+p,+n,H[k])}for(const s of D)wallUp(s);b.sv=(b.sv||0)+1;TN.sv=(TN.sv||0)+1}
+function put(b){const q=plain(b);b.und=[];const H=HM(),D=new Set();for(const r of roomsOf(b))addRoom(b,r,q);const pre='w.'+b.id+'.';for(const k in H)if(k.startsWith(pre)){const[,,a,p,n]=k.split('.');const ax=a=='x',s=segAt(b,ax,+p,+n);if(!s)continue;if(!D.has(s)){D.add(s);wallDown(s)}opening(b,ax,+p,+n,H[k])}for(const s of D)wallUp(s);b.sv=(b.sv||0)+1;TN.sv=(TN.sv||0)+1}
 const digAll=()=>{const m=Bm.hb();if(m)Bm.dig(m,dug())};
 // 換一座小鎮：記著的原樣都不算了
 export function wipe(){B0.clear();MO.clear();DM.clear();CK.length=0;PC=null}
 // 載入存檔：先全部還原，再照這份存檔改
-export function load(){for(const b of B0.keys()){plain(b);b.sv=(b.sv||0)+1}TN.sv=(TN.sv||0)+1;MO.clear();DM.clear();CK.length=0;G.hooks.mapd?.();const S=new Set(Object.keys(HM()).map(k=>k[0]=='w'?k.split('.')[1]:k[0]=='r'?'home':''));for(const id of S){const b=id&&TN.byId.get(id);if(b)put(b)}digAll()}
+export function load(){for(const b of B0.keys()){plain(b);b.sv=(b.sv||0)+1}TN.sv=(TN.sv||0)+1;MO.clear();DM.clear();CK.length=0;G.hooks.mapd?.();const S=new Set(Object.keys(HM()).map(k=>k[0]=='w'||k[0]=='l'||k[0]=='R'?k.split('.')[1]:k[0]=='r'?'home':''));for(const id of S){const b=id&&TN.byId.get(id);if(b)put(b)}digAll()}
 // 改幾條，馬上生效
-function live(L){const B=new Set(),R=[];let d=0;for(const[k]of L){if(k[0]=='w')B.add(k.split('.')[1]);else if(k[0]=='r'){B.add('home');R.push(mn(k))}else d=1}for(const id of B){const b=TN.byId.get(id);if(!b)continue;lift(b);put(b);for(const o of b.ops)if(o.k!='gap')O.syncOp(o,false);settle(b)}for(const r of R)reGround(...r);if(d)digAll();DM.clear();for(const c of CK)c.m.visible=false;G.navT=0;G.ltT=0;G.hooks.mapd?.()}
+function live(L){const B=new Set(),R=[];let d=0;for(const[k]of L){if(k[0]=='w'||k[0]=='l')B.add(k.split('.')[1]);else if(k[0]=='r'){B.add('home');R.push(mn(k))}else if(k[0]=='R'){B.add(k.split('.')[1]);R.push(k.split('.').slice(2).map(Number))}else d=1}for(const id of B){const b=TN.byId.get(id);if(!b)continue;lift(b);put(b);for(const o of b.ops)if(o.k!='gap')O.syncOp(o,false);settle(b)}for(const r of R)reGround(...r);if(d)digAll();DM.clear();for(const c of CK)c.m.visible=false;G.navT=0;G.ltT=0;G.hooks.mapd?.()}
 const write=L=>{const H=HM();for(const[k,v]of L)v?H[k]=v:delete H[k]};
 export function set(L){write(L);live(L);tell('hm',{L})}
-RX.hm=d=>{if(!G.S||!Array.isArray(d.L))return;const H=HM(),L=d.L.filter(([k,v])=>typeof k=='string'&&(H[k]||0)!==(v||0));if(!L.length)return;write(L);live(L);const[k]=L[0];if(k[0]!='d'){const b=k[0]=='r'?TN.home:TN.byId.get(k.split('.')[1]);if(b&&Math.hypot(b.cx-G.P.x,b.cz-G.P.z)<34)sfx('wood1',.8,.8,b.cx,b.cz)}};
+RX.hm=d=>{if(!G.S||!Array.isArray(d.L))return;const H=HM(),L=d.L.filter(([k,v])=>typeof k=='string'&&(H[k]||0)!==(v||0));if(!L.length)return;write(L);live(L);const[k]=L[0];if(k[0]!='d'){const b=k[0]=='r'?TN.home:TN.byId.get(k.split('.')[1]);if(k[0]!='l'&&b&&Math.hypot(b.cx-G.P.x,b.cz-G.P.z)<34)sfx('wood1',.8,.8,b.cx,b.cz)}};
 // 多人：房主定時對一次
 export const recv=(k,v)=>{const H=HM();if((H[k]||0)===(v||0))return;write([[k,v]]);live([[k,v]])};
 
@@ -86,6 +88,22 @@ function crack(q,v){const k=`${q.ax}${q.p},${q.q}`;let c=CK.find(c=>c.k===k&&c.m
 
 // ================= 補牆、裝門窗 =================
 const C_={fill:{wood:4,nails:6},stone:{stone:3},door:{wood:4,nails:6,parts:1},win:{wood:3,nails:4,parts:1}};
+// ================= 6.0 房間的樣子 =================
+const rkey=(b,q,k)=>k=='e'?`l.${b.id}.0_0.e`:`l.${b.id}.${q.x0}_${q.z0}.${k}`;
+// 給 stream.js 用：這個房間的牆、地、天花板換成什麼。沒有換過就回傳 null
+const LM=new Map();
+export const lkMat=(b,i,k)=>{const q=k=='e'?{}:b.rooms[i];if(!q)return null;const v=G.S?.hm?.[rkey(b,q,k)];const e=v&&RL[k][v-1];if(!e)return null;const id=k+v;let m=LM.get(id);if(!m){const c={color:parseInt(e[2].slice(1),16)};m=k=='f'||k=='c'?surf(e[1],e[1]=='concrete'?{...c,wet:'.7'}:c):cutMat(e[1],c);LM.set(id,m)}return m};
+ST.lk=lkMat;
+export const lkOf=(b,i,k)=>(G.S?.hm?.[rkey(b,k=='e'?{}:b.rooms[i],k)]||0)-1;
+export const RN={L:'客廳',B:'臥室',D:'飯廳',H:'走道',K:'廚房',T:'廁所',S:'倉庫',O:'辦公室',G:'車庫',M:'大廳',A:'加蓋的房間',R:'保管室',U:'大廳',X:'工作間',N:'餐廳',Y:'大廳',E:'大廳'};
+// 換樣子。all：整棟一起換
+export function setLk(b,i,k,v,all){const L=[];if(k=='e')L.push([rkey(b,{},k),v+1]);else for(const q of all?b.rooms:[b.rooms[i]])L.push([rkey(b,q,k),v+1]);set(L);sfx('cloth',.5,1.2)}
+// 可以改的房子：自己家，和放了信標的那一棟。取離自己最近的
+export const houses=()=>[TN.home,...TN.blds.filter(b=>b.own&&b!==TN.home)];
+export const HQ=()=>{const P_=G.P,L=houses();return L.length<2?L[0]:L.sort((a,b)=>Math.hypot(Math.max(0,a.x0-P_.x,P_.x-a.x1),Math.max(0,a.z0-P_.z,P_.z-a.z1))-Math.hypot(Math.max(0,b.x0-P_.x,P_.x-b.x1),Math.max(0,b.z0-P_.z,P_.z-b.z1)))[0]};
+// 直接在牆上裝門、裝窗：指到哪裡就貼到最近的那一格牆
+function wallNear(x,z){const b=HQ();let m=null,d=2.2;for(const s of b.segs)for(let v=s.q0;v<s.q1;v++){const u=s.ax?v+.5:s.p,w=s.ax?s.p:v+.5,e=Math.hypot(u-x,w-z);if(e<d){d=e;m={b,s,ax:s.ax,p:s.p,q:v,x:u,z:w}}}return m}
+const opWhy=w=>{if(!w)return'指著自己家的牆';const y=why(w);if(y)return y.replace('再敲','');const t=[-.6,.6].some(k=>Gd.blocked(w.x+(w.ax?0:k),w.z+(w.ax?k:0)));return t?'牆的前後要空著，先把家具移開':body(w)?'有人擋著':''};
 const key=o=>`w.${o.b.id}.${o.key[0]?'x':'z'}.${o.key[1]}.${o.key[2]}`;
 const have=c=>Object.entries(c).map(([k,n])=>`${ITEMS[k].n} ${n}`).join('、');
 function fit(o,v,c,lb,nm,tl){return{n:`${nm}（${have(c)}）`,do:()=>g.busy(3,lb,()=>{if(HM()[key(o)]!==1||!O.can(c))return;if(!v&&body(o))return say('洞口有人擋著',1);O.pay(c);delete G.S.ops[o.id];MO.delete(o.id+v);set([[key(o),v]]);if(v){const n=o.b.ops.find(e=>e.id===o.id);if(n)O.saveOp(n)}sfx('build',1);fx.dust(o.x,o.z,5);gain('carp',8);g.tickMin(8);G.ui.hud()},{anim:'Fixing_Kneeling',tick:()=>{if(Math.random()<.05){sfx('build',.5,rn(.9,1.1));G.nz(o.x,o.z,12,'hammer')}}}),off:!O.tool('hammer')?'要有鐵鎚':tl&&!O.tool('saw')?'要有鋸子':O.can(c)?null:'材料不夠'}}
@@ -98,30 +116,31 @@ export const unfit=o=>o.mk?{n:o.k=='win'?'把窗戶拆下來':'把門拆下來',
 // ================= 加蓋房間 =================
 let PC=null;const small=p=>(A.size[p.m]?.[1]||9)*(typeof p.s=='number'?p.s:1)<1.5&&!/^(slight|tlight|upole|hydrant)/.test(p.m);
 const ovl=(r,x,z,hw,hd,m=0)=>x+hw>r[0]-m&&x-hw<r[2]+m&&z+hd>r[1]-m&&z-hd<r[3]+m;
-export function okRoom(r){const b=TN.home,[x0,z0,x1,z1]=r;let sh=0;for(let z=z0;z<z1;z++)for(let x=x0;x<x1;x++){if(bldAt(x+.5,z+.5))return'和房子重疊了';const a=Math.abs(x+.5-Math.round(x/P)*P),e=Math.abs(z+.5-Math.round(z/P)*P);if(a<RW+2.1||e<RW+2.1)return'太靠近馬路了';if(x==x0||x==x1-1||z==z0||z==z1-1)for(const[u,v]of[[1,0],[-1,0],[0,1],[0,-1]])if(b.at(x+u+.5,z+v+.5)>=0)sh++}
+export function okRoom(r){const b=HQ(),[x0,z0,x1,z1]=r;let sh=0;for(let z=z0;z<z1;z++)for(let x=x0;x<x1;x++){if(bldAt(x+.5,z+.5))return'和房子重疊了';const a=Math.abs(x+.5-Math.round(x/P)*P),e=Math.abs(z+.5-Math.round(z/P)*P);if(a<RW+2.1||e<RW+2.1)return'太靠近馬路了';if(x==x0||x==x1-1||z==z0||z==z1-1)for(const[u,v]of[[1,0],[-1,0],[0,1],[0,-1]])if(b.at(x+u+.5,z+v+.5)>=0)sh++}
  if(sh<2)return'要貼著自己家蓋';if(TN.pits.some(p=>ovl(r,(p[0]+p[2])/2,(p[1]+p[3])/2,(p[2]-p[0])/2,(p[3]-p[1])/2,.3))||Bm.BM.some(m=>ovl(r,m.rx,m.zt-m.dz*2.5,2,2.5)))return'會擋到地下室的車道';if(b.ops.some(o=>o.front&&ovl(r,o.x+(o.ax?0:o.out*.7),o.z+(o.ax?o.out*.7:0),.4,.4)))return'會擋住大門';
  for(const q of G.B)if(q.hp>0&&ovl(r,q.x,q.z,q.hw,q.hd))return`先把${q.name||'你蓋的東西'}移走`;if(G.cars.some(c=>ovl(r,c.x,c.z,c.hl*.8,c.hl*.8)))return'有車停在這裡';if(G.Z.some(z=>!z.dead&&ovl(r,z.x,z.z,.3,.3)))return'這裡還有殭屍';if(!PC)PC=new Map(TN.props.filter(p=>p.c||p.soft).map(p=>[p.c||p.soft,p]));let w='';
  Gd.near((x0+x1)/2,(z0+z1)/2,Math.max(x1-x0,z1-z0)/2+.3,c=>{if(c.off||c.w||c.op||c.ref||!ovl(r,c.x,c.z,c.hw,c.hd))return;if(c.tree)return;if(c.fence)return w='圍籬擋著';if(c.f)return w=c.f.b?.own&&!c.f.yard?'':'門口的信箱或垃圾桶擋著';const p=PC.get(c)||c.soft;if(p&&small(p))return;if(c.bm)return;w='有東西擋著'});return w}
 // 指到哪裡，就在附近找一個放得下的位置
 const near=(x,z,w,d,ok)=>{const L=[];for(let a=-3;a<=3;a++)for(let e=-3;e<=3;e++){const x0=Math.round(x-w/2)+a,z0=Math.round(z-d/2)+e;L.push([Math.hypot(x0+w/2-x,z0+d/2-z),x0,z0])}L.sort((a,b)=>a[0]-b[0]);let y=null;for(const[,x0,z0]of L){const r=[x0,z0,x0+w,z0+d],q=ok(r);if(!q)return{r,why:''};if(y==null)y={r,why:q}}return y};
 export const RC_=13,UZ_=UZ;
-export function aim(b){const d=BUILD[b.t],s=d.room||d.dig,q=b.r%2,w=s[q?1:0],e=s[q?0:1];if(d.room){if(G.un)return{r:[0,0,w,e],why:'房間要在地面上蓋'};return near(b.px_,b.pz_,w,e,okRoom)}const m=Bm.hb();if(!G.un||Bm.here()!==m)return{r:[0,0,w,e],un:1,why:'要在自己家的地下室裡挖'};return{...near(b.px_,b.pz_-UZ,w,e,r=>Bm.canDig(m,r)||(Bm.cells_(m,r)<w*e*.6?'位置和挖好的地方重疊太多':'')),un:1}}
+export function aim(b){const d=BUILD[b.t];if(d.op){if(G.un)return{r:[0,0,1,1],why:'要在地面上的房子裝'};const w=wallNear(b.px_,b.pz_);return{w,r:w?w.ax?[w.q,w.p-.18,w.q+1,w.p+.18]:[w.p-.18,w.q,w.p+.18,w.q+1]:[b.px_-.5,b.pz_-.2,b.px_+.5,b.pz_+.2],why:opWhy(w)}}const s=d.room||d.dig,q=b.r%2,w=s[q?1:0],e=s[q?0:1];if(d.room){if(G.un)return{r:[0,0,w,e],why:'房間要在地面上蓋'};return near(b.px_,b.pz_,w,e,okRoom)}const m=Bm.hb();if(!G.un||Bm.here()!==m)return{r:[0,0,w,e],un:1,why:'要在自己家的地下室裡挖'};return{...near(b.px_,b.pz_-UZ,w,e,r=>Bm.canDig(m,r)||(Bm.cells_(m,r)<w*e*.6?'位置和挖好的地方重疊太多':'')),un:1}}
 const MAXD=220;export const area=()=>{const m=Bm.hb();let n=0;for(const r of m?.st||[])n+=(r[2]-r[0])*(r[3]-r[1]);return n};
-export const tools=d=>d.room?[['hammer','鐵鎚'],['saw','鋸子']]:[['pick','十字鎬或鐵鏟']];
+export const tools=d=>d.op||d.room?[['hammer','鐵鎚'],['saw','鋸子']]:[['pick','十字鎬或鐵鏟']];
 const hasT=k=>k=='pick'?G.S.weps.some(w=>w.id=='pickax'||w.id=='shovel')||O.has('w:pickax')||O.has('w:shovel'):O.tool(k);
 export const lack=d=>tools(d).filter(([k])=>!hasT(k)).map(e=>e[1]);
-export function place(){const b=G.build,d=BUILD[b.t],q=aim(b),err=t=>{say(t,1);sfx('err',.5);return false};if(q.why)return err(q.why);const L=lack(d);if(L.length)return err(`要有${L.join('和')}`);const c=O.costOf(d.cost);if(!O.can(c,1))return err('材料不夠：'+O.costTxt(c));const r=q.r,cx=(r[0]+r[2])/2,cz=(r[1]+r[3])/2+(q.un?UZ:0);if(Math.hypot(cx-G.P.x,cz-G.P.z)>RC_)return err('太遠了，走近一點');const n=d.dig?Bm.cells_(Bm.hb(),r):(r[2]-r[0])*(r[3]-r[1]);if(d.dig&&area()+n>MAXD)return err(`最多挖 ${MAXD} 平方公尺，再挖會塌`);
+export function place(){const b=G.build,d=BUILD[b.t],q=aim(b),err=t=>{say(t,1);sfx('err',.5);return false};if(q.why)return err(q.why);const L=lack(d);if(L.length)return err(`要有${L.join('和')}`);const c=O.costOf(d.cost);if(!O.can(c,1))return err('材料不夠：'+O.costTxt(c));const r=q.r,cx=(r[0]+r[2])/2,cz=(r[1]+r[3])/2+(q.un?UZ:0);if(Math.hypot(cx-G.P.x,cz-G.P.z)>RC_)return err('太遠了，走近一點');if(d.op)return putOp(q.w,d,c);const n=d.dig?Bm.cells_(Bm.hb(),r):(r[2]-r[0])*(r[3]-r[1]);if(d.dig&&area()+n>MAXD)return err(`最多挖 ${MAXD} 平方公尺，再挖會塌`);
  const pk=d.dig&&!G.S.weps.some(w=>w.id=='pickax')&&!O.has('w:pickax');G.ui.endBuild();g.busy(d.dig?Math.min(13,2.5+n*.42)*(pk?1.5:1):3.5+n*.28,d.dig?'往外挖':'加蓋房間',()=>{const y=d.dig?Bm.canDig(Bm.hb(),r):okRoom(r);if(y)return say(y,1);if(!O.can(c,1))return say('材料不夠',1);O.pay(c,1);const t=Date.now()%1e9;if(d.dig){set([[rk('d',r),t]]);const s=Math.round(n*.45);O.give('stone',s);fx.dust(cx,cz,10);thud();say(`挖好了，挖出 ${s} 塊石塊`);gain('fit',6);if(!G.S.flags.hm2)G.S.flags.hm2=1}
-  else{const L=[[rk('r',r),t]],o=way(r);if(o)L.push([o.k,1]);set(L);fx.dust(cx,cz,12);sfx('build',1);say(o?o.f?'蓋好了，也打通了。家具擋在洞口，搬開就能走':'蓋好了，也和屋子打通了':o===0?'蓋好了。兩間中間本來就有門':'蓋好了。中間還隔著牆，用大鐵鎚打通')}gain('carp',10+n);G.nz(cx,cz,16,'hammer');G.hooks.nw?.(d.dig?'dig':'room',{n});g.tickMin(12+n*1.5);G.ui.hud()},{anim:d.dig?'TreeChopping_Loop':'Fixing_Kneeling',tick:()=>{if(Math.random()<.06){const u=rn(r[0],r[2]),v=rn(r[1],r[3])+(q.un?UZ:0);d.dig?thud(u,v):sfx('build',.6,rn(.8,1.1),u,v);G.nz(G.P.x,G.P.z,d.dig?11:15,'hammer');fx.dust(G.P.x+Math.sin(G.P.ry)*.8,G.P.z+Math.cos(G.P.ry)*.8,2)}}});return false}
+  else{const L=[[rKey(HQ(),r),t]],o=way(r);if(o)L.push([o.k,1]);set(L);fx.dust(cx,cz,12);sfx('build',1);say(o?o.f?'蓋好了，也打通了。家具擋在洞口，搬開就能走':'蓋好了，也和屋子打通了':o===0?'蓋好了。兩間中間本來就有門':'蓋好了。中間還隔著牆，用大鐵鎚打通')}gain('carp',10+n);G.nz(cx,cz,16,'hammer');G.hooks.nw?.(d.dig?'dig':'room',{n});g.tickMin(12+n*1.5);G.ui.hud()},{anim:d.dig?'TreeChopping_Loop':'Fixing_Kneeling',tick:()=>{if(Math.random()<.06){const u=rn(r[0],r[2]),v=rn(r[1],r[3])+(q.un?UZ:0);d.dig?thud(u,v):sfx('build',.6,rn(.8,1.1),u,v);G.nz(G.P.x,G.P.z,d.dig?11:15,'hammer');fx.dust(G.P.x+Math.sin(G.P.ry)*.8,G.P.z+Math.cos(G.P.ry)*.8,2)}}});return false}
+function putOp(w,d,c){G.ui.endBuild();const k=`w.${w.b.id}.${w.ax?'x':'z'}.${w.p}.${w.q}`;g.busy(3.4,d.op==2?'開牆裝門':'開牆裝窗',()=>{const y=opWhy(w);if(y)return say(y,1);if(!O.can(c,1))return say('材料不夠',1);O.pay(c,1);const id=`${w.b.id}.h${w.ax?'x':'z'}${w.p}_${w.q}`;delete G.S.ops[id];MO.delete(id+d.op);set([[k,d.op]]);const n=w.b.ops.find(e=>e.id===id);if(n)O.saveOp(n);fx.dust(w.x,w.z,8);sfx('build',1);gain('carp',10);G.nz(w.x,w.z,16,'hammer');g.tickMin(10);say(d.op==2?'門裝好了。靠近可以拆下來':'窗戶裝好了。靠近可以釘木板、裝窗簾，或拆下來');G.ui.hud()},{anim:'Fixing_Kneeling',tick:()=>{if(Math.random()<.06){sfx(Math.random()<.5?'build':'wood2',.6,rn(.85,1.1),w.x,w.z);fx.dust(w.x,w.z,2)}}});return false}
 // 新房間和屋子之間開一個口：挑中間、兩邊都沒東西擋的那一格
-function way(r){const b=TN.home,L=[];for(const[ax,p,a,e,n]of[[true,r[1],r[0],r[2],-1],[true,r[3],r[0],r[2],1],[false,r[0],r[1],r[3],-1],[false,r[2],r[1],r[3],1]])for(let v=a;v<e;v++){const x=ax?v+.5:p+n*.5,z=ax?p+n*.5:v+.5;if(b.at(x,z)<0)continue;const s=segAt(b,ax,p,v);if(s?.ops.some(o=>o.k!='win'&&o.at>v&&o.at<v+1))return 0;if(!s||why({b,s,ax,p,q:v,x:ax?v+.5:p,z:ax?p:v+.5}))continue;const f=[.3,.7].some(d=>[-.25,.25].some(c=>Gd.blocked(ax?v+.5+c:p+n*d,ax?p+n*d:v+.5+c)));L.push([Math.abs(v+.5-(a+e)/2)+(f?20:0),`w.home.${ax?'x':'z'}.${p}.${v}`])}L.sort((a,b)=>a[0]-b[0]);return L[0]?{k:L[0][1],f:L[0][0]>=20}:null}
+function way(r){const b=HQ(),L=[];for(const[ax,p,a,e,n]of[[true,r[1],r[0],r[2],-1],[true,r[3],r[0],r[2],1],[false,r[0],r[1],r[3],-1],[false,r[2],r[1],r[3],1]])for(let v=a;v<e;v++){const x=ax?v+.5:p+n*.5,z=ax?p+n*.5:v+.5;if(b.at(x,z)<0)continue;const s=segAt(b,ax,p,v);if(s?.ops.some(o=>o.k!='win'&&o.at>v&&o.at<v+1))return 0;if(!s||why({b,s,ax,p,q:v,x:ax?v+.5:p,z:ax?p:v+.5}))continue;const f=[.3,.7].some(d=>[-.25,.25].some(c=>Gd.blocked(ax?v+.5+c:p+n*d,ax?p+n*d:v+.5+c)));L.push([Math.abs(v+.5-(a+e)/2)+(f?20:0),`w.${b.id}.${ax?'x':'z'}.${p}.${v}`])}L.sort((a,b)=>a[0]-b[0]);return L[0]?{k:L[0][1],f:L[0][0]>=20}:null}
 
 // ================= 拆掉加蓋的、填回挖開的 =================
 const SD=['北','東','南','西'];const side=(r,b)=>{const dx=(r[0]+r[2])/2-b[0],dz=(r[1]+r[3])/2-b[1];return Math.abs(dx)>Math.abs(dz)?dx>0?SD[1]:SD[3]:dz>0?SD[2]:SD[0]};
 const linked=(L,base)=>{const S=new Set(),q=[];const K=(x,z)=>z*W+x;const A_=new Set();for(const r of L)for(let z=r[1];z<r[3];z++)for(let x=r[0];x<r[2];x++)A_.add(K(x,z));for(const k of A_){const x=k%W,z=k/W|0;if(base(x+.5,z+.5)||[[1,0],[-1,0],[0,1],[0,-1]].some(([a,b])=>base(x+a+.5,z+b+.5))){S.add(k);q.push(k)}}while(q.length){const k=q.pop();for(const n of[k+1,k-1,k+W,k-W])if(A_.has(n)&&!S.has(n)){S.add(n);q.push(n)}}return S.size===A_.size};
-export function list(){const o=[],b=TN.home,m=Bm.hb();for(const r of rooms())o.push({k:rk('r',r),n:`加蓋的房間 ${r[2]-r[0]}×${r[3]-r[1]}`,d:`在屋子的${side(r,[b.cx,b.cz])}邊`,r});for(const r of dug())if((r[2]-r[0])*(r[3]-r[1])>1)o.push({k:rk('d',r),n:`挖出來的房間 ${r[2]-r[0]}×${r[3]-r[1]}`,d:`在地下室的${side(r,m?[(m.r0[0][0]+m.r0[0][2])/2,(m.r0[0][1]+m.r0[0][3])/2]:[0,0])}邊`,r,dig:1});return o}
-export function undo(k){const dg=k[0]=='d',r=mn(k),b=TN.home,m=Bm.hb(),zo=dg?UZ:0;if(!HM()[k])return;const has=id=>G.S.weps.some(w=>w.id==id)||O.has('w:'+id);if(dg?!has('shovel'):!has('hammerw'))return say(dg?'要有鐵鏟才能填回去':'要有大鐵鎚才能拆',1);const cx=(r[0]+r[2])/2,cz=(r[1]+r[3])/2+zo;if(Math.hypot(cx-G.P.x,cz-G.P.z)>16)return say('走到旁邊才能動手',1);
- const chk=()=>{const o=(x,z,h=.3,e=.3)=>ovl(r,x,z-zo,h,e,.1)&&(z>UZ-2)===dg;if(people().some(p=>o(p.x,p.z)))return'裡面還有人，先出來';if(G.B.some(q=>o(q.x,q.z,q.hw,q.hd)))return'裡面還有東西，先搬走';if(G.cars.some(c=>o(c.x,c.z,1,1)))return'裡面停著車';const L=(dg?dug():rooms()).filter(q=>q.join()!==r.join());if(!linked(L,dg?(x,z)=>Bm.inR(m.r0,x,z):B0.get(b).at))return'還有別的房間連在它後面，先拆那一間';return''};const y=chk();if(y)return say(y,1);const n=(r[2]-r[0])*(r[3]-r[1]);
- g.busy(3+n*.2,dg?'填回去':'拆房間',()=>{const y=chk();if(y)return say(y,1);const L=[[k,0]];if(!dg){/* 只屬於這一間的門窗、破洞一起清掉；和屋子之間打通的口也補回來 */for(const e in HM()){if(!e.startsWith('w.home.'))continue;const[,,a,p,q]=e.split('.'),x=a=='x'?+q+.5:+p,z=a=='x'?+p:+q+.5;if(ovl(r,x,z,.05,.05)){L.push([e,0]);delete G.S.ops[`home.h${a}${p}_${q}`]}}O.give('wood',Math.round(n*.5))}set(L);fx.dust(cx,cz,12);dg?thud():sfx('wood1',1,.7);say(dg?'填回去了':'拆掉了，拿回一些木板');g.tickMin(10+n);G.ui.hud()},{anim:'TreeChopping_Loop'})}
+export function list(){const o=[],b=HQ(),m=Bm.hb();for(const r of roomsOf(b))o.push({k:rKey(b,r),n:`加蓋的房間 ${r[2]-r[0]}×${r[3]-r[1]}`,d:`在屋子的${side(r,[b.cx,b.cz])}邊`,r});for(const r of dug())if((r[2]-r[0])*(r[3]-r[1])>1)o.push({k:rk('d',r),n:`挖出來的房間 ${r[2]-r[0]}×${r[3]-r[1]}`,d:`在地下室的${side(r,m?[(m.r0[0][0]+m.r0[0][2])/2,(m.r0[0][1]+m.r0[0][3])/2]:[0,0])}邊`,r,dig:1});return o}
+export function undo(k){const dg=k[0]=='d',b=k[0]=='R'?TN.byId.get(k.split('.')[1]):TN.home,r=k[0]=='R'?k.split('.').slice(2).map(Number):mn(k),m=Bm.hb(),zo=dg?UZ:0;if(!HM()[k])return;const has=id=>G.S.weps.some(w=>w.id==id)||O.has('w:'+id);if(dg?!has('shovel'):!has('hammerw'))return say(dg?'要有鐵鏟才能填回去':'要有大鐵鎚才能拆',1);const cx=(r[0]+r[2])/2,cz=(r[1]+r[3])/2+zo;if(Math.hypot(cx-G.P.x,cz-G.P.z)>16)return say('走到旁邊才能動手',1);
+ const chk=()=>{const o=(x,z,h=.3,e=.3)=>ovl(r,x,z-zo,h,e,.1)&&(z>UZ-2)===dg;if(people().some(p=>o(p.x,p.z)))return'裡面還有人，先出來';if(G.B.some(q=>o(q.x,q.z,q.hw,q.hd)))return'裡面還有東西，先搬走';if(G.cars.some(c=>o(c.x,c.z,1,1)))return'裡面停著車';const L=(dg?dug():roomsOf(b)).filter(q=>q.join()!==r.join());if(!linked(L,dg?(x,z)=>Bm.inR(m.r0,x,z):B0.get(b).at))return'還有別的房間連在它後面，先拆那一間';return''};const y=chk();if(y)return say(y,1);const n=(r[2]-r[0])*(r[3]-r[1]);
+ g.busy(3+n*.2,dg?'填回去':'拆房間',()=>{const y=chk();if(y)return say(y,1);const L=[[k,0]];if(!dg){/* 只屬於這一間的門窗、破洞一起清掉；和屋子之間打通的口也補回來 */for(const e in HM()){if(e.startsWith('l.'+b.id+'.'+r[0]+'_'+r[1]+'.')){L.push([e,0]);continue}if(!e.startsWith('w.'+b.id+'.'))continue;const[,,a,p,q]=e.split('.'),x=a=='x'?+q+.5:+p,z=a=='x'?+p:+q+.5;if(ovl(r,x,z,.05,.05)){L.push([e,0]);delete G.S.ops[`${b.id}.h${a}${p}_${q}`]}}O.give('wood',Math.round(n*.5))}set(L);fx.dust(cx,cz,12);dg?thud():sfx('wood1',1,.7);say(dg?'填回去了':'拆掉了，拿回一些木板');g.tickMin(10+n);G.ui.hud()},{anim:'TreeChopping_Loop'})}
 // 畫面上的房間高度（給鏡頭用）
 export const hAt=(b,x,z)=>{for(const r of b.ad||[])if(x>=r[0]&&x<r[2]&&z>=r[1]&&z<r[3])return HA;return b.h};

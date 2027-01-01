@@ -19,7 +19,7 @@ export const left=e=>Math.max(1,Math.ceil((e.at+days()*1440-G.S.min)/1440));
 // 翻開一個櫃子。buy：災變前在店裡買東西，不算搜過
 export function open(f,buy){const S=G.S;if(!mine(f)||!box(f))return;const v=S.rg[f.id]||0;if(buy){if(!v)S.rg[f.id]=.5;return}if(v>0)S.rg[f.id]=-v;S.sr[f.b.id]=Math.round(S.min);C.delete(f.b);const e=stat(f.b);if(e.ok&&main(f))return e}
 // ---- 房主每個整點檢查一次
-export function hour(){const S=G.S;if(!S.sr||S.phase=='prep')return 0;let n=0;for(const id in S.sr){const b=byId(id);if(!b){delete S.sr[id];continue}if(S.min-S.sr[id]<days()*1440)continue;const x=(b.x0+b.x1)/2,z=(b.z0+b.z1)/2,r=Math.max(b.x1-b.x0,b.z1-b.z0)/2;if(minD(x,z)<r+42||G.B.some(q=>q.hp>0&&bldAt(q.x,q.z)===b))continue;/* 有人在附近、或有人在裡面蓋了東西就先不動 */refill(b);n++}return n}
+export function hour(){const S=G.S;if(!S.sr||S.phase=='prep')return 0;let n=0;for(const id in S.sr){const b=byId(id);if(!b){delete S.sr[id];continue}if(b.own)continue;if(S.min-S.sr[id]<days()*1440)continue;const x=(b.x0+b.x1)/2,z=(b.z0+b.z1)/2,r=Math.max(b.x1-b.x0,b.z1-b.z0)/2;if(minD(x,z)<r+42||G.B.some(q=>q.hp>0&&bldAt(q.x,q.z)===b))continue;/* 有人在附近、或有人在裡面蓋了東西就先不動 */refill(b);n++}return n}
 export function refill(b){const S=G.S;for(const f of b.fur){if(f.gone||!box(f)||!opened(f))continue;const k=Math.floor(Math.abs(S.rg[f.id]||0))+1,c=S.cont[f.id];S.rg[f.id]=k;f._g=null;if(!Object.keys(c).length){delete S.cont[f.id];continue}
   // 你留在裡面的東西不會不見，只會多出來
   const o=O.reroll(f,k),cap=O.capOf(f);let w=O.wt(c);for(const i in o){const u=O.itm(i).w*o[i];if(w+u>cap)continue;w+=u;c[i]=(c[i]||0)+o[i]}}delete S.sr[b.id];delete S.seen[b.id];C.delete(b);dirty(b)}

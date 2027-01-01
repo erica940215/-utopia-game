@@ -31,6 +31,9 @@ export const HATS={chef:[['Head','h_chef',0,1.748,.032,-.1,0,0,1.05]],nur:[['Hea
 export function look(k,p){const geo=A.chars.geo[p.v];k.mesh.geometry=L.dress(p.v,geo.userData.alt||geo,p.i);const o={k,mt:1,eqM:[],eqK:null,x:[]};const J=p.h||F.JB[p.j].h||[];Hd.person_(k,p,J.some(h=>/chef|nur|helm|gdc|sta|bun|plt/.test(h)));for(const h of J)for(const e of HATS[h]||[])o.x.push(attach(k,...e));const q=J.filter(h=>EQ[h]).map(h=>EQ[h]);if(q.length)wear(o,Object.fromEntries(q.map((e,i)=>[i,e])));if(o.eqM.length)k.mesh.geometry=L.dress(p.v,geo.userData.alt||geo,p.i);
  o.bd=[attach(k,'Head','h_ban',0,1.752,.042,-.1,0,0,1.14),attach(k,'LowerArmL','h_arm',.43,1.433,.068,0,0,0,1)];for(const m of o.bd)m.visible=p.ij>0;o.off=()=>{for(const m of[...o.x,...o.eqM,...o.bd])m.removeFromParent()};return o}
 
+// 正在算哪一棟房子的事：住家，或放了信標的第二棟。每個人更新之前先切過去
+let HB=null;const CX=new Map(),hm=()=>HB||TN.home;const fr_=b=>b.ops.find(o=>o.front)||b.ops.find(o=>o.ext&&o.k=='door')||b.ops[0];
+function use(b){const c=HB||TN.home;if(b===c)return;CX.set(c,{FU,RG,rx,rz});HB=b===TN.home?null:b;const q=CX.get(b);if(q){FU=q.FU;RG=q.RG;rx=q.rx;rz=q.rz}else{FU=F.furn(b);RG=new Uint8Array(RW_*RW_);flood()}}
 // ---- 尋路：半公尺一格。自己家的門會開，其他擋住的繞過去
 const N=132,Gs=new Uint16Array(N*N),Pr=new Int16Array(N*N),St=new Uint16Array(N*N),HI=new Int32Array(N*N*2),HF=new Uint16Array(N*N*2);let sn=0;
 const DX=[1,-1,0,0,1,1,-1,-1],DZ=[0,0,1,-1,1,-1,1,-1];
@@ -42,14 +45,14 @@ export function route(x0,z0,x1,z1){const CH=CH_,a0=Math.floor(x0*2),b0=Math.floo
  while(n&&it++<9000){const c=pop();if(c===e){ok=1;break}const i=c%N,j=c/N|0,g0=Gs[c];for(let d=0;d<8;d++){const a=i+DX[d],b=j+DZ[d];if(a<1||b<1||a>=N-1||b>=N-1)continue;const w=(b+oz)*CW+a+ox,p=pass(w);if(!p)continue;if(d>3&&(pass(w-DX[d])!=1||pass(w-DZ[d]*CW)!=1))continue;let q=g0+(d>3?14:10)+(p>1?14:0);if(Gd.base[w+1]||Gd.base[w-1]||Gd.base[w+CW]||Gd.base[w-CW])q+=5;const m=b*N+a;if(St[m]!==sn||q<Gs[m]){St[m]=sn;Gs[m]=q;Pr[m]=c;push(m,q+h(m))}}}
  if(!ok)return null;const R=[];for(let c=e;c>=0&&c!==s;c=Pr[c])R.push([(c%N+ox+.5)/2,((c/N|0)+oz+.5)/2]);R.reverse();if(!R.length)return[[x1,z1]];
  // 穿過門的地方對準門中間走；其他地方能直走就直走
- const o_=[];let u=x0,v=z0;const D=TN.home.ops.filter(o=>o.k=='door');const doorAt=(a,b,c,d)=>D.find(o=>o.ax?(b-o.z)*(d-o.z)<=0&&b!==d&&Math.abs((a+c)/2-o.x)<o.w/2+.2:(a-o.x)*(c-o.x)<=0&&a!==c&&Math.abs((b+d)/2-o.z)<o.w/2+.2);
+ const o_=[];let u=x0,v=z0;const D=hm().ops.filter(o=>o.k=='door');const doorAt=(a,b,c,d)=>D.find(o=>o.ax?(b-o.z)*(d-o.z)<=0&&b!==d&&Math.abs((a+c)/2-o.x)<o.w/2+.2:(a-o.x)*(c-o.x)<=0&&a!==c&&Math.abs((b+d)/2-o.z)<o.w/2+.2);
  for(const[a,b]of R){const o=doorAt(u,v,a,b);if(o&&!o_.some(p=>p[2]===o)){const k=o.ax?Math.sign(b-v):Math.sign(a-u);const y=o.w>1.5?[u,v]:null;if(o.ax){const x=y?clamp(a,o.x-o.w/2+.4,o.x+o.w/2-.4):o.x;o_.push([x,o.z-k*.6],[x,o.z,o],[x,o.z+k*.62])}else{const z=y?clamp(b,o.z-o.w/2+.4,o.z+o.w/2-.4):o.z;o_.push([o.x-k*.6,z],[o.x,z,o],[o.x+k*.62,z])}}else if(!o)o_.push([a,b]);u=a;v=b}
  const r=[];let c=[x0,z0],i=0;while(i<o_.length){let j=i;if(!o_[i][2])while(j+1<o_.length&&j-i<14&&!o_[j+1][2]&&!o_[j][2]&&line(c[0],c[1],o_[j+1][0],o_[j+1][1]))j++;c=o_[j];r.push(c);i=j+1}return r}
 export function line(x0,z0,x1,z1){const d=Math.hypot(x1-x0,z1-z0)||.01,u=(x1-x0)/d,v=(z1-z0)/d,n=Math.ceil(d/.22);for(let i=0;i<=n;i++){const t=d*i/n,x=x0+u*t,z=z0+v*t;for(const s of[0,.26,-.26]){const c=Gd.i(x-v*s,z+u*s);if(c<0||pass(c)!=1)return false}}return true}
 
 // 從大門走得到的範圍。被家具圍住的角落不會有人想過去
-const RW_=92,RG=new Uint8Array(RW_*RW_);let rx=0,rz=0,rT=0;
-function flood(){const o=TN.home.ops.find(o=>o.front),b=TN.home;rx=Math.floor((b.cx-RW_/4)*2);rz=Math.floor((b.cz-RW_/4)*2);RG.fill(0);const s=[],put=(i,j)=>{if(i<0||j<0||i>=RW_||j>=RW_||RG[j*RW_+i])return;const a=i+rx,c=j+rz;if(a<0||c<0||a>=CW||c>=CH_||!pass(c*CW+a))return;RG[j*RW_+i]=1;s.push(i,j)};for(const d of[1.2,2,-.8])put(Math.floor((o.x+(o.ax?0:o.out*d))*2)-rx,Math.floor((o.z+(o.ax?o.out*d:0))*2)-rz);while(s.length){const j=s.pop(),i=s.pop();put(i+1,j);put(i-1,j);put(i,j+1);put(i,j-1)}}
+const RW_=92;let RG=new Uint8Array(RW_*RW_),rx=0,rz=0,rT=0;
+function flood(){const o=fr_(hm()),b=hm();rx=Math.floor((b.cx-RW_/4)*2);rz=Math.floor((b.cz-RW_/4)*2);RG.fill(0);const s=[],put=(i,j)=>{if(i<0||j<0||i>=RW_||j>=RW_||RG[j*RW_+i])return;const a=i+rx,c=j+rz;if(a<0||c<0||a>=CW||c>=CH_||!pass(c*CW+a))return;RG[j*RW_+i]=1;s.push(i,j)};for(const d of[1.2,2,-.8])put(Math.floor((o.x+(o.ax?0:o.out*d))*2)-rx,Math.floor((o.z+(o.ax?o.out*d:0))*2)-rz);while(s.length){const j=s.pop(),i=s.pop();put(i+1,j);put(i-1,j);put(i,j+1);put(i,j-1)}}
 const rch=(x,z)=>{const i=Math.floor(x*2)-rx,j=Math.floor(z*2)-rz;return i>=0&&j>=0&&i<RW_&&j<RW_&&RG[j*RW_+i]===1};
 const ok1=(x,z)=>{const c=Gd.i(x,z);return c>=0&&pass(c)==1&&rch(x,z)};
 
@@ -61,18 +64,18 @@ function seatOf(f,me){const q=SEAT[f.t];if(!q)return null;const s=Math.sin(f.r),
 function bedAct(p,me){const b=F.bedOf(p,FU);if(b){const f=b.f,q=LAY[f.t]||[0,0,.42,0],s=Math.sin(f.r),c=Math.cos(f.r),r=f.r+(q[3]?HP:0),fr=front(f);const u=f.t=='bedk'?(b.i?.36:-.36):q[0],y=f.t=='bunk'&&b.i?1.42:f.t=='bedr'?(A.size.u_bedr?.[1]||.25)*.92:q[2];if(fr)return{f:f.id+'l'+b.i,x:fr[0],z:fr[1],sit:[f.x+u*c+q[1]*s,f.z-u*s+q[1]*c,r,y,1],t:rn(300,600),lay:1}}
  // 沒有床：睡地板
  const q=room('LGK');return q&&{x:q[0],z:q[1],sit:[q[0],q[1],q[2],.02,1],t:rn(300,600),lay:1}}
-function room(ks){const R=TN.home.rooms.filter(r=>ks.includes(r.k));for(let i=0;i<26&&R.length;i++){const r=pick(R),x=rn(r.x0+.6,r.x1-.6),z=rn(r.z0+.6,r.z1-.6);if([[0,0],[.35,0],[-.35,0],[0,.35],[0,-.35]].every(([a,b])=>ok1(x+a,z+b))&&!TN.home.ops.some(o=>o.k!='win'&&Math.hypot(o.x-x,o.z-z)<1)&&![...V.values()].some(q=>q.act&&Math.hypot(q.act.x-x,q.act.z-z)<.9))return[x,z,rn(0,6.28)]}return null}
+function room(ks){const R=hm().rooms.filter(r=>ks.includes(r.k));for(let i=0;i<26&&R.length;i++){const r=pick(R),x=rn(r.x0+.6,r.x1-.6),z=rn(r.z0+.6,r.z1-.6);if([[0,0],[.35,0],[-.35,0],[0,.35],[0,-.35]].every(([a,b])=>ok1(x+a,z+b))&&!hm().ops.some(o=>o.k!='win'&&Math.hypot(o.x-x,o.z-z)<1)&&![...V.values()].some(q=>q.act&&Math.hypot(q.act.x-x,q.act.z-z)<.9))return[x,z,rn(0,6.28)]}return null}
 // 守的位置：門窗裡面，人往外看
-function posts(D=.62,k){return TN.home.ops.filter(o=>o.ext&&o.k!='gap'&&(!k||o.k==k)).map(o=>{const s=o.out*D,x=o.x-(o.ax?0:s),z=o.z-(o.ax?s:0);return{o,x,z,ry:o.ax?(o.out>0?0:PI):o.out*HP,ox:o.x+(o.ax?0:o.out*.32),oz:o.z+(o.ax?o.out*.32:0)}}).filter(p=>ok1(p.x,p.z))}
+function posts(D=.62,k){return hm().ops.filter(o=>o.ext&&o.k!='gap'&&(!k||o.k==k)).map(o=>{const s=o.out*D,x=o.x-(o.ax?0:s),z=o.z-(o.ax?s:0);return{o,x,z,ry:o.ax?(o.out>0?0:PI):o.out*HP,ox:o.x+(o.ax?0:o.out*.32),oz:o.z+(o.ax?o.out*.32:0)}}).filter(p=>ok1(p.x,p.z))}
 
 // ---- 選下一件事
 const work={
  cook(p,m,h){const f=pick(FU.filter(f=>(FT[f.t]?.cook||/^(ksink|kc2|ktable)$/.test(f.t))&&!taken(f,m)));if(!f)return null;const q=front(f);const on=[6,7,11,12,16,17].includes(h);return q&&{f:f.id+'0',x:q[0],z:q[1],ry:q[2],lo:'Idle_Loop',up:'Interact',t:rn(on?9:5,on?20:9),tool:on&&FT[f.t].cook?'pan':'',snd:on?'pot':0}},
- farm(p,m){const B=G.B.filter(b=>b.hp>0&&(Farm.bed(b)&&b.crop||Lv.isPen(b)&&b.an?.length)&&Math.hypot(b.x-TN.home.cx,b.z-TN.home.cz)<42);if(!B.length||G.nt>.6)return null;const b=pick(B),a=rn(0,6.28),r=Lv.isPen(b)?2.7:1.25;for(let i=0;i<8;i++){const q=a+i*.785,x=b.x+Math.sin(q)*r,z=b.z+Math.cos(q)*r;if(ok1(x,z)){const k=Farm.bed(b)?pick(['Farm_Watering','Farm_Harvest','Farm_PlantSeed']):'Farm_Harvest';return{f:'b'+b.id,x,z,ry:Math.atan2(b.x-x,b.z-z),lo:k,t:rn(6,13),tool:k=='Farm_Watering'?'bucket':''}}}return null},
+ farm(p,m){const B=G.B.filter(b=>b.hp>0&&(Farm.bed(b)&&b.crop||Lv.isPen(b)&&b.an?.length)&&Math.hypot(b.x-hm().cx,b.z-hm().cz)<42);if(!B.length||G.nt>.6)return null;const b=pick(B),a=rn(0,6.28),r=Lv.isPen(b)?2.7:1.25;for(let i=0;i<8;i++){const q=a+i*.785,x=b.x+Math.sin(q)*r,z=b.z+Math.cos(q)*r;if(ok1(x,z)){const k=Farm.bed(b)?pick(['Farm_Watering','Farm_Harvest','Farm_PlantSeed']):'Farm_Harvest';return{f:'b'+b.id,x,z,ry:Math.atan2(b.x-x,b.z-z),lo:k,t:rn(6,13),tool:k=='Farm_Watering'?'bucket':''}}}return null},
  fix(p,m){if(Math.random()<.3&&p.j=='mech'){const c=G.cars.find(c=>!c.ai&&c.g&&c!==G.drv&&!c.rem&&F.inH(c.x,c.z,12)&&(c.own||c.key));if(c){const s=Math.sin(c.r),k=Math.cos(c.r),x=c.x+s*(c.hl+.45),z=c.z+k*(c.hl+.45);if(ok1(x,z))return{f:'c'+c.id,x,z,ry:c.r+PI,lo:'Idle_Loop',up:'Interact',t:rn(12,24),tool:'wrench',snd:'metal3'}}}const w=FU.find(f=>f.t=='wbench'&&!taken(f,m));if(w&&Math.random()<.35){const q=front(w);if(q)return{f:w.id+'0',x:q[0],z:q[1],ry:q[2],lo:'Idle_Loop',up:'Interact',t:rn(9,18),tool:'hammer',snd:'wood3'}}
   const P_=posts().filter(q=>!taken({id:q.o.id},m)),q=P_.sort((a,b)=>a.o.hp/a.o.max-b.o.hp/b.o.max+rn(-.3,.3))[0];return q&&{f:q.o.id+'0',x:q.x,z:q.z,ry:q.ry,lo:'Idle_Loop',up:'Interact',t:rn(7,14),tool:'hammer',snd:'wood3'}},
- heal(p,m){const s=F.home().find(q=>q!==p&&q.ij&&V.get(q.id));if(s){const v=V.get(s.id),a=rn(0,6.28);for(let i=0;i<8;i++){const x=v.x+Math.sin(a+i*.785)*.95,z=v.z+Math.cos(a+i*.785)*.95;if(ok1(x,z))return{x,z,ry:Math.atan2(v.x-x,v.z-z),lo:'Fixing_Kneeling',t:rn(6,12)}}}const f=FU.find(f=>/medcab|bsink|ksink/.test(f.t)&&!taken(f,m)),q=f&&front(f);return q&&{f:f.id+'0',x:q[0],z:q[1],ry:q[2],lo:'Idle_Loop',up:'Interact',t:rn(6,12)}},
- guard(p,m){/* 站遠一點，手伸進來才抓不到 */const L_=[...posts(1.2,'win'),...posts(.7,'win')].filter((q,i,L)=>!taken({id:q.o.id},m)&&L.findIndex(r=>r.o===q.o)==i&&Gd.los(q.x,q.z,Math.sin(q.ry),Math.cos(q.ry),1)>.5),z=near(TN.home.cx,TN.home.cz,40);const q=z?L_.sort((a,b)=>Math.hypot(a.ox-z.x,a.oz-z.z)-Math.hypot(b.ox-z.x,b.oz-z.z))[0]:pick(L_);return q&&{f:q.o.id+'0',x:q.x,z:q.z,ry:q.ry,lo:'Idle_Loop',up:p.w?'Idle_Loop':'Idle_FoldArms_Loop',t:rn(24,60),post:q,arm:1}}};
+ heal(p,m){const s=F.home().find(q=>q!==p&&q.ij&&!q.h2==!p.h2&&V.get(q.id));if(s){const v=V.get(s.id),a=rn(0,6.28);for(let i=0;i<8;i++){const x=v.x+Math.sin(a+i*.785)*.95,z=v.z+Math.cos(a+i*.785)*.95;if(ok1(x,z))return{x,z,ry:Math.atan2(v.x-x,v.z-z),lo:'Fixing_Kneeling',t:rn(6,12)}}}const f=FU.find(f=>/medcab|bsink|ksink/.test(f.t)&&!taken(f,m)),q=f&&front(f);return q&&{f:f.id+'0',x:q[0],z:q[1],ry:q[2],lo:'Idle_Loop',up:'Interact',t:rn(6,12)}},
+ guard(p,m){/* 站遠一點，手伸進來才抓不到 */const L_=[...posts(1.2,'win'),...posts(.7,'win')].filter((q,i,L)=>!taken({id:q.o.id},m)&&L.findIndex(r=>r.o===q.o)==i&&Gd.los(q.x,q.z,Math.sin(q.ry),Math.cos(q.ry),1)>.5),z=near(hm().cx,hm().cz,40);const q=z?L_.sort((a,b)=>Math.hypot(a.ox-z.x,a.oz-z.z)-Math.hypot(b.ox-z.x,b.oz-z.z))[0]:pick(L_);return q&&{f:q.o.id+'0',x:q.x,z:q.z,ry:q.ry,lo:'Idle_Loop',up:p.w?'Idle_Loop':'Idle_FoldArms_Loop',t:rn(24,60),post:q,arm:1}}};
 function idle(p,m){const r=Math.random(),h=g.now()/60;if(r<.52){const L_=FU.filter(f=>SEAT[f.t]&&f.t!='toilet'&&FT[f.t].sit).sort(()=>Math.random()-.5);for(const f of L_){const a=seatOf(f,m);if(a){a.t=rn(16,42);a.up=[8,18].includes(h|0)&&/chair/.test(f.t)?'Consume':undefined;return a}}}
  // 找人聊天
  if(r<.8){const o=[...V.values()].find(q=>q!==m&&!q.path&&q.act&&!q.act.lay&&!q.act.post&&q.p.st=='home'&&Math.random()<.7);if(o){const a=rn(0,6.28);for(let i=0;i<8;i++){const x=o.x+Math.sin(a+i*.785)*1.15,z=o.z+Math.cos(a+i*.785)*1.15;if(ok1(x,z)&&bldAt(x,z)===bldAt(o.x,o.z)&&Gd.los(x,z,(o.x-x)/1.15,(o.z-z)/1.15,1.1)>1)return{x,z,ry:Math.atan2(o.x-x,o.z-z),lo:'Idle_Talking_Loop',t:rn(7,15),chat:o}}}}
@@ -86,8 +89,8 @@ function next(m){const p=m.p,S=G.S,h=(g.now()/60)|0,t=F.task(p),q=F.quarrel();
  if(h>=19||h<7||[8,12,18].includes(h)&&Math.random()<.6)return idle(p,m);
  if(Math.random()<(p.t=='lazy'?.45:p.t=='hard'?.88:.7)&&work[t]&&t!='rest'&&t!='hunt'){const a=work[t](p,m,h);if(a)return a}return idle(p,m)}
 // 吵架的地方：客廳中間找一塊空的
-function arena(q){if(q.c&&q.k===q.t)return q.c;for(let i=0;i<40;i++){const r=room('LK');if(!r)break;const u=Math.sin(r[2]),v=Math.cos(r[2]);if([-.62,-.3,.3,.62].every(d=>pass(Gd.i(r[0]+u*d,r[1]+v*d))==1)){Object.defineProperty(q,'c',{value:[r[0],r[1],u,v],configurable:true});Object.defineProperty(q,'k',{value:q.t,configurable:true});return q.c}}return[TN.home.cx,TN.home.cz+2,1,0]}
-const danger=()=>G.Z.some(z=>!z.dead&&z.mode==2&&F.inH(z.x,z.z,7));
+function arena(q){if(q.c&&q.k===q.t)return q.c;for(let i=0;i<40;i++){const r=room('LK');if(!r)break;const u=Math.sin(r[2]),v=Math.cos(r[2]);if([-.62,-.3,.3,.62].every(d=>pass(Gd.i(r[0]+u*d,r[1]+v*d))==1)){Object.defineProperty(q,'c',{value:[r[0],r[1],u,v],configurable:true});Object.defineProperty(q,'k',{value:q.t,configurable:true});return q.c}}return[hm().cx,hm().cz+2,1,0]}
+const danger=()=>G.Z.some(z=>!z.dead&&z.mode==2&&F.inB(hm(),z.x,z.z,7));
 const near=(x,z,r)=>{let b=null,m=r;for(const q of G.Z)if(!q.dead){const d=Math.hypot(q.x-x,q.z-z);if(d<m){m=d;b=q}}return b};
 
 // ---- 一個人
@@ -129,8 +132,8 @@ export class Folk extends Player{constructor(p){super();this.mt=1;this.fk=1;this
   if(c){if(this.car===c){this.x=c.x;this.z=c.z;return}if(this.car)this.off();if(Math.hypot(P.x-this.x,P.z-this.z)<11&&Math.hypot(c.vx||0,c.vz||0)<3&&C.riders(c)+[...V.values()].filter(q=>q.car===c).length<C.seats(c)){this.car=c;this.trail.length=0;this.x=c.x;this.z=c.z;if(P===G.P)g.say(`${p.n}上車了`);return}if((this.nc=(this.nc||0)-dt)<0){this.nc=12;if(P===G.P&&Math.hypot(P.x-this.x,P.z-this.z)>14)g.say(`${p.n}沒有跟上車`,1)}return this.foe(dt)}
   if(this.car)this.off();
   // 到家了：第一次來的就住下
-  if(p.d==null&&F.inH(this.x,this.z,1)&&F.inH(P.x,P.z,4)){F.arrive(p);this.trail.length=0;this.set(next(this));return}
-  if(Sw.isU(this.z)!==Sw.isU(P.z)){/* 你爬梯子，他跟著爬 */if((this.ldt=(this.ldt||0)+dt)>1.3){this.ldt=0;this.trail.length=0;const q=L.spot(P.x,P.z,.8,2.6)||beside(P)||[P.x,P.z];this.x=q[0];this.z=q[1];sfx('metal1',.35,.8,this.x,this.z)}this.mvw=0;return}this.ldt=0;const L_=this.trail,l=L_.at(-1);if(!l||Math.hypot(l[0]-P.x,l[1]-P.z)>.35)L_.push([P.x,P.z]);while(L_.length>240)L_.shift();const D=Math.hypot(P.x-this.x,P.z-this.z),i=[...V.values()].filter(q=>q.p.st=='fol'&&q.p.fo===p.fo).indexOf(this),gp=1.55+i*1.15;
+  if(p.d==null&&F.inB(F.H2.b,this.x,this.z,1)&&F.inB(F.H2.b,P.x,P.z,2)){p.h2=1;use(F.H2.b);F.arrive(p);this.trail.length=0;this.set(next(this));return}if(p.d==null&&F.inH(this.x,this.z,1)&&F.inH(P.x,P.z,4)){p.h2=0;F.arrive(p);this.trail.length=0;this.set(next(this));return}
+  if(Sw.isU(this.z)!==Sw.isU(P.z)){/* 你爬梯子，他跟著爬 */if((this.ldt=(this.ldt||0)+dt)>1.3){this.ldt=0;this.trail.length=0;const q=L.spot(P.x,P.z,.8,2.6)||beside(P)||[P.x,P.z];this.x=q[0];this.z=q[1];sfx('metal1',.35,.8,this.x,this.z)}this.mvw=0;return}this.ldt=0;const L_=this.trail,l=L_.at(-1);if(!l||Math.hypot(l[0]-P.x,l[1]-P.z)>.35)L_.push([P.x,P.z]);while(L_.length>240)L_.shift();const D=Math.hypot(P.x-this.x,P.z-this.z),i=[...V.values()].filter(q=>q.p.st=='fol'&&q.p.fo===p.fo).indexOf(this),gp=1.55+(this.gi??i)*(this.gi!=null?.8:1.15);
   if(D<12&&this.foe(dt))return;
   if(D>42&&!P.car){const q=L.spot(P.x,P.z,7,12)||Sw.isU(P.z)&&L.spot(P.x,P.z,1,4);if(q){this.x=q[0];this.z=q[1];L_.length=0}return}
   if(D>gp+(this.mvw?0:.7)){while(L_.length>1&&Math.hypot(L_[0][0]-this.x,L_[0][1]-this.z)<.5)L_.shift();let n=0;for(let k=Math.min(L_.length-1,26);k>0;k--)if(line(this.x,this.z,L_[k][0],L_[k][1])){n=k;break}if(n)L_.splice(0,n);const t=L_[0]||[P.x,P.z],dx=t[0]-this.x,dz=t[1]-this.z,d=Math.hypot(dx,dz)||1,v=clamp((D-gp)*2.4,.8,p.ij?4:5.5),s=Math.min(d,v*dt);this.x+=dx/d*s;this.z+=dz/d*s;this.mvw=v;this.ry+=angd(this.ry,Math.atan2(dx,dz))*Math.min(1,dt*10)}else this.mvw=0}
@@ -145,7 +148,7 @@ export class Folk extends Player{constructor(p){super();this.mt=1;this.fk=1;this
  load(w){const L_=this.lead?.(),n=w.mag;if(this.p.st=='home')return Wh.pull(w.ammo,n);if(L_===G.P){const S=G.S,m=Math.min(n,S.inv[w.ammo]||0);if(m){S.inv[w.ammo]-=m;if(S.inv[w.ammo]<=0)delete S.inv[w.ammo];G.ui.hud()}return m}return Math.min(n,8)}
  // 每一格
  update(dt){const p=this.p;this.mvw=0;if(G.auth){this.ox=this.x;this.oz=this.z;if(p.st=='fol')this.fol(dt);else if(p.st=='down'){this.dead=true}else if(p.st=='out')this.leave(dt);else this.home(dt);if(!this.car&&!this.sit&&!this.dead)this.push(dt)}else this.puppet(dt);this.draw(dt)}
- leave(dt){if(!this.lv){this.lv=1;if(this.sit)this.stand();const o=TN.home.ops.find(o=>o.front);this.act=null;if(!this.go(o.x,o.z+7))this.lv=2}this.sp=1.9;if(this.lv==1&&this.walk_(dt))this.lv=2;this.doors();if(this.lv==2&&!this.shut)this.gone=1}
+ leave(dt){if(!this.lv){this.lv=1;if(this.sit)this.stand();const o=fr_(hm());this.act=null;if(!this.go(o.x,o.z+7))this.lv=2}this.sp=1.9;if(this.lv==1&&this.walk_(dt))this.lv=2;this.doors();if(this.lv==2&&!this.shut)this.gone=1}
  push(dt){for(const q of[...people(),...V.values()]){if(q===this||q.car||q.dead||q.sit)continue;const dx=this.x-q.x,dz=this.z-q.z,d=Math.hypot(dx,dz);if(d>=.52||d<.01)continue;const m=(.52-d)*Math.min(1,dt*6),x=this.x+dx/d*m,z=this.z+dz/d*m,c=Gd.i(x,z);if(c>=0&&pass(c)==1){this.x=x;this.z=z}}}
  puppet(dt){const q=this.tr?.at(G.net.view,MB);if(q){this.x=q[0];this.z=q[1];this.ry=q[2];this.y=q[3]}}
  pose_(){const a=this.act,on=this.on_&&!this.path&&a,mv=Math.hypot(this.vx,this.vz);const lay=this.sit?.lay;let lo=mv>4?'Sprint_Loop':mv>1.9?'Jog_Fwd_Loop':mv>.22?'Walk_Loop':'Idle_Loop',up=lo,ts=lo=='Sprint_Loop'?mv/5.6:lo=='Jog_Fwd_Loop'?mv/3.3:lo=='Walk_Loop'?mv/1.35:1;const gun=this.wep()&&this.weapon().t=='gun';if(this.dr&&gun){up='Pistol_Idle_Loop';if(mv<.25)lo=up}else if(this.dr&&this.wid=='shieldw')up='Idle_Shield_Loop';else if(this.sit){lo=up=lay?'LayToIdle':'Sitting_Idle_Loop';if(!lay&&a?.up)up=a.up;if(lay)ts=.0001}else if(on&&mv<.25){lo=a.lo||lo;up=a.up||lo}this.lo=lo;this.up=up;this.ts=ts;
@@ -164,15 +167,15 @@ export class Folk extends Player{constructor(p){super();this.mt=1;this.fk=1;this
 // ---- 誰該出現在畫面上
 // 地底下：在旁邊找一塊站得下的地方
 function beside(P){for(let i=0;i<16;i++){const a=rn(0,6.28),r=rn(.8,2.2),x=P.x+Math.sin(a)*r,z=P.z+Math.cos(a)*r;if(!Gd.blocked(x,z)&&(bldAt(x,z)||null)===(bldAt(P.x,P.z)||null))return[x,z]}return null}
-function want(p){if(p.st=='home')return Math.min(...people().map(q=>Math.hypot(q.x-TN.home.cx,(Bm.mine(q.x,q.z)?Sw.fz(q.z):q.z)-TN.home.cz)))<52;if(p.st=='fol')return true;if(p.st=='down')return minD(p.x,p.z)<64;return false}
-function scan(){FU=F.furn();if((rT-=.6)<0){rT=2.4;flood()}for(const p of F.all()){let f=V.get(p.id);const w=want(p)||p.st=='out'&&f&&!f.gone;if(w&&!f){f=new Folk(p);V.set(p.id,f);if(p.st=='home')f.set(next(f),1);else{f.x=p.x??TN.home.cx;f.z=p.z??TN.home.cz}if(p.st=='down'){f.dead=true;f.once('Death01',.05,true)}f.px=f.x;f.pz=f.z}else if(!w&&f){f.kill();V.delete(p.id)}else if(f){if(f.p!==p)f.p=p;if(f.dead&&p.st=='fol')f.up_();if(p.st!='out'&&f.lv){f.lv=0;f.gone=0;f.sp=1.35}}}for(const[id,f]of V)if(!F.get(id)){f.kill();V.delete(id)}}
+function want(p){if(p.st=='home')return Math.min(...people().map(q=>Math.hypot(q.x-hm().cx,(Bm.mine(q.x,q.z)?Sw.fz(q.z):q.z)-hm().cz)))<52;if(p.st=='fol')return true;if(p.st=='down')return minD(p.x,p.z)<64;return false}
+function scan(){const fl=(rT-=.6)<0;if(fl)rT=2.4;if(F.H2.b){use(F.H2.b);FU=F.furn(F.H2.b);if(fl)flood()}use(TN.home);FU=F.furn();if(fl)flood();for(const p of F.all()){use(F.hOf(p));let f=V.get(p.id);const w=want(p)||p.st=='out'&&f&&!f.gone;if(w&&!f){f=new Folk(p);V.set(p.id,f);if(p.st=='home')f.set(next(f),1);else{f.x=p.x??hm().cx;f.z=p.z??hm().cz}if(p.st=='down'){f.dead=true;f.once('Death01',.05,true)}f.px=f.x;f.pz=f.z}else if(!w&&f){f.kill();V.delete(p.id)}else if(f){if(f.p!==p)f.p=p;if(f.dead&&p.st=='fol')f.up_();if(p.st!='out'&&f.lv){f.lv=0;f.gone=0;f.sp=1.35}}}for(const[id,f]of V)if(!F.get(id)){f.kill();V.delete(id)}use(TN.home)}
 export function clear(){loop('gtr',0);for(const f of V.values())f.kill();V.clear();G.fkA=null;lT=0;rT=0;was=null}
 G.hooks.famgone=id=>{const f=V.get(id);if(f){f.kill();V.delete(id)}};G.hooks.famsync=()=>{lT=0};
 export function tick(dt){const S=G.S;if(!S||!F.on()||G.title){if(V.size)clear();return}if(was!==S){clear();was=S}
  if(G.auth){if((lT-=dt)<0){lT=.6;scan();if((sT-=.6)<0){sT=2;for(const f of V.values())if(f.p.st=='fol'&&(Math.abs((f.p.x||0)-f.x)>1||Math.abs((f.p.z||0)-f.z)>1)){f.p.x=F2(f.x);f.p.z=F2(f.z)}}}
   // 睡醒之後，大家直接在該在的地方
-  if(G.sleep)fT=1;else if(fT){fT=0;for(const f of V.values())if(f.p.st=='home'&&!f.dead)f.set(next(f),1)}}
- for(const f of V.values())f.update(dt);G.fkA=G.auth?[...V.values()].filter(f=>!f.dead&&!f.car&&f.p.st!='out'):null;
+  if(G.sleep)fT=1;else if(fT){fT=0;for(const f of V.values())if(f.p.st=='home'&&!f.dead){use(F.hOf(f.p));f.set(next(f),1)}use(TN.home)}}
+ for(const f of V.values()){use(F.hOf(f.p));f.update(dt)}use(TN.home);G.fkA=G.auth?[...V.values()].filter(f=>!f.dead&&!f.car&&f.p.st!='out'):null;
  chat(dt);nurse(dt);{/* 吉他聲：離彈的人越近越大聲 */let v=0;for(const f of V.values())if(f.tn=='guitar'&&!f.path&&!f.dead)v=Math.max(v,.62*Math.max(0,1-f.far/24)**1.4);loop('gtr',G.paused&&!G.net?0:v)}}
 // 殭屍撲向最近的人
 G.hooks.fkt=z=>{let b=null,m=z.mode==2?4.2:3;const p=z.tg||G.P,d0=Math.hypot(p.x-z.x,p.z-z.z);for(const f of G.fkA){const d=Math.hypot(f.x-z.x,f.z-z.z);if(d<m&&d<d0&&(d<.6||Gd.los(z.x,z.z,(f.x-z.x)/d,(f.z-z.z)/d,d)>=d-.35)){m=d;b=f}}return b};
@@ -193,8 +196,8 @@ export function acts(add){if(!F.on())return;const P=G.P,me=G.net?.me||'H';for(co
    if(mad){const a=F.get(q.a),b=F.get(q.b);n('叫兩個都冷靜',()=>F.act.calm('both'));n(`幫${a.n}說話`,()=>F.act.calm('a'));n(`幫${b.n}說話`,()=>F.act.calm('b'));return{x:f.x,z:f.z,y:2,n:`${a.n}和${b.n}在吵${q.w}`,acts:A_}}
    if(p.ij&&!p.tr&&O.exact('bandage'))n(`幫${F.ta(p)}包紮`,()=>F.act.heal(p,'bandage'));
    n('聊聊',()=>{const t0=F.act.talk(p),t=Ld.gossip(.3)||t0;f.say_(t,4.2);f.turn=[P,4]});
-   if(p.st=='fol'){if(p.d!=null)n('留在家裡',()=>F.act.stay(p),F.inH(P.x,P.z,3)?null:`回到家才能讓${F.ta(p)}留下`);else if(F.inH(P.x,P.z,6))n('住下來',()=>F.arrive(p))}
-   else{if(p.j=='teach'&&p.ij<2)n(`請${F.ta(p)}上課`,()=>F.act.lesson(p),G.S.flags.lsn===G.S.day?'今天上過了':null);n('分配工作',()=>G.ui.open('fam',{id:p.id}));n('跟我出門',()=>F.act.follow(p,f.x,f.z),p.ij>1?`${F.ta(p)}受了重傷，走不動`:null)}
+   if(p.st=='fol'){if(p.d!=null){const t2=F.inB(F.H2.b,P.x,P.z,3);n(t2?'留在這棟房子':'留在家裡',()=>F.act.stay(p),t2||F.inH(P.x,P.z,3)?null:`回到家才能讓${F.ta(p)}留下`)}else if(F.inH(P.x,P.z,6))n('住下來',()=>F.arrive(p))}
+   else{if(p.j=='teach'&&p.ij<2)n(`請${F.ta(p)}上課`,()=>F.act.lesson(p),G.S.flags.lsn===G.S.day?'今天上過了':null);n('分配工作',()=>G.ui.open('fam',{id:p.id}));if(F.H2.b)n(p.h2?'搬回住家':'搬到第二棟房子',()=>F.act.mvh(p));n('跟我出門',()=>F.act.follow(p,f.x,f.z),p.ij>1?`${F.ta(p)}受了重傷，走不動`:null)}
    if(p.st=='fol')n('看狀況',()=>G.ui.open('fam',{id:p.id}));return{x:f.x,z:f.z,y:f.sit?1.4:1.95,n:`${p.n}・${F.JB[p.j].n}`,acts:A_}})}}
 
 // ---- 還在外面等的人（畫面由 events.js 建立）
