@@ -12,7 +12,7 @@ import * as O from './ops.js';
 import * as L from './life.js';
 import * as g from './game.js';
 const TUNE={harm:[1,1.12,1.26,1.5,1.26,1.12,1],mbox:[1.5,1.26,1.68,1.5,1.26,1,1.12,1.26,1]},TKS={harm:'很久沒聽到音樂了',mbox:'發條轉完了，最後一個音拖得很長',album:'照片裡的人在海邊。不知道他們現在在哪',plush:'布偶不會說話，但也不會走掉',snowg:'小房子裡下雪了，裡面的人什麼都不知道',ctrl:'破了自己的紀錄',cards:'一個人玩接龍，差一張就解開'};
-export const THROW=['gren','pipeb','molo','tkn','shur','cryo','tnt','flashb','smokeb','flare','bait'];
+export const THROW=['gren','pipeb','molo','tkn','shur','cryo','tnt','flashb','smokeb','flare','bait','gutb'];
 export const pickThrow=()=>{const S=G.S;return S.thr&&S.inv[S.thr]>0?S.thr:THROW.find(k=>S.inv[k]>0)||null};
 // 回傳 true 表示這個道具由這裡處理
 export function use(k,eat){const S=G.S,ui=G.ui,say=g.say,hp=n=>S.hp=Math.min(g.maxHp(),S.hp+n);

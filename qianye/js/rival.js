@@ -10,6 +10,7 @@ import {Folk,V as FV,route,photo,look} from './folk.js';
 import {Field} from './nav.js';
 import {Track} from './net.js';
 import * as F from './fam.js';
+import * as Ld from './lord.js';
 import * as O from './ops.js';
 import * as Wh from './wh.js';
 import * as L from './life.js';
@@ -297,7 +298,7 @@ export function tick(dt){const S=G.S;if(!S||G.title){if(R.size||P_)clear();retur
 let gT=0;function greet(){const r=st(),P=G.P;if(P.dead||hostile())return;let b=null,bd=11;for(const q of R.values())if(!q.dead&&q.md=='camp'&&q.far<bd&&q.i!=3){bd=q.far;b=q}if(!b)return;if(!r.met){run({a:'met'});b.say2('站住。要換東西可以，手放在看得到的地方');b.turn=[P,5];g.ui_.toast('攤子可以換東西，找帶頭的人可以談事情',0);return}if(performance.now()<gT||bd>5)return;gT=performance.now()+rn(14e3,26e3);if(Math.random()<.6&&G.auth){b.say2(pick(r.al?HIA:r.rep<0?HIN:HI));if(!b.path)b.turn=[P,3]}}
 
 // ---- 靠近時能做的事
-export function acts(add){if(!here())return;const P=G.P;if(!hostile())for(const r of R.values()){if(r.dead||r.md!='camp'||!r.root.visible||r.tw)continue;const d=Math.hypot(r.x-P.x,r.z-P.z),sh=r.i===seller(),ch=r.i===chief();if(d>(sh?2.9:1.9))continue;add(d*(sh?.4:.6),r.x,r.z,-.1,()=>{const A_=[],n=(n,f,off)=>A_.push({n,do:()=>{r.turn=[P,6];f()},off:off||null});if(sh)n('換東西',()=>{clearT();G.ui.open('rv',{t:'trade'})});if(ch)n('談事情',()=>G.ui.open('rv',{t:'talk'}));n('聊聊',()=>{r.say2(pick(st().al?HIA:st().rep<0?HIN:HI));sfx('click',.3)});return{x:r.x,z:r.z,y:1.95,n:r.p.n+(ch?'・帶頭的':sh?'・攤子':''),acts:A_}})}
+export function acts(add){if(!here())return;const P=G.P;if(!hostile())for(const r of R.values()){if(r.dead||r.md!='camp'||!r.root.visible||r.tw)continue;const d=Math.hypot(r.x-P.x,r.z-P.z),sh=r.i===seller(),ch=r.i===chief();if(d>(sh?2.9:1.9))continue;add(d*(sh?.4:.6),r.x,r.z,-.1,()=>{const A_=[],n=(n,f,off)=>A_.push({n,do:()=>{r.turn=[P,6];f()},off:off||null});if(sh)n('換東西',()=>{clearT();G.ui.open('rv',{t:'trade'})});if(ch)n('談事情',()=>G.ui.open('rv',{t:'talk'}));n('聊聊',()=>{r.say2(Ld.gossip(.3)||pick(st().al?HIA:st().rep<0?HIN:HI));sfx('click',.3)});return{x:r.x,z:r.z,y:1.95,n:r.p.n+(ch?'・帶頭的':sh?'・攤子':''),acts:A_}})}
  if(P_)BXP.forEach(([x,z,n],i)=>{const d=Math.hypot(x-P.x,z-P.z);if(d<1.7)add(d*.7,x,z,0,()=>({x,z,y:.7,n:`他們的${n}`,acts:[{n:hostile()?'搜刮':'偷翻',do:()=>g.busy(hostile()?1.2:2.2,'翻箱子',()=>{G.S.cont[BX(i)]=G.S.cont[BX(i)]||{};G.ui.open('cont',{id:BX(i),n:'他們的'+n,cap:200});sfx('latch',.6)},{anim:'Fixing_Kneeling'}),off:null}]}))})}
 export const names=()=>{const o=[];for(const r of R.values())if(r.root.visible&&!r.dead&&r.far<(r.i==0||r.i==1?9:6.5)&&!(r.say?.u>performance.now()))o.push([r.x,1.98+(r.tw||0),r.z,r.p.n,hostile()||r.md=='raid'?2:st()?.al||r.md=='aid'?0:1]);return o};
 export const says=()=>{const o=[],t=performance.now();for(const r of R.values())if(r.say?.u>t&&r.root.visible&&!r.dead)o.push([r.x,2.15+(r.tw||0),r.z,r.say.t,0]);return o};

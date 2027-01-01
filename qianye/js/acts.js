@@ -42,6 +42,8 @@ import * as Sy from './story.js';
 import * as Sb from './stab.js';
 import * as Sv from './salvage.js';
 import * as Fx from './fixall.js';
+import * as An from './angle.js';
+import * as Bo from './boat.js';
 const say=(t,b)=>G.say(t,b);const S_=()=>G.S;
 const near=(b)=>{const P=G.P;const nx=clamp(P.x,b.x-b.hw,b.x+b.hw),nz=clamp(P.z,b.z-b.hd,b.z+b.hd);return[Math.hypot(P.x-nx,P.z-nz),nx,nz]};
 const see=(x,z,slack=.35)=>{const P=G.P,d=Math.hypot(x-P.x,z-P.z);return d<.25||Gd.los(P.x,P.z,(x-P.x)/d,(z-P.z)/d,d)>=d-slack};
@@ -51,11 +53,11 @@ export function find(){const P=G.P,S=G.S,c=[];/* 翻到一半不能再按，不�
   if(q.fence&&!q.fence.dead&&!q.fence.open){const f=q.fence;const[d,x,z]=near({x:f.x,z:f.z,hw:q.hw,hd:q.hd});if(d<.75&&see(x,z))add(d,x,z,.35,()=>fenceT(f))}});
  if(here)for(const f of here.fur)if(!f.gone&&FT[f.t].top){const[d,x,z]=near(f);if(d<1&&see(x,z,.3))add(d,x,z,.4,()=>furT(f),fbx(f))}
  for(const b of G.B){if(b.d.till){const d=Math.hypot(b.x-P.x,b.z-P.z);if(d<1.75)add(d*.45,b.x,b.z,Farm.urgent(b)?.12:.75,()=>bldT(b));continue}const[d,x,z]=near(b);if(d<1.02&&see(x,z))add(d,x,z,b.d.block?0:.35,()=>b.t=='fur'?furT({id:b.fid,t:b.ft,x:b.x,z:b.z,r:b.r*Math.PI/2,hw:b.hw,hd:b.hd,h:b.d.h,y:b.d.yo?O.hang(b.d,b.x,b.z,b.r):0},b):bldT(b),fbx(b,b.d.h))}
- for(const k of G.cars){if(k.ai||Math.abs(k.x-P.x)>5||Math.abs(k.z-P.z)>5)continue;const d=carDist(P,k);if(d<1.15&&see(k.x,k.z,1.4))add(d,k.x,k.z,.1,()=>carT(k),{x:k.x,z:k.z,hw:Math.max(k.hw,Math.abs(Math.sin(k.r))*k.hl),hd:Math.max(k.hw,Math.abs(Math.cos(k.r))*k.hl),y0:0,h:1.5})}
+ for(const k of G.cars){if(k.ai||Math.abs(k.x-P.x)>6||Math.abs(k.z-P.z)>6)continue;const d=carDist(P,k);if(d<(k.d.boat?2.2:1.15)&&(k.d.boat||see(k.x,k.z,1.4)))add(k.d.boat?d*.5:d,k.x,k.z,k.d.boat?-.3:.1,()=>carT(k),{x:k.x,z:k.z,hw:Math.max(k.hw,Math.abs(Math.sin(k.r))*k.hl),hd:Math.max(k.hw,Math.abs(Math.cos(k.r))*k.hl),y0:0,h:1.5})}
  for(const z of G.Z)if(z.dead&&z.dt>.8&&Math.hypot(z.x-P.x,z.z-P.z)<1.35&&!z.sr)add(Math.hypot(z.x-P.x,z.z-P.z),z.x,z.z,.3,()=>corpseT(z));
  for(const d of S.drops)if(Math.hypot(d.x-P.x,d.z-P.z)<1.3)add(Math.hypot(d.x-P.x,d.z-P.z)*.6,d.x,d.z,-.1,()=>({x:d.x,z:d.z,y:.4,n:'地上的東西',acts:[{n:'查看',do:()=>G.ui.open('cont',{id:'d'+d.id,n:'地上',cap:999,drop:d})}]}));
  for(const n of G.npc)if(Math.hypot(n.x-P.x,n.z-P.z)<1.6)add(Math.hypot(n.x-P.x,n.z-P.z),n.x,n.z,.5,()=>({x:n.x,z:n.z,y:1.9,n:n.dn?'昏倒的人':'鎮民',acts:[{n:n.dn?'查看':'交談',do:()=>n.talk()}]}));
- Nw.acts(add);Rv.acts(add);Sw.acts(add);Ev.acts(add);Bs.acts(add);Pt.acts(add);Ec.acts(add);Fk.acts(add);Dg.acts(add);Hs.acts(add);Farm.wild(add);Fi.acts(add);Lv.find(add);Td.find(add);Ci.acts(add);Mk.acts(add);Cu.find(add);Cu.acts(add);Sy.acts(add);Wi.acts(add);Rd.whis(add);Rb.acts(add);Sb.acts(add);
+ Nw.acts(add);Rv.acts(add);Sw.acts(add);Ev.acts(add);Bs.acts(add);Pt.acts(add);Ec.acts(add);Fk.acts(add);Dg.acts(add);Hs.acts(add);Farm.wild(add);Fi.acts(add);An.acts(add);Lv.find(add);Td.find(add);Ci.acts(add);Mk.acts(add);Cu.find(add);Cu.acts(add);Sy.acts(add);Wi.acts(add);Rd.whis(add);Rb.acts(add);Sb.acts(add);
  for(const M of G.mates)if(M.on&&M.dead&&!M.car){const d=Math.hypot(M.x-P.x,M.z-P.z);if(d<1.7)add(d*.3-1.2,M.x,M.z,0,()=>({x:M.x,z:M.z,y:.6,n:M.nm,acts:[{n:'扶起來',do:()=>g.busy(3,'扶起'+M.nm,()=>{if(M.dead){G.ev({e:'rv',to:M.id});gain('aid',12);sfx('cloth',.8)}},{anim:'Fixing_Kneeling'}),off:null}]}))}
  if(!c.length)return null;c.sort((a,b)=>a[0]-b[0]);
  // 準心（第三人稱）或滑鼠（俯視）指到誰就選誰；都沒指到才選最近、最正面的
@@ -134,7 +136,7 @@ function fenceT(f){const P=G.P,S=G.S;const s=f.ax?Math.sign(P.z-f.z)||1:Math.sig
 // ---- 車子
 // 後車廂。坐在車上也能開，自己開車時要先停下來
 export function trunk(c=G.drv||G.ride){if(!c)return;if(c===G.drv&&Math.hypot(c.vx,c.vz)>1.2)return say('先停車，才拿得到後面的東西',1);const S=G.S,id='c'+c.id;if(!S.cont[id])S.cont[id]=c.own?{}:O.roll('trunk',id,1);G.ui.open('cont',{id,n:c.d.n+'後車廂',cap:c.d.c,car:c.id})}
-function carT(c){const S=G.S,P=G.P,L_=[],prep=!g.live();const q=(n,do_,off)=>L_.push({n,do:do_,off:off||null});const pub=prep&&!c.own;const f={id:'c'+c.id,t:'_car',b:null};
+function carT(c){if(c.d.boat)return Bo.target(c);const S=G.S,P=G.P,L_=[],prep=!g.live();const q=(n,do_,off)=>L_.push({n,do:do_,off:off||null});const pub=prep&&!c.own;const f={id:'c'+c.id,t:'_car',b:null};
  if(c.rem===2){const n=C.riders(c),m=C.seats(c);return{x:c.x,z:c.z,y:1.7,n:`隊友的車　${n}/${m} 人`,acts:[{n:'坐上車',do:()=>C.enter(c),off:n>=m?'坐滿了':null}]}}
  if(pub)return{x:c.x,z:c.z,y:1.7,n:c.d.n,acts:[{n:'查看',do:()=>say('別人的車。現在開走會被報警。')}]};
  if(c.wreck){q('拆零件',()=>g.busy(4-.2*lvl('mech'),'拆零件',()=>{if(S.flags['w'+c.id])return;S.flags['w'+c.id]=1;const o=Sv.wreckY(c);for(const k in o)O.give(k,o[k]);say('拆下 '+Sv.list(o));gain('mech',10);sfx('metal1',.8);G.nz(c.x,c.z,14,'hammer')},{anim:'Fixing_Kneeling'}),S.flags['w'+c.id]?'能拆的都拆光了':O.tool('wrench')?null:'要有扳手');return{x:c.x,z:c.z,y:1.6,n:'報廢的'+c.d.n,acts:L_}}
@@ -156,9 +158,9 @@ function bldT(b){const S=G.S,L_=[],d=b.d;const q=(n,do_,off)=>L_.push({n,do:do_,
  if(b.t=='rain')q(`取水（${b.wtr||0} 瓶）`,()=>{const n=Math.min(b.wtr||0,S.inv.empty||0);if(!n){if(b.wtr>0){b.wtr--;S.water=Math.min(100,S.water+34);sfx('water',.7);return say('捧著喝了一瓶的量')}return say('桶子是空的',1)}g.busy(1,'取水',()=>{b.wtr-=n;O.take('empty',n);O.give('water',n);sfx('water',.8);say(`裝了 ${n} 瓶水`)})});if(b.t=='rain'&&b.wtr>=2)Farm.fillAct(q,()=>{if(!(b.wtr>=2))return false;b.wtr-=2;return true});if(b.t=='compost')Farm.compost(b,q);if(b.t=='sprink')q('查看',()=>say(g.waterOn()?'每天早上五點自動灑水':G.B.some(r=>r.t=='rain'&&r.wtr>0&&Math.hypot(r.x-b.x,r.z-b.z)<6)?'停水了，現在用旁邊集雨桶的水':'停水了。在 6 公尺內放集雨桶就能繼續灑'));
  if(b.t=='fire'){const on=b.lit>0;q(on?'煮東西':'點火（木板 1）',()=>{if(on)return G.ui.open('cook');O.pay({wood:1});b.lit=150;sfx('zap',.2);say('火點起來了')},on?null:!O.has('wood')?'要 1 木板':S.inv.lighter>0||O.has('lighter')?null:'要有打火機');if(on)q('取暖',()=>{G.P.seat(G.P.x,G.P.z,Math.atan2(b.x-G.P.x,b.z-G.P.z),0,{anim:'Crouch_Idle_Loop'});S.mood=Math.min(100,S.mood+4)})}
  if(b.t=='genr')q(`查看（電 ${S.pw|0} 度）`,()=>{S.flags.genoff=S.flags.genoff?0:1;say(S.flags.genoff?'發電機關掉了':'發電機開著。停電後會自動燒汽油')});if(b.t=='solar')q(`查看（電 ${S.pw|0} 度）`,()=>say('白天每小時充 4 度'));
- if(Farm.bed(b))Farm.acts(b,q);if(b.t=='hive'&&b.hp>0)Farm.hiveActs(b,q);if(b.t=='tread'&&b.hp>0)Td.acts(b,q);if(Lv.isPen(b)&&b.hp>0)Lv.acts(b,q);
+ An.bldActs(b,q);if(Farm.bed(b))Farm.acts(b,q);if(b.t=='hive'&&b.hp>0)Farm.hiveActs(b,q);if(b.t=='tread'&&b.hp>0)Td.acts(b,q);if(Lv.isPen(b)&&b.hp>0)Lv.acts(b,q);
  const up=['wire','spikes','elec','saw','sentry','sandbag','mine','trench','decoy','wallw','wallm','wallst','bear','sgt','flmt'].includes(b.t),lv=b.lv||1;if(up&&lv<3){const c=O.costOf(Object.fromEntries(Object.entries(d.cost).map(([k,v])=>[k,Math.ceil(v*lv)])));q(`升級到 Lv.${lv+1}（${Object.entries(c).map(([k,v])=>ITEMS[k].n+' '+v).join('、')}）`,()=>g.busy(2.4,'升級'+d.n,()=>{if(!O.can(c))return;O.pay(c);b.lv=lv+1;b.max=d.hp*(1+.5*(b.lv-1));b.hp=b.max;sfx('build',1);sfx('ok',.5);gain('carp',10)}),O.can(c)?null:'材料不夠：'+O.costTxt(c))}
  q(d.till?'填平'+d.n:'拆除（回收一半）',()=>g.busy(1.6,(d.till?'填平':'拆除')+d.n,()=>{for(const k in d.cost){const n=Math.floor(d.cost[k]/2);if(n)O.give(k,n)}const c=S.cont['B'+b.id];if(c&&Object.keys(c).length)g.dropAt(b.x,b.z,c);delete S.cont['B'+b.id];if(b.d.live)Lv.letGo(b);O.rmBuild(b);sfx('metal3',.7)}));
  if(b.t=='tread'){const i=L_.findIndex(a=>!a.off&&/^(掛|關)/.test(a.n));if(i>0&&Td.urgent(b)||S.zl&&i>0)L_.unshift(...L_.splice(i,1))}
- return{x:b.x,z:b.z,y:d.till?.5:1.2,n:Farm.bed(b)?Farm.title(b):b.t=='hive'&&Farm.honey(b)?`蜂箱・可以收蜂蜜了`:b.t=='tread'&&b.hp>0?Td.title(b):Lv.isPen(b)&&Lv.on()?Lv.title(b):d.n+(lv>1?` Lv.${lv}`:''),acts:L_}}
+ return{x:b.x,z:b.z,y:d.till?.5:1.2,n:b.t=='pond'&&b.hp>0?An.title(b):Farm.bed(b)?Farm.title(b):b.t=='hive'&&Farm.honey(b)?`蜂箱・可以收蜂蜜了`:b.t=='tread'&&b.hp>0?Td.title(b):Lv.isPen(b)&&Lv.on()?Lv.title(b):d.n+(lv>1?` Lv.${lv}`:''),acts:L_}}
 function corpseT(z){return{x:z.x,z:z.z,y:.4,n:'屍體',acts:[{n:'搜屍體',do:()=>g.busy(.8,'搜屍體',()=>{if(z.sr)return say('隊友搜過了');z.sr=1;G.ev({e:'sr',i:z.id});const L=Object.entries(z.loot||{});if(!L.length)return say('身上什麼都沒有');for(const[k,n]of L){O.give(k,n);say(`＋ ${O.itm(k).n} ×${n}`)}sfx('pack',.6);G.ui.hud()},{anim:'Fixing_Kneeling'})}]}}

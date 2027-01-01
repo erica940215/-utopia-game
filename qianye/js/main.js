@@ -24,6 +24,7 @@ import {build19} from './models19.js';
 import {build20} from './models20.js';
 import {build21} from './models21.js';
 import {build22} from './models22.js';
+import {build23} from './models23.js';
 import * as Ar from './arms.js';
 import * as Fm from './fam.js';
 import * as Fk from './folk.js';
@@ -33,6 +34,7 @@ import * as Farm from './farm.js';
 import * as Lv from './live.js';
 import * as Ck from './cook.js';
 import * as Fi from './fish.js';
+import * as Bo from './boat.js';
 import * as Rd from './ride.js';
 import * as Wi from './wild.js';
 import * as Td from './tread.js';
@@ -92,7 +94,7 @@ let k0=null;try{k0=JSON.parse(localStorage.getItem('qyfx-gpu')||'null')}catch{}i
 const q0=G.M.q??(X.soft?0:k0?.q??(isPhone||X.gpu.weak?1:2));G.maxZ=isPhone?22:36;A.lite=q0<2;ST.dens=isPhone&&q0<2?.45:1;
 try{await Promise.all([load(v=>{$('#boot i').style.width=(v*100).toFixed(0)+'%'}),loadAudio(),document.fonts?.ready])}catch(e){$('#boot small').textContent='素材讀取失敗，請重新整理。'+e.message;throw e}
 G.hooks.hdWant=()=>self.__hd??G.M.hd??(isPhone||X.soft||X.gpu.weak?0:1);if(G.hooks.hdWant()){const s=$('#boot p'),i=$('#boot i');s.textContent='讀取寫實人物';try{await Hd.load(v=>{i.style.width=(v*100).toFixed(0)+'%'},[Hd.who(Lk.parse(G.M.lk))])}catch(e){console.error(e)}Hd.set(1)}{const o=X.pre;X.pre=()=>{o?.();Hd.frame(X.cam)}}
-build();build2();build3();build4();build5();build5b();build6();build7();build8();build9();build10();build11();build12();build13();build14();build15();build16();build17();build17b();build18();build19();build20();build21();build22();Fi.init();init($('#gl'),q0);volume(G.M.vs??.9,G.M.vm??.55);
+build();build2();build3();build4();build5();build5b();build6();build7();build8();build9();build10();build11();build12();build13();build14();build15();build16();build17();build17b();build18();build19();build20();build21();build22();build23();Fi.init();init($('#gl'),q0);volume(G.M.vs??.9,G.M.vm??.55);
 Hq.init(X.r);G.hooks.hqWant=()=>self.__hq??G.M.hq??(isPhone||X.soft||X.gpu.weak?0:1);if(G.hooks.hqWant()){$('#boot p').textContent='讀取寫實場景';try{await Hq.load(v=>{$('#boot i').style.width=(v*100).toFixed(0)+'%'});Hq.set(1)}catch(e){console.error(e)}}
 // ---- 迴圈：高更新率螢幕不多畫（省電、不燙）；跑不動先降解析度，還是不行才降畫質
 let last=performance.now(),az=0;const QN=['流暢','均衡','高畫質'];
@@ -156,7 +158,7 @@ function press(c){const P=G.P;if(c=='Escape'){/* 一次只退一層：先關眼�
  if(c=='Mouse0')return fireDn();if(c=='Mouse2')return aimDn(I.sx||0);if(G.sleep&&(c=='KeyE'||c=='Space'))return g.getUp();
  if(Fi.on()){if(c=='Space'||c=='KeyE')return Fi.press(true);if(c=='KeyQ')return Fi.swapBait();if(c=='KeyF'||c=='KeyX')return Fi.stop()}
  if(c=='KeyY')return ui.talk();if(c=='KeyN'&&Ct.now())return ui.hearCast();if(/^Digit/.test(c)&&ui.talkKey(+c[5]-1))return;
- if(G.drv){({KeyE:()=>C.exit(),KeyF:()=>C.exit(),KeyV:()=>C.horn(),KeyL:()=>ui.lightsT(),KeyX:()=>acts.hotwire(),KeyT:()=>acts.trunk(),KeyM:()=>ui.open('map'),Tab:()=>ui.open('bag'),KeyK:()=>ui.open('health'),KeyJ:()=>ui.open('log')}[c]||(()=>{}))();return}
+ if(G.drv){({KeyE:()=>Bo.on()?g.act():C.exit(),KeyF:()=>Bo.on()?ui.more():C.exit(),KeyV:()=>C.horn(),KeyL:()=>ui.lightsT(),KeyX:()=>acts.hotwire(),KeyT:()=>acts.trunk(),KeyM:()=>ui.open('map'),Tab:()=>ui.open('bag'),KeyK:()=>ui.open('health'),KeyJ:()=>ui.open('log')}[c]||(()=>{}))();return}
  if(ui.moreOpen()&&/^Digit/.test(c))return ui.moreKey(+c[5]-1);
  ({KeyR:()=>G.build?ui.turnB():P.reload(),Space:()=>P.roll(),KeyX:()=>P.shove(),KeyC:()=>ui.crouch(),KeyE:()=>G.build?ui.tryPlace():g.act(),KeyF:()=>ui.more(),KeyG:()=>ui.doThrow(),KeyH:()=>g.quickHeal(),KeyB:()=>ui.mb.build.click(),KeyM:()=>ui.mb.map.click(),Tab:()=>ui.mb.bag.click(),KeyK:()=>ui.mb.body.click(),KeyJ:()=>ui.mb.log.click(),KeyI:()=>ui.mb.ware.click(),KeyT:()=>ui.cycle(),KeyL:()=>ui.lightsT(),KeyV:()=>ui.camT(),KeyZ:()=>Dg.quick(),KeyP:()=>ui.readNews(),KeyN:()=>ui.hearCast(),KeyQ:()=>G.build?ui.turnB(-1):Hb.nextW(1)}[c]||(()=>{if(/^Digit/.test(c)){const i=+c[5]-1;if(i<Hb.N)Hb.select(i)}}))()}
 const cv=$('#gl');cv.addEventListener('contextmenu',e=>e.preventDefault());let rot=null,rd=0;

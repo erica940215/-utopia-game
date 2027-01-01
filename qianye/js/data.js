@@ -78,7 +78,7 @@ export const ZT={
  rat:{n:'感染老鼠',hp:1,spd:4.3,dmg:3.4,rate:1.25,v:['rat'],s:.3,rat:1,xp:.5},
 };
 // 聲音傳多遠（乘在原本的公尺數上）。喇叭、爆炸、誘餌照舊
-export const VERS='4.9.1';// 標題畫面上的版本
+export const VERS='5.0';// 標題畫面上的版本
 export const NZK={step:.8,hit:.8,build:.8,hammer:.8,bang:.85,break:.85,glass:.85,voice:.8,gun:.9,car:.88,crash:.9};
 export const HORDES=[{day:3,n:'便利街屍群',size:18,mix:{walker:9,runner:1}},{day:5,n:'地鐵站屍群',size:26,mix:{walker:8,runner:2}},{day:7,n:'體育館屍群',size:36,mix:{walker:7,runner:2,brute:1}},{day:9,n:'高速公路屍群',size:44,mix:{walker:6,runner:2,armor:2,scream:1}},{day:11,n:'市政廳屍群',size:50,mix:{walker:6,runner:3,armor:2,brute:1,scream:1}},{day:14,n:'百萬屍潮',size:68,mix:{walker:6,runner:3,armor:3,brute:2,scream:1},boss:1}];
 export const PERKS={money:{n:'先見之明',d:'開局多 $400',max:5,c:3},pack:{n:'負重訓練',d:'背包多背 4 公斤',max:4,c:2},gun:{n:'射擊記憶',d:'槍械傷害 +8%，開局射擊技能 +1',max:4,c:3},hand:{n:'工兵本能',d:'建造省 8% 材料，開局木工、機械 +1',max:4,c:3},body:{n:'老兵體魄',d:'生命上限 +10，耐力消耗 -6%',max:5,c:2},immune:{n:'抗體',d:'被咬後感染機率 -12%，惡化變慢',max:4,c:4},clue:{n:'記得的地方',d:'開局就知道 2 個藏匿點的位置',max:3,c:3},gear:{n:'床底的箱子',d:'開局帶手槍和 48 發子彈，再升一級換成霰彈槍',max:2,c:5}};
@@ -753,8 +753,17 @@ const FS=[
  ['puf','河豚',.6,4,30,'fcru',['#d8c878',.75,2.4],.95,1,'luk',1.5,.4,[.2,1],{sea:1.8},'',0,1,'生氣的時候會鼓起來。內臟有毒，煮之前要處理乾淨'],
  ['shk','小鯊魚',9,24,90,'w_tun',['#6a7680',.85,2.2],.62,7,'cap',2.6,.95,[6,30],{sea:.6},'n',1,0,'小心牠的牙齒'],
  ['swo','旗魚',18,28,150,'w_tun',['#2a4a80',.7,2.4],.92,13,'str',2.8,1,[30,150],{sea:.3},'d',1,0,'上顎像一把長劍，拉上來要很久'],
- ['sba','海鱸',1.6,16,30,'fbas',['#a8b0b0',.7,2.3],1.2,2,'sta',1.8,.6,[.6,4.5],{sea:3},'d',1]];
+ ['sba','海鱸',1.6,16,30,'fbas',['#a8b0b0',.7,2.3],1.2,2,'sta',1.8,.6,[.6,4.5],{sea:3},'d',1],
+ // 5.0
+ ['ele','電鰻',2.6,13,44,'feel',['#4a463c',.8,2.2],1.35,2,'spd',2.2,.66,[1.2,7],{wood:.7,farm:.8,sewer:1.1},'n',1,1,'身上帶電。養在池裡能幫家裡發電，也能拿來充電池'],
+ ['lan','燈籠魚',.3,7,22,'w_gld',['#2c3350',.85,2.2],1.1,1,'luk',1.8,.2,[.08,.5],{deep:5},'n',0,0,'住在很深的地方，肚子上有一排小燈'],
+ ['opa','月魚',9,20,95,'fbig',['#d0705a',.75,2.5],.9,7,'reg',2.7,.8,[14,62],{deep:1.5},'d',0,0,'圓得像一個盤子，肉是溫的'],
+ ['mar','藍槍魚',22,28,190,'w_tun',['#1f4f9a',.75,2.7],1.05,15,'spd',3,1,[70,280],{deep:.75},'d',1,0,'海裡游得最快的魚之一，會整條跳出水面'],
+ ['oar','皇帶魚',12,16,110,'feel',['#c9d0d6',.85,2.9],2.1,7,'sta',2.7,.78,[10,48],{deep:.6},'N',0,0,'老人家說，看到牠浮上來就快要地震了'],
+ ['gsq','大王魷',14,20,120,'w_squ',['#a8402e',.8,2.5],2.2,9,'luk',2.6,.9,[18,110],{deep:.8},'N',1,0,'眼睛跟碗一樣大'],
+ ['bet2','大目鮪',16,26,130,'w_tun',['#3c4e6a',.7,2.4],.85,11,'str',2.7,.96,[26,120],{deep:1.6},'',1]];
 export const FNEW={};for(const[k,n,w,food,p,src,col,sz,fv,ef,ea,pw,kg,at,t,hu,li,d]of FS){const id='f_'+k;ITEMS[id]=F_(n,w,food,1.5,p,'w2_'+k,{raw:1,fv,...(d?{d}:{})});QB.add(id);ITEMS['sp_'+k]={n:n+'標本',w:w*.7,cat:'收藏',i:'w2_'+k,ic:id,sp:id,d:'做好的標本，放多久都不會壞'};ING[id]=[ef,ea,'f'];FNEW[id]={src,col,sz,li,hu,f:{p:pw,kg,...at,...(t?{t}:{})}}}
+for(const[k,v]of[['swo',1.5],['shk',1.8],['mah',3],['amb',2.4],['cob',2],['hai',1.4],['oct',.9],['rsb',1.2]])FNEW['f_'+k].f.deep=v;
 LOOT.seafd.t.push(['f_hom',4,1,3],['f_sau',4,1,4],['f_swc',2,1,2],['f_bbr',1.6,1,1],['f_lob',.5,1,1]);
 // 所有家具都能搬。只有固定在牆上、或和任務有關的除外
 export const FIXD=new Set(['tank','vlt','bars','pump','sdep','carou']);
@@ -762,3 +771,51 @@ export const FIXD=new Set(['tank','vlt','bars','pump','sdep','carou']);
 // 4.5.1 近戰打得到的範圍：量過每把武器揮動時尖端掃到哪裡，照模型放大 5%～10%。[距離 +%, 左右 +%]
 const MRG={fist:[5,5],knife:[7,5],hammerw:[6,10],crow:[10,10],wrenchw:[9,10],machete:[6,7],bat:[9,7],axe:[7,10],spear:[7,5],shovel:[7,10],pan:[9,5],baton:[7,5],pipew:[8,10],cleaver:[6,5],katana:[8,7],sawbat:[9,10],guitar:[9,7],pickax:[8,10],chainsaw:[8,5],taser:[7,5],chainw:[5,5],flail:[5,7],sickle:[6,5],scythe:[6,5],golf:[10,10],knuck:[6,5],torch:[6,10],shieldw:[5,5],pitch:[7,5],bokken:[10,10],rapier:[5,5],saber:[9,5],mace:[8,10],tomah:[6,10],icep:[8,10],hook:[7,5],stops:[6,5],oar:[8,5],hockey:[9,7],umbr:[9,5],gsword:[7,5],anchorw:[9,5],shockb:[9,10],hookw:[7,10]};
 for(const k in WEAPONS){const w=WEAPONS[k];if(w.t!='melee')continue;const[r,a]=MRG[k]||[7,7];/* 一次能打幾隻不變 */w.mx=w.mx||(w.arc>1?3:1);w.range=+(w.range*(1+r/100)).toFixed(3);w.arc=+(w.arc*(1+a/100)).toFixed(3)}
+
+// ================= 5.0 釣魚 =================
+// 釣竿的四個部位。數值都是倍數：bt 上鉤 wn 反應時間 tn 線繃緊的速度 lm 線能撐多少 rl 收線 sl 鬆線多久不會脫鉤 bg 大魚 jk 怪東西 cs 拋得多遠 ql 品質（加的）
+export const RODS={body:'竿身',reel:'捲線器',line:'釣線',hook:'魚鉤'};
+const RP=(n,s,m,p,i,d,o={})=>({n,w:.25,cat:'釣具',p,i,rp:{s,...m},d,...o});
+Object.assign(ITEMS,{
+ rb_bam:RP('竹竿身','body',{wn:1.45,tn:1.12},30,'rb_bam','很軟，浮標一動手就知道。遇到大魚比較吃力'),
+ rb_gla:RP('玻纖竿身','body',{tn:.82,bt:.9},70,'rb_gla','耐拉，線不容易繃。有點重，魚比較會怕'),
+ rb_car:RP('碳纖竿身','body',{cs:1.5,rl:1.12,sl:.8},130,'rb_car','又輕又硬，拋得遠、收得快。太硬，線一鬆就脫鉤'),
+ rb_sea:RP('船釣竿身','body',{tn:.68,bg:1.5,wn:.8,bt:.88},160,'rb_sea','專門對付大魚。短又粗，小魚咬了不太有感覺'),
+ rb_bone:RP('鯨骨竿身','body',{tn:.66,bg:1.5,wn:1.2,cs:1.25},0,'rb_bone','「守夜人」嘴裡拿出來的骨頭磨成的。又韌又靈敏',{one:1}),
+ rr_fast:RP('高速捲線器','reel',{rl:1.35,tn:1.16},90,'rr_fast','收線快三成五，線也繃得快'),
+ rr_drag:RP('重煞車捲線器','reel',{tn:.78,rl:.86},110,'rr_drag','魚衝的時候會自己放線，不容易斷。收得慢'),
+ rr_elec:RP('電動捲線器','reel',{rl:1.6,ele:1},180,'rr_elec','收得飛快。釣一條用掉一顆電池，馬達聲會把殭屍引來'),
+ rr_cap:RP('船長的捲線器','reel',{rl:1.3,tn:.82},0,'rr_cap','「黑船長」肚子裡吞著的，還很好用',{one:1}),
+ rl_thin:RP('細線','line',{bt:1.35,lm:.82},16,'rl_thin','魚看不見，很快就咬。也很容易斷'),
+ rl_thick:RP('粗線','line',{lm:1.34,bt:.72},22,'rl_thick','怎麼拉都不太會斷。魚看得到線，比較不咬'),
+ rl_pe:RP('編織線','line',{lm:1.18,rl:1.1,sl:.72},48,'rl_pe','又細又韌。沒有彈性，線鬆掉馬上脫鉤'),
+ rl_wire:RP('鋼絲前導線','line',{lm:1.25,bt:.66,wr:1},40,'rl_wire','咬不斷，纏住也不會傷到線。魚很容易發現'),
+ rl_hair:RP('白鬚線','line',{lm:1.3,bt:1.15},0,'rl_hair','「白鬚」的鬍鬚搓成的線。魚好像聞得到牠，會靠過來',{one:1}),
+ rh_small:RP('小鉤','hook',{bt:1.25,bg:.45,ql:.03},8,'rh_small','小魚都吞得下，咬得勤。大魚掛不住'),
+ rh_big:RP('大鉤','hook',{bg:1.75,bt:.78},14,'rh_big','小魚吞不下，上來的都比較大條。要等比較久'),
+ rh_barb:RP('倒鉤','hook',{sl:2.2,ql:-.05},20,'rh_barb','鬆一點也不會脫鉤。會弄傷魚，比較難出好貨'),
+ rh_treb:RP('三本鉤','hook',{jk:2.6,wn:1.25,bt:.9},26,'rh_treb','三個爪子，什麼都鉤得起來，包括沉在水底的東西'),
+ rh_iron:RP('鐵嘴鉤','hook',{bg:1.7,sl:1.8},0,'rh_iron','「老鐵嘴」嘴邊那一排鉤子裡最大的一個',{one:1}),
+ guts:{n:'魚內臟',w:.15,cat:'材料',p:1,i:'gutsb',d:'很腥。能當魚餌、餵魚，也能做成引殭屍的餌'},
+ gutb:{n:'魚腥餌',w:.3,cat:'投擲',p:6,i:'gutbb',d:'丟出去，附近的殭屍會過去找味道，四十五秒'},
+ fisho:{n:'魚油',w:.4,cat:'材料',p:9,i:'fishob',d:'倒進魚油燈，一瓶亮十二小時，不用電'},
+ ptox:{n:'河豚毒',w:.05,cat:'材料',p:40,i:'ptoxb',use:1,d:'塗在箭上。接下來十二支箭射中會中毒，走不快，血一直掉'},
+ trapi:{n:'蝦籠',w:1.4,cat:'釣具',p:26,i:'trapib',d:'放在水邊，隔天來收。裡面會有蝦、蟹、鰻魚'},
+ neti:{n:'漁網',w:2.2,cat:'釣具',p:48,i:'netib',d:'放在水邊，隔天來收，一次好幾條。放太久會破'},
+ k_lake:{n:'生鏽的鑰匙（湖）',w:.05,cat:'任務',i:'okeyb',one:1,d:'鑰匙圈上掛著一張寫「湖」的木牌'},
+ k_park:{n:'生鏽的鑰匙（荷）',w:.05,cat:'任務',i:'okeyb',one:1,d:'鑰匙圈上刻著一朵荷花'},
+ k_port:{n:'生鏽的鑰匙（港）',w:.05,cat:'任務',i:'okeyb',one:1,d:'鑰匙圈上刻著「霧港漁會」'},
+ cwood:{n:'船底膠',w:1,cat:'材料',p:14,i:'glue2',d:'補船底用的，會堵住漏水的地方'},
+});
+for(const[k,n,b,w]of[['lake','老鐵嘴','f_stu',60],['wood','白鬚','f_mrm',18],['park','錦繡','f_gko',12],['farm','泥王','f_cat',34],['town','房東','f_snk',20],['sewer','十六號','f_mut',26],['sea','黑船長','f_grp',70],['deep','守夜人','f_shk',90]])ITEMS['sp_L'+k]={n:n+'的標本',w:Math.min(9,w*.12),cat:'收藏',p:160,i:ITEMS[b].i,ic:b,sp:b,lord:k,d:'水域霸主的標本，全鎮只有你有'};
+RECIPES.push(
+ {id:'rb_bam',q:1,n:'竹竿身',c:{wood:3,rope:1},k:'釣具',anywhere:1},{id:'rb_gla',q:1,n:'玻纖竿身',c:{plas:4,glue:1,wood:1},k:'釣具',lv:['fish',2]},{id:'rb_car',q:1,n:'碳纖竿身',c:{plas:5,glue:2,parts:1},k:'釣具',lv:['fish',4]},{id:'rb_sea',q:1,n:'船釣竿身',c:{metal:3,plas:4,glue:2},k:'釣具',lv:['fish',5]},
+ {id:'rr_fast',q:1,n:'高速捲線器',c:{metal:2,parts:2,spring:1},k:'釣具',lv:['fish',2]},{id:'rr_drag',q:1,n:'重煞車捲線器',c:{metal:3,parts:1,spring:2},k:'釣具',lv:['fish',3]},{id:'rr_elec',q:1,n:'電動捲線器',c:{metal:3,parts:3,batt:2,wire:1},k:'釣具',lv:['mech',3]},
+ {id:'rl_thin',q:1,n:'細線',c:{cloth:1},k:'釣具',anywhere:1},{id:'rl_thick',q:1,n:'粗線',c:{rope:1},k:'釣具',anywhere:1},{id:'rl_pe',q:1,n:'編織線',c:{rope:1,plas:2},k:'釣具',lv:['fish',3]},{id:'rl_wire',q:1,n:'鋼絲前導線',c:{wire:2},k:'釣具',lv:['fish',2]},
+ {id:'rh_small',q:1,n:'小鉤',c:{nails:3},k:'釣具',anywhere:1},{id:'rh_big',q:1,n:'大鉤',c:{metal:1},k:'釣具'},{id:'rh_barb',q:1,n:'倒鉤',c:{metal:1,nails:4},k:'釣具',lv:['fish',2]},{id:'rh_treb',q:1,n:'三本鉤',c:{metal:2,nails:6},k:'釣具',lv:['fish',3]},
+ {id:'trapi',q:1,n:'蝦籠',c:{wood:2,wire:2},k:'釣具'},{id:'neti',q:1,n:'漁網',c:{rope:3,plas:2},k:'釣具'},
+ {id:'guts',q:3,n:'殺魚取內臟 ×3',c:{fish:1},k:'釣具',anywhere:1},{id:'gutb',q:2,n:'魚腥餌 ×2',c:{guts:3,cloth:1},k:'釣具',anywhere:1},{id:'fisho',q:1,n:'熬魚油',c:{guts:3,fish:1,empty:1},k:'釣具'},{id:'ptox',q:1,n:'取河豚毒',c:{f_puf:1,empty:1},k:'釣具',lv:['fish',3]},{id:'batt',q:6,n:'用電鰻充電池 ×6',c:{f_ele:1,wire:1},k:'釣具'},{id:'cwood',q:1,n:'船底膠',c:{glue:2,fisho:1},k:'釣具'});
+for(const[t,...L]of[['gearf',['rl_thick',1.6,1,1],['rl_thin',1.8,1,1],['rh_big',1.8,1,1],['rh_small',1.8,1,1],['rh_barb',1,1,1],['rh_treb',.8,1,1],['rr_fast',.6,1,1],['rr_drag',.5,1,1],['rb_gla',.5,1,1],['rb_car',.3,1,1],['rb_sea',.4,1,1],['trapi',1.6,1,2],['neti',1,1,1],['cwood',1.2,1,1]],['hard',['rl_thick',.7,1,1],['rh_big',.7,1,1],['trapi',.6,1,1],['rr_drag',.25,1,1]]])if(LOOT[t])LOOT[t].t.push(...L);
+Object.assign(BUILD,{
+ pond:{n:'養魚池',d:'把釣到的魚養起來，最多 12 條。有餵就會長大、生小魚，停電停水都不怕',cost:{wood:8,nails:10,plas:3},hp:420,block:1,s:[4,3],m:'pondb',k:'農務',soil:1,dig:1},
+ olamp:{n:'魚油燈',d:'燒魚油，不用電，晚上自己會亮。一瓶亮 12 小時',cost:{metal:1,cloth:1,empty:1},hp:60,block:1,s:[1,1],m:'olampb',k:'據點'}});

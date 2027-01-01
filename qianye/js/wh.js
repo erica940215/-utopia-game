@@ -10,7 +10,7 @@ import {sfx} from './sfx.js';
 import {rot} from './fresh.js';
 // 類別和順序。整理時照這個順序放，會壞的先搶冰箱
 export const GR={fresh:'生鮮',med:'藥品',gun:'武器彈藥',tool:'工具',food:'乾糧',drink:'飲水',book:'書',wear:'裝備',misc:'雜物',mat:'材料'};
-export function group(k){const i=O.itm(k);if(i.wp||i.cat=='彈藥'||i.cat=='投擲'||i.cat=='配件')return'gun';if(i.cat=='車件')return'tool';if(i.cat=='食物')return i.rot?'fresh':(i.water||0)>(i.food||0)?'drink':'food';return{醫療:'med',工具:'tool',材料:k=='empty'?'drink':'mat',裝備:'wear',書:'book'}[i.cat]||'misc'}
+export function group(k){const i=O.itm(k);if(i.wp||i.cat=='彈藥'||i.cat=='投擲'||i.cat=='配件')return'gun';if(i.cat=='車件'||i.cat=='釣具')return'tool';if(i.cat=='食物')return i.rot?'fresh':(i.water||0)>(i.food||0)?'drink':'food';return{醫療:'med',工具:'tool',材料:k=='empty'?'drink':'mat',裝備:'wear',書:'book'}[i.cat]||'misc'}
 // 每種家具負責哪一類
 const ROLE={fridge:'fresh',cooler:'fresh',kd:'food',kc2:'food',kup:'food',ktable:'food',cbox:'food',vegb:'food',vegb2:'food',vegb3:'food',ksink:'drink',shelfn:'drink',bsink:'med',medcab:'med',night:'med',locker:'gun',lockera:'gun',lockers:'gun',gsafe:'gun',acrate:'gun',grack:'gun',wbench:'tool',fshelf:'tool',shelf:'mat',tcrate:'mat',scrate:'mat',tirer:'tool',winer:'drink',barl:'drink',cansh:'food',wardrobe:'wear',dresser:'wear',books:'book',desk:'misc',desk2:'misc',tvst:'misc',tvst2:'misc',radio:'misc',altar:'misc'};
 // 沒地方放才會用到：床底、沙發、烤箱、洗衣機、垃圾桶

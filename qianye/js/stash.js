@@ -9,6 +9,7 @@ import * as O from './ops.js';
 import * as g from './game.js';
 import * as Wt from './water.js';
 import {digger,soil} from './farm.js';
+import * as Ld from './lord.js';
 import {sfx} from './sfx.js';
 const say=(t,b)=>G.say(t,b),H_=Math.PI/2;
 // n 還沒打開時的名字 a 動作 o 打開後的名字 s 發現時說的話 m 模型（沒開、開了）
@@ -69,7 +70,7 @@ const HOW={floor:'地板底下',safe:'畫後面的牆裡',dig:'土裡，上面�
 const LT=[c=>`「如果我沒回來，東西在${where(c)}，${HOW[c.k]}。你拿去用。」`,c=>`「別告訴別人。${where(c)}，${HOW[c.k]}。夠我們撐兩個禮拜。」`,c=>`「老婆：我把東西藏在${where(c)}，${HOW[c.k]}。先不要動。」`,c=>`「給找到這張紙的人：${where(c)}，${HOW[c.k]}。我用不到了，祝你好運。」`,c=>`「備忘：${where(c)}。${HOW[c.k]}。不要再忘記了！」`];
 const PC=['','「……數字的第一段是 7。剩下的在別人手上。──老班長」','「……中間那段是 24。地窖在@的樹林裡。──老班長」','「……最後是 13。門很重，用力拉。──老班長」'];
 // 讀紙條：挑一個還不知道的藏匿點
-export function read(){const S=G.S,L=active().filter(c=>!(st(c)&5)&&c.k!='hatch');O.take('note');if(!L.length)return G.ui.story('紙條','字跡糊掉了，看不出寫了什麼。');const c=L[Math.floor(Math.random()*L.length)];set(c,1);const n=active().filter(c=>st(c)&1).length;sfx('page',.8);S.log.push([Math.max(0,S.day),`紙條：${where(c)}，${HOW[c.k]}。`]);G.ui.story('寫著字的紙條',LT[(c.i+n)%LT.length](c)+`<br><br>${dirT(c)}。線索抄在任務的「隱藏物資」裡了。`);G.ui.hud()}
+export function read(){if(Ld.more()&&Ld.note()){O.take('note');G.ui.hud();return}const S=G.S,L=active().filter(c=>!(st(c)&5)&&c.k!='hatch');O.take('note');if(!L.length)return G.ui.story('紙條','字跡糊掉了，看不出寫了什麼。');const c=L[Math.floor(Math.random()*L.length)];set(c,1);const n=active().filter(c=>st(c)&1).length;sfx('page',.8);S.log.push([Math.max(0,S.day),`紙條：${where(c)}，${HOW[c.k]}。`]);G.ui.story('寫著字的紙條',LT[(c.i+n)%LT.length](c)+`<br><br>${dirT(c)}。線索抄在任務的「隱藏物資」裡了。`);G.ui.hud()}
 export function reveal(n){const L=active().filter(c=>!st(c)&&c.k!='hatch');for(let i=0;i<n&&L.length;i++)set(L.splice(Math.floor(Math.random()*L.length),1)[0],1)}
 
 // ---- 打開

@@ -58,13 +58,13 @@ const E=new T.Euler(0,0,0,'YXZ');
 export function tick(dt,P,c,ind){if(S.t){S.t=0;behind()}if(X.snap){S.snap=1;X.snap=0}if(X.shift){S.by+=X.shift;X.shift=0}const I=G.input,cam=X.cam,port=X.H>X.W,un=G.un,w=P.weapon(),gun=w.t=='gun'&&!c&&!P.dead,mg=c&&I.fire&&I.gun;
  const e=(k,q)=>S.snap?q:1-Math.exp(-dt*k)*1;const L=(a,b,k)=>S.snap?b:a+(b-a)*(1-Math.exp(-dt*k));
  // 開車時自己跟到車尾；剛轉過視角就先不動
- if(c){const v=c.vx*Math.sin(c.r)+c.vz*Math.cos(c.r),idle=performance.now()-S.lk;if((idle>1100||S.snap)&&!mg){const k=S.snap?1:1-Math.exp(-dt*Math.min(3.4,.5+Math.abs(v)*.28));X.az+=angd(X.az,c.r+PI)*(S.snap||v>-1.5?k:0);X.pi+=((un?.07:.2)-X.pi)*k*.6}}
+ if(c&&!(c.d.boat&&Fi.on())){const v=c.vx*Math.sin(c.r)+c.vz*Math.cos(c.r),idle=performance.now()-S.lk;if((idle>1100||S.snap)&&!mg){const k=S.snap?1:1-Math.exp(-dt*Math.min(3.4,.5+Math.abs(v)*.28));X.az+=angd(X.az,c.r+PI)*(S.snap||v>-1.5?k:0);X.pi+=((un?.07:.2)-X.pi)*k*.6}}
  const fi=Fi.on()&&Fi.look();
  S.a=L(S.a,I.adsOn?1:0,13);const A=S.a;
  // 支點：頭的右後方
  const lay=P.dead?.55:P.sit?(P.sit.lay?.95:1.28):P.crouch?1.14:1.58;S.ey=L(S.ey,lay,9);S.by=L(S.by,c?(c.gy||0):P.root.position.y,12);
  let bx=P.x,by=S.by+S.ey,bz=P.z,D,sh,fov;const vf=(P.run?4:0);
- if(c){by=S.by+(c.h||1.6)*(un?.86:1)+(un?0:.28);D=(c.hl*2+3.1)*Math.sqrt(X.zoom)*(un?.72:1);sh=0;fov=60+Math.min(11,Math.hypot(c.vx||0,c.vz||0)*.42)}
+ if(c){by=S.by+(c.h||1.6)*(un?.86:1)+(un?0:.28);D=(c.hl*2+3.1)*Math.sqrt(X.zoom)*(un?.72:1);sh=0;fov=60+Math.min(11,Math.hypot(c.vx||0,c.vz||0)*.42);if(c.d.boat&&fi){by=S.by+2.1;D=5.4*X.zoom;sh=port?.3:.9;fov=58}}
  else{D=(fi?3.6:ind?2.45:un?2.7:P.crouch?2.9:3.35)*X.zoom;sh=fi?port?.5:.95:P.dead?0:P.sit?.36:port?.34:.5;fov=57+vf;if(A>.01){const ad=gun?1.42:2.3;D+=(ad-D)*A;sh+=((port?.4:.52)-sh)*A;const f2=gun?w.sc2?24:w.scp?33:43:52;fov+=(f2-fov)*A}}
  if(port)fov=Math.min(88,Math.max(fov,Math.atan(Math.tan((A>.5?17:22)*PI/180)/cam.aspect)*360/PI));
  // 換到車上、下車：從原本的位置滑過去

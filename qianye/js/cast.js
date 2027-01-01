@@ -10,6 +10,7 @@ import * as Hs from './stash.js';
 import * as Sw from './sewer.js';
 import * as Dg from './dog.js';
 import * as O from './ops.js';
+import * as Ld from './lord.js';
 import {X,fx,puff} from './gfx.js';
 import {sfx} from './sfx.js';
 const F2=v=>Math.round(v*100)/100,ri=(a,b)=>Math.floor(rn(a,b+1));
@@ -41,10 +42,11 @@ const K={
  late(){const p=Ev.soil(56,140,2.6);if(!p)return null;const S=G.S,m=Ev.mark('camp',p[0],p[1],{r:F2(rn(0,6.28))});Ev.loot_(m,[['closet',1],['kitchen',.8],['ward',.6]],1);G.mz.push({x:p[0]+rn(-1.4,1.4),z:p[1]+rn(1.2,1.8),t:'walker',h:'cp'});return{m}},
  dog(){const m=Dg.spawn();return m?{m,v:{dn:m.dg.n,dk:Dg.LK[m.dg.v].n}}:null},
  self(){const S=G.S,h=S.hordes.filter(h=>!h.done&&h.day>=S.day).sort((a,b)=>a.day-b.day)[0],c=Hs.left().filter(c=>!Hs.dbg().st(c))[0];if(c)Hs.dbg().set(c,1);const L_=['「……喂。聽得到嗎？這是你。」'];if(h)L_.push(`「第 ${h.day} 天晚上十點，${h.n}會來，大概 ${h.size} 隻。你先把窗戶釘好。」`);if(c)L_.push(`「還有，${Hs.where(c)}藏著東西。我上次死之前才發現。」`);L_.push('（是你自己的聲音。訊號斷了）');return{L_}}};
+K.fish=()=>Ld.air();
 export function cast(k){const S=G.S,r=K[k]?.();if(!r)return null;const kk=r.k||k,f=r.f??ri(0,1),v={n:pick(NM[f]),j:pick(JOB),c:ri(3,6),...r.v},m=r.m;if(m){m.bc=1;m.kn=0;m.sn=0;v.w=kk=='help'?F.where(m):near(m)}
- const tr=kk=='trap',L_=r.L_||pick(T[kk]).map(s=>fmt(s,v));let q=[];if(kk=='cache')q=ASC.map(([a,b])=>[a,fmt(b,v)]);else if(!/^(dog|self)$/.test(kk)){const good=tr&&Math.random()<.24?ri(0,2):-1;q=(Math.random()<.5?ASK:[ASK[0],ASK[1],ASK3]).map(([a,b,c,d],i)=>[a,fmt(tr?i==good?d:c:b,v)]);if(!tr&&Math.random()<.22)q[ri(0,2)][1]='「……什麼？聽不清楚……訊號……」'}
- const b={i:S.bid++,k:kk,d:S.day,t:Math.round(S.min),f,p:F2(rn(.92,1.1)),L:L_,q,a:0,st:0,m:m?.id||0,x:m?.x||0,z:m?.z||0,w:v.w||''};nc().push(b);while(S.bc.length>7)S.bc.shift();S.bck=[...(S.bck||[]).slice(-2),kk];return b}
-const wt=()=>{const S=G.S,ls=S.bck||[],w={help:3.2,trap:S.flags.bc0?2.7:0,cache:1.8,late:S.flags.bc0?1.1:0,dog:S.ldg&&!S.dog&&S.day>4&&!S.mk.some(m=>m.k=='dog')?.45:0,self:G.M.loops>0&&!S.flags.bself?.5:0};for(const k of ls.slice(-1))if(w[k])w[k]*=.25;if(ls.length>1&&ls.at(-1)===ls.at(-2)&&w[ls.at(-1)])w[ls.at(-1)]=0;return w};
+ const tr=kk=='trap',L_=r.L_||pick(T[kk]).map(s=>fmt(s,v));let q=[];if(kk=='cache')q=ASC.map(([a,b])=>[a,fmt(b,v)]);else if(!/^(dog|self|fish)$/.test(kk)){const good=tr&&Math.random()<.24?ri(0,2):-1;q=(Math.random()<.5?ASK:[ASK[0],ASK[1],ASK3]).map(([a,b,c,d],i)=>[a,fmt(tr?i==good?d:c:b,v)]);if(!tr&&Math.random()<.22)q[ri(0,2)][1]='「……什麼？聽不清楚……訊號……」'}
+ const b={i:S.bid++,k:kk,d:S.day,t:Math.round(S.min),f,p:F2(rn(.92,1.1)),L:L_,q,a:0,st:0,m:m?.id||0,x:m?.x||0,z:m?.z||0,w:v.w||'',...(r.fl?{fl:r.fl,w:'釣魚台'}:{})};nc().push(b);while(S.bc.length>7)S.bc.shift();S.bck=[...(S.bck||[]).slice(-2),kk];return b}
+const wt=()=>{const S=G.S,ls=S.bck||[],w={help:3.2,trap:S.flags.bc0?2.7:0,cache:1.8,late:S.flags.bc0?1.1:0,dog:S.ldg&&!S.dog&&S.day>4&&!S.mk.some(m=>m.k=='dog')?.45:0,self:G.M.loops>0&&!S.flags.bself?.5:0,fish:S.day>1&&Ld.more()?1:0};for(const k of ls.slice(-1))if(w[k])w[k]*=.25;if(ls.length>1&&ls.at(-1)===ls.at(-2)&&w[ls.at(-1)])w[ls.at(-1)]=0;return w};
 function roll(){const S=G.S,w=wt();for(let t=0;t<4;t++){let s=0;for(const k in w)s+=w[k];if(s<=0)return;let r=Math.random()*s;for(const k in w){r-=w[k];if(r<=0&&w[k]>0){const b=cast(k);if(b){S.flags.bc0=1;if(k=='self')S.flags.bself=1;return b}w[k]=0;break}}}}
 
 // ---- 每一格：排程、收到時跳出小卡片、陷阱
@@ -70,7 +72,7 @@ export function outcome(id,o){const b=(G.S.bc||[]).find(b=>b.m===id);if(b&&b.st!
 const run=m=>{if(G.auth)exec(m);else G.ev({e:'bc',m})};
 export const recv=m=>{if(G.auth&&m.m)exec(m.m)};
 function exec(m){const b=get(m.i);if(!b)return;if(m.a=='q')b.a|=1<<m.n;else if(m.a=='hear'){if(b.st===0)b.st=1}else if(m.a=='go'){b.st=2;const k=G.S.mk.find(q=>q.id===b.m);if(k){k.kn=1;if(k.d&&k.k!='surv')k.d=Math.max(k.d,G.S.min+1900)}}else if(m.a=='no')b.st=3}
-export const hear=i=>{const b=get(i);if(b&&b.st===0)run({a:'hear',i})},ask=(i,n)=>{run({a:'q',i,n});const b=get(i);if(b)b.a|=1<<n},go=i=>{const b=get(i);if(!b)return;run({a:'go',i});b.st=2;if(b.m){G.S.way={x:Math.round(b.x),z:Math.round(b.z)};g.say('地點標在地圖上了，跟著箭頭走')}},no=i=>{run({a:'no',i});const b=get(i);if(b)b.st=3};
+export const hear=i=>{const b=get(i);if(b?.fl)G.hooks.clue?.(...b.fl);if(b&&b.st===0)run({a:'hear',i})},ask=(i,n)=>{run({a:'q',i,n});const b=get(i);if(b)b.a|=1<<n},go=i=>{const b=get(i);if(!b)return;run({a:'go',i});b.st=2;if(b.m){G.S.way={x:Math.round(b.x),z:Math.round(b.z)};g.say('地點標在地圖上了，跟著箭頭走')}},no=i=>{run({a:'no',i});const b=get(i);if(b)b.st=3};
 export const voice=(b,n=0)=>sfx(b.k=='self'?'rvo1':(b.f?'rvo3':'rvo1').replace(/\d/,d=>+d+n%2),.5,b.p||1);
 // 錄音帶的陷阱兩句會一模一樣
 export const loopy=b=>b.k=='trap'&&b.L[0]===b.L[1];
