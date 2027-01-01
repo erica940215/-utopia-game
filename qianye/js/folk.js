@@ -9,6 +9,7 @@ import {TN,Gd,CW,CH as CH_,UZ} from './town.js';
 import {bldAt} from './stream.js';
 import * as Ar from './arms.js';
 import {FT,WEAPONS,SEAT,LAY,ITEMS} from './data.js';
+import * as Ld from './lord.js';
 import * as O from './ops.js';
 import * as C from './cars.js';
 import * as g from './game.js';
@@ -191,7 +192,7 @@ export function acts(add){if(!F.on())return;const P=G.P,me=G.net?.me||'H';for(co
    if(p.st=='down'||f.dead){n('用繃帶包紮',()=>F.act.heal(p,'bandage'),O.exact('bandage')?null:'沒有繃帶');n('用急救箱',()=>F.act.heal(p,'aid'),O.exact('aid')?null:'沒有急救箱');return{x:f.x,z:f.z,y:.7,n:p.n+'・倒下了',acts:A_}}
    if(mad){const a=F.get(q.a),b=F.get(q.b);n('叫兩個都冷靜',()=>F.act.calm('both'));n(`幫${a.n}說話`,()=>F.act.calm('a'));n(`幫${b.n}說話`,()=>F.act.calm('b'));return{x:f.x,z:f.z,y:2,n:`${a.n}和${b.n}在吵${q.w}`,acts:A_}}
    if(p.ij&&!p.tr&&O.exact('bandage'))n(`幫${F.ta(p)}包紮`,()=>F.act.heal(p,'bandage'));
-   n('聊聊',()=>{const t=F.act.talk(p);f.say_(t,4.2);f.turn=[P,4]});
+   n('聊聊',()=>{const t0=F.act.talk(p),t=Ld.gossip(.3)||t0;f.say_(t,4.2);f.turn=[P,4]});
    if(p.st=='fol'){if(p.d!=null)n('留在家裡',()=>F.act.stay(p),F.inH(P.x,P.z,3)?null:`回到家才能讓${F.ta(p)}留下`);else if(F.inH(P.x,P.z,6))n('住下來',()=>F.arrive(p))}
    else{if(p.j=='teach'&&p.ij<2)n(`請${F.ta(p)}上課`,()=>F.act.lesson(p),G.S.flags.lsn===G.S.day?'今天上過了':null);n('分配工作',()=>G.ui.open('fam',{id:p.id}));n('跟我出門',()=>F.act.follow(p,f.x,f.z),p.ij>1?`${F.ta(p)}受了重傷，走不動`:null)}
    if(p.st=='fol')n('看狀況',()=>G.ui.open('fam',{id:p.id}));return{x:f.x,z:f.z,y:f.sit?1.4:1.95,n:`${p.n}・${F.JB[p.j].n}`,acts:A_}})}}

@@ -314,3 +314,10 @@ body:has(#more:not([hidden])) #banner{opacity:0!important}
 
 
 .fz{display:inline-block;font:800 11px/16px 'Qianye TC','Noto Sans TC',sans-serif;border-radius:3px;padding:0 5px;color:#fff;background:#4d6b3c;white-space:nowrap}.fz.c0{background:#b3261c}.fz.c1{background:#c9921e;color:#201a08}.fz.ice{background:#2f6a8c}.cell .fz{display:table;margin:2px auto 0}.fzl{display:inline-block;margin-top:3px;line-height:1.7}.fzl b.fz{display:inline-block;font-size:11px;margin:1px 2px 1px 0}.fzh{color:#b3261c}.fzg{margin-bottom:8px}
+/* 5.0 釣魚 */
+.rbs{display:grid;grid-template-columns:auto 1fr auto;gap:5px 10px;align-items:center;font-size:14px;font-weight:700;margin:2px 0 14px}.rbs u{display:block;height:9px;border-radius:5px;background:#0002;overflow:hidden;text-decoration:none}.rbs i{display:block;height:100%;background:#8b8f7c;border-radius:5px}.rbs i.up{background:#5f8a3a}.rbs i.dn{background:#b2552e}.rbs b{min-width:46px;text-align:right;font-variant-numeric:tabular-nums}.rbs b.up{color:#4a7426}.rbs b.dn{color:#a0431e}
+.row.on{background:#0000000d;border-radius:8px}.lrd b i{font-style:normal;font-weight:700;font-size:13px;opacity:.65;margin-left:8px}.lrd em{font-style:normal;font-weight:900;margin-right:7px}
+#fish .ex i{background:#d9a63a}#fish .ex.hot i{background:#ff5a3a}#fish .gp i{background:#c9c2a8}#fish .fb{grid-template-columns:auto 1fr}#fish .fb span{min-width:34px}#fish.ev{background:#4a3a12f2;border-color:#ffd27a}#fish.ev .ft b{color:#ffe6ae}#fish.hold{background:#123a46f2;border-color:#8fd8ee}#fish.hold .ft b{color:#c9f0ff}#fish button small{display:block;font-size:11px;opacity:.75;font-weight:700}
+.car.boat{flex-wrap:wrap;row-gap:2px}.car .bz{flex-basis:100%;font-size:13px;color:#bfe3ee}
+#fish .fb[hidden]{display:none}
+@media(max-height:460px){#fish{width:min(500px,calc(100vw - 20px))}#fish .ft b{white-space:nowrap;font-size:16px}#fish .ft small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px}#fish.reel{display:grid;grid-template-columns:1fr 1fr;gap:3px 14px}#fish.reel .ft,#fish.reel .fa{grid-column:1/-1}#fish.reel .fb{margin:0}#fish.reel .fa{margin-top:3px}}

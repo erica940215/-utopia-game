@@ -7,7 +7,7 @@ import * as g from './game.js';
 import * as Kit from './kit.js';
 import {sfx} from './sfx.js';
 export const N=8;
-const THR=new Set(['molo','gren','bait','smokeb','flashb','flare','pipeb']);
+const THR=new Set(['molo','gren','bait','smokeb','flashb','flare','pipeb','gutb']);
 export const bar=()=>{const S=G.S;if(!Array.isArray(S.hb)||S.hb.length!=N){S.hb=Array(N).fill(null);S.hi=0;S.hk={}}if(!S.hk)S.hk={};return S.hb};
 const uid=w=>w.u||(w.u=(G.S.wu=(G.S.wu||0)+1));
 export const wref=w=>'w'+uid(w);

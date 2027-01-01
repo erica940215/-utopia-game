@@ -7,6 +7,7 @@ import {AO,L_,TN,Gd,UZ,onRoad} from './town.js';
 import {bldAt} from './stream.js';
 import {ITEMS,ZT} from './data.js';
 import {Folk,look,route,photo} from './folk.js';
+import * as Ld from './lord.js';
 import * as O from './ops.js';
 import * as g from './game.js';
 import * as L from './life.js';
@@ -150,7 +151,7 @@ function gift(m){const S=G.S,p=PPL[m.pi],q=p[6],o=mine();if(o[m.pi])return m.say
  if(q=='pray'){S.en=Math.min(100,S.en+18);S.mood=Math.min(100,S.mood+12);sfx('ok2',.4,.5);return done('鐘聲很遠，可是聽得很清楚')}
  if(q=='xp'){const ks=['carp','mech','cook','aid','farm','fish','sneak','gun'].filter(k=>lvl(k)<9).sort((a,b)=>lvl(a)-lvl(b)),k=ks[(Math.random()*Math.min(3,ks.length))|0];if(k){gain(k,34);return done('老師幫你上了一課')}return done('老師說你已經畢業了')}
  if(q=='radio'){const r=Hs.reveal?.(1);return done('訊號裡提到一個藏東西的地方，記在地圖上了')}}
-export function acts(add){if(!V.size)return;const P=G.P;if(P.car)return;for(const m of V.values()){if(!m.root.visible||m.md!='home'&&m.md!='mkt')continue;const d=Math.hypot(m.x-P.x,m.z-P.z);if(d>1.9)continue;const p=PPL[m.pi],q=p[6];add(d*.5,m.x,m.z,-.08,()=>({x:m.x,z:m.z,y:1.95,n:`${p[0]}・${p[2]}`,acts:[...(m.md=='mkt'?[]:[{n:typeof q=='string'?SP[q]:'拿今天的東西',do:()=>gift(m),off:got(m.pi)?'今天來過了':null}]),{n:'聊聊',do:()=>{m.turn=[P,7];m.cq=(m.cq||0)+1;m.say2(m.md=='mkt'?pick(MKT):m.cq%3==1?p[5]:m.cq%3==2?HOME(m.w_):pick(GEN));sfx('click',.3)},off:null}]}))}}
+export function acts(add){if(!V.size)return;const P=G.P;if(P.car)return;for(const m of V.values()){if(!m.root.visible||m.md!='home'&&m.md!='mkt')continue;const d=Math.hypot(m.x-P.x,m.z-P.z);if(d>1.9)continue;const p=PPL[m.pi],q=p[6];add(d*.5,m.x,m.z,-.08,()=>({x:m.x,z:m.z,y:1.95,n:`${p[0]}・${p[2]}`,acts:[...(m.md=='mkt'?[]:[{n:typeof q=='string'?SP[q]:'拿今天的東西',do:()=>gift(m),off:got(m.pi)?'今天來過了':null}]),{n:'聊聊',do:()=>{m.turn=[P,7];m.cq=(m.cq||0)+1;m.say2(Ld.gossip(.4)||(m.md=='mkt'?pick(MKT):m.cq%3==1?p[5]:m.cq%3==2?HOME(m.w_):pick(GEN)));sfx('click',.3)},off:null}]}))}}
 export const names=()=>{const o=[];for(const m of V.values())if(m.root.visible&&m.far<8&&!(m.say?.u>performance.now()))o.push([m.x,1.98,m.z,PPL[m.pi][0],0]);return o};
 export const says=()=>{const o=[],t=performance.now();for(const m of V.values())if(m.say?.u>t&&m.root.visible)o.push([m.x,m.md=='new'&&m.tm_<2.4?1.5:2.05,m.z,m.say.t,0]);return o};
 export const pic=w=>photo('cu'+w[0]+w[1]+A.vk,(sc,cam)=>{const p={n:PPL[w[0]][0],f:PPL[w[0]][1],v:A.chars.geo[w[1]]?w[1]:'z1',i:w[2],h:HAT[PPL[w[0]][2]]||[],ij:0,j:'guard'},k=character(p.v),o=look(k,p);k.act('Idle_Loop').play();k.mixer.update(.4);k.root.rotation.y=.3;sc.add(k.root);k.root.updateMatrixWorld(true);const h=k.B.Head.getWorldPosition(new T.Vector3());cam.position.set(h.x+.05,h.y+.08,h.z+1.6);cam.lookAt(h.x,h.y+.01,h.z);return()=>{o.off();k.root.removeFromParent();k.mesh.skeleton.dispose()}});
