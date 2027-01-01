@@ -83,7 +83,7 @@ export const ZT={
  rat:{n:'感染老鼠',hp:1,spd:4.3,dmg:3.4,rate:1.25,v:['rat'],s:.3,rat:1,xp:.5},
 };
 // 聲音傳多遠（乘在原本的公尺數上）。喇叭、爆炸、誘餌照舊
-export const VERS='6.0';// 標題畫面上的版本
+export const VERS='6.1';// 標題畫面上的版本
 export const NZK={step:.8,hit:.8,build:.8,hammer:.8,bang:.85,break:.85,glass:.85,voice:.8,gun:.9,car:.88,crash:.9};
 export const HORDES=[{day:3,n:'便利街屍群',size:18,mix:{walker:9,runner:1}},{day:5,n:'地鐵站屍群',size:26,mix:{walker:8,runner:2}},{day:7,n:'體育館屍群',size:36,mix:{walker:7,runner:2,brute:1}},{day:9,n:'高速公路屍群',size:44,mix:{walker:6,runner:2,armor:2,scream:1}},{day:11,n:'市政廳屍群',size:50,mix:{walker:6,runner:3,armor:2,brute:1,scream:1}},{day:14,n:'百萬屍潮',size:68,mix:{walker:6,runner:3,armor:3,brute:2,scream:1},boss:1}];
 export const PERKS={money:{n:'先見之明',d:'開局多 $400',max:5,c:3},pack:{n:'負重訓練',d:'背包多背 4 公斤',max:4,c:2},gun:{n:'射擊記憶',d:'槍械傷害 +8%，開局射擊技能 +1',max:4,c:3},hand:{n:'工兵本能',d:'建造省 8% 材料，開局木工、機械 +1',max:4,c:3},body:{n:'老兵體魄',d:'生命上限 +10，耐力消耗 -6%',max:5,c:2},immune:{n:'抗體',d:'被咬後感染機率 -12%，惡化變慢',max:4,c:4},clue:{n:'記得的地方',d:'開局就知道 2 個藏匿點的位置',max:3,c:3},gear:{n:'床底的箱子',d:'開局帶手槍和 48 發子彈，再升一級換成霰彈槍',max:2,c:5}};
@@ -1022,3 +1022,7 @@ export const bpRoll=(tb,R)=>{const p=BPR[tb]??.012;if(R()>=p)return null;const m
 // 6.0 帳篷、信標
 Object.assign(ITEMS,{tent:{n:'帳篷',w:5,cat:'工具',p:120,i:'camptentb',use:1,d:'搭在野外，可以放東西、睡覺、煮東西、當製作台，也能當重生點。不會被破壞，用完收回來'},beacon:{n:'庇護所信標',w:4,cat:'工具',p:160,i:'campbcn',use:1,d:'走進一棟野外的房子再放。那棟房子會變成你的第二個家，物資不再刷新。一次只能放一個，可以收回來'}});
 RECIPES.push({id:'tent',q:1,n:'帳篷',c:{cloth:3,wood:3,metal:3,nails:3},k:'裝備'},{id:'beacon',q:1,n:'庇護所信標',c:{parts:3,metal:10,nails:4},k:'裝備'});
+// 6.1 結局「死守」
+ZT.b_wal={n:'防線',hp:14300,spd:1.75,dmg:60,rate:1.8,v:['z5'],s:3.35,fat:1.22,arm:.2,boss:1,bid:'wal',big:1,xp:400,att:'Sword_Attack',wear:[['Chest','wl_chest',0,1.3,.02,0,0,0,1.08],['Chest','wl_back',0,1.3,0,0,0,0,1],['Head','wl_head',0,1.66,.03,0,0,0,1.02],['UpperArmL','wl_sho',.24,1.44,0,0,0,-.3,1],['UpperArmR','wl_sho',-.24,1.44,0,0,0,.3,1],['HandR','wl_fist',-.76,1.32,.03,0,0,0,1.05],['HandL','wl_fist',.76,1.32,.03,0,0,0,1.05],['UpperLegL','wl_leg',.11,.72,.02,0,0,0,.8],['UpperLegR','wl_leg',-.11,.72,.02,0,0,0,.8]]};
+WEAPONS.beam={n:'鋼樑',t:'melee',dmg:158,rate:1.28,range:2.5,arc:1.85,w:7,m:'beamw',dur:600,sta:11,bl:1,mx:4,d:'從「防線」身上拆下來的工字鋼。一揮就是一整排，只有死守成功的人拿得到'};
+Object.assign(ITEMS,{wlbdg:{n:'防線徽章',w:0,cat:'收藏',p:900,i:'wlbadge',one:1,d:'死守到最後的人才有。帶在身上：血量上限 +20，家裡的門窗受到的傷害少兩成'}});

@@ -29,7 +29,7 @@ export async function load(cb,mine){HD.big=new Set(['m05',...(mine||[])]);const 
 // 首領、變種：指定的人、特別的皮膚、要多加或不要的東西
 // k 皮膚：1 半截 2 酸 3 暗紅 4 巨臂 5 夜行 6 焦 7 鼠巢 8 孢子　no 不要的配件　nh 拿掉本來戴的安全帽
 export const SP={creep:{w:'m13',k:1},spit:{w:'m16',k:2,add:'sac'},leap:{w:'m18',k:3,add:'claw'},giant:{w:'bm7',k:4,add:'spk'},stalk:{w:'sp4',k:5},fire:{w:'fi6',k:6,no:['i_fireh']},nest:{w:'wd1',k:7,add:'nest'},haz:{w:'fi2'},shld:{w:'po2'},
- boss:{w:'bm7'},b_doc:{w:'mm4'},b_cap:{w:'po2'},b_que:{w:'f11'},b_hun:{w:'m07',k:3},b_col:{w:'wd1',k:4,both:1},b_lit:{w:'gar'},b_but:{w:'m14'},b_war:{w:'sm1',no:['pb_wcap']},b_clo:{w:'bm1',top:'#7a2436',pt:'#4a2a66'},clod:{w:'bm1',top:'#7a2436',pt:'#4a2a66'},b_spo:{w:'bm7',k:8,add:'nest'},b_lev:{w:'bm7',k:4,both:1,cold:1},b_bld:{w:'co4',no:['pb_hhat']},b_cmd:{w:'mi2',no:['pb_bere']},b_pe:{w:'sp4'},b_pil:{w:'pl1',no:['pb_pcap']}};
+ boss:{w:'bm7'},b_doc:{w:'mm4'},b_cap:{w:'po2'},b_que:{w:'f11'},b_hun:{w:'m07',k:3},b_col:{w:'wd1',k:4,both:1},b_lit:{w:'gar'},b_but:{w:'m14'},b_war:{w:'sm1',no:['pb_wcap']},b_clo:{w:'bm1',top:'#7a2436',pt:'#4a2a66'},clod:{w:'bm1',top:'#7a2436',pt:'#4a2a66'},b_spo:{w:'bm7',k:8,add:'nest'},b_lev:{w:'bm7',k:4,both:1,cold:1},b_bld:{w:'co4',no:['pb_hhat']},b_wal:{w:'wd1',k:4,both:1},b_cmd:{w:'mi2',no:['pb_bere']},b_pe:{w:'sp4'},b_pil:{w:'pl1',no:['pb_pcap']}};
 export const BOSS=Object.fromEntries(Object.entries(SP).map(([k,v])=>[k,[v.w]]));
 // 家人的職業、劇情人物：固定的長相 [男, 女]
 const JOB={cook:['m14','chf'],nurse:['mm3','mf1'],hunter:['wd1','f04'],farmer:['gar','f17'],carp:['co4','cof'],mech:['m11','sw2'],guard:['po6','sf1'],music:['m04','f12']};
