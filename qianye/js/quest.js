@@ -7,7 +7,7 @@ const all=k=>{const S=G.S;let n=S.inv[k]||0;for(const f of TN.home?.fur||[])n+=S
 // g 屬於哪件事、of 湊齊要哪幾樣、t 用來做什麼、nx 湊齊之後
 export const QI={
  r_bat:{g:'撤離',of:['r_bat','r_board','r_ant'],t:'修好無線電、叫直升機要用的零件',nx:'零件齊了！用無線電呼叫撤離（第 5 天起）'},
- disc1:{g:'根除',of:['disc1','disc2','disc3'],t:'恆生生技的資料碟，三片湊齊才能開啟培養槽的門',nx:'資料碟齊了！再帶兩份 C4 去恆生生技'},
+ disc1:{g:'根除',of:['disc1','disc2','disc3'],t:'恆生生技的資料碟，三片湊齊才能開啟培養槽的門',nx:'資料碟齊了！再帶兩份 C4 去恆生大樓十樓'},
  c4:{g:'根除',n:2,t:'炸掉恆生生技的培養槽要用兩份',nx:'C4 夠了！三片資料碟也齊了就去恆生生技'},
  keyc:{g:'煉油廠',n:1,t:'第九煉油廠大門的門禁卡，裡面是最大的那一隻',nx:'可以去南邊的第九煉油廠刷卡開門了'}};
 QI.r_board=QI.r_ant=QI.r_bat;QI.disc2=QI.disc3=QI.disc1;

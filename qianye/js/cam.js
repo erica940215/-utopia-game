@@ -3,7 +3,7 @@
 import {A,T} from './assets.js';
 import {X,CUT,FC,shSun,tpv,isPhone} from './gfx.js';
 import {G,angd,clamp} from './actors.js';
-import {TN,Gd,W,H,UZ,WW,CW} from './town.js';
+import {TN,Gd,W,H,UZ,WW,CW,FZ} from './town.js';
 import {ST,bldAt} from './stream.js';
 import * as Bm from './base.js';
 import * as Fi from './fish.js';
@@ -24,12 +24,12 @@ export const behind=()=>{const P=G.P;if(P){X.az=P.ry+PI;X.pi=.2;S.snap=1}};
 // ---- 鏡頭和人之間有沒有東西擋著。回傳能退多遠
 const BL=[];
 const tan36=Math.tan(.36);
-const roofY=(b,x,z)=>{if(b.flat)return b.h+(b.up||0)*3.05+.62;const r=b.r0||[b.x0,b.z0,b.x1,b.z1];if(b.r0&&(x<r[0]-.5||x>r[2]+.5||z<r[1]-.5||z>r[3]+.5))return b.at(x,z)>=0?2.72:0;const al=r[2]-r[0]>=r[3]-r[1],s=(al?r[3]-r[1]:r[2]-r[0])/2+.55;return b.h+tan36*(s-Math.abs(al?z-b.cz:x-b.cx))+.1};
+const roofY=(b,x,z)=>{if(b.fk)return 99;if(b.flat)return b.h+(b.up||0)*3.05+.62;const r=b.r0||[b.x0,b.z0,b.x1,b.z1];if(b.r0&&(x<r[0]-.5||x>r[2]+.5||z<r[1]-.5||z>r[3]+.5))return b.at(x,z)>=0?2.72:0;const al=r[2]-r[0]>=r[3]-r[1],s=(al?r[3]-r[1]:r[2]-r[0])/2+.55;return b.h+(b.f2&&!b.up?3.05:0)+tan36*(s-Math.abs(al?z-b.cz:x-b.cx))+.1};
 // 這一段每一格都要跑兩次，中間不產生任何暫時的物件，手機才不會一直停下來清垃圾
 const pad=(u,a)=>Math.max(0,u-.2/Math.max(.24,a)),CSL=[];let FS=new Float64Array(5*96),fn=0;const KS=new Map(),kst=(a,b)=>{const k=a*4096+b;let s=KS.get(k);if(!s)KS.set(k,s=a+','+b);return s};
 const ne=(x,z,hw,hd,h,px,pz,max)=>{if(!(h>1.05))return;const a=Math.abs(x-px),b=Math.abs(z-pz);if(!(a<max+hw&&b<max+hd)||a<hw&&b<hd)return;if(fn+5>FS.length){const o=FS;FS=new Float64Array(o.length*2);FS.set(o)}FS[fn]=x;FS[fn+1]=z;FS[fn+2]=hw+.12;FS[fn+3]=hd+.12;FS[fn+4]=h+.1;fn+=5};
-export function sweep(px,py,pz,dx,dy,dz,max,skip){let t=max;const un=pz>UZ-2,ax=Math.abs(dx),az=Math.abs(dz);
- BL.length=0;if(!un){const B=TN.blds;for(let i=0;i<B.length;i++){const b=B[i];if(!b.hid&&px>b.x0-8&&px<b.x1+8&&pz>b.z0-8&&pz<b.z1+8)BL.push(b)}}
+export function sweep(px,py,pz,dx,dy,dz,max,skip){let t=max;const fl=pz>FZ-2,un=pz>UZ-2&&!fl,ax=Math.abs(dx),az=Math.abs(dz);
+ BL.length=0;if(fl){const b=bldAt(px,pz);if(b)BL.push(b)}else if(!un){const B=TN.blds;for(let i=0;i<B.length;i++){const b=B[i];if(!b.hid&&px>b.x0-8&&px<b.x1+8&&pz>b.z0-8&&pz<b.z1+8)BL.push(b)}}
  // 門窗：窗戶一律擋，門框上面那段牆也要擋
  for(let n=0;n<BL.length;n++){const b=BL[n],Q=b.ops;for(let i=0;i<Q.length;i++){const o=Q[i],a=o.ax?dz:dx;if(Math.abs(a)<1e-4)continue;const u=((o.ax?o.z-pz:o.x-px))/a;if(u<.01||u-.2>t)continue;const l=o.ax?px+dx*u-o.x:pz+dz*u-o.z;if(Math.abs(l)>o.w/2+.06)continue;const y=py+dy*u;if(y>b.h)continue;if(o.k=='win'||y>(o.gar||o.k=='gap'&&o.w>2.5?2.36:2.02)||o.k=='door'&&!o.open&&!o.gone)t=Math.min(t,pad(u,Math.abs(a)))}}
  // 牆（都在整數線上）
@@ -39,9 +39,9 @@ export function sweep(px,py,pz,dx,dy,dz,max,skip){let t=max;const un=pz>UZ-2,ax=
  if(dy>0&&(here||un&&!pit(px,pz)))t=Math.min(t,Math.max(0,((un?2.6:hAt(here,px,pz))-.17-py)/dy));if(dy<0)t=Math.min(t,Math.max(.2,(py-gnd(px+dx*t,pz+dz*t)-.2)/-dy));
  CSL.length=0;{const C=G.cars;for(let i=0;i<C.length;i++){const c=C[i];if(c!==skip&&Math.abs(c.x-px)<9&&Math.abs(c.z-pz)<9&&!inCar(c,px,py,pz))CSL.push(c)}}
  // 家具：比鏡頭高的才擋
- fn=0;{const bu=un?Bm.unitAt(px,pz):here;if(bu){const F=bu.fur;for(let i=0;i<F.length;i++){const f=F[i];if(!f.gone&&!(f.y>.2))ne(f.x,f.z,f.hw,f.hd,f.h||0,px,pz,max)}}{const B=G.B;for(let i=0;i<B.length;i++){const b=B[i];if(b.hp>0&&!b.d.flat)ne(b.x,b.z,b.hw,b.hd,b.d.h||(b.d.block?1.4:0),px,pz,max)}}
+ fn=0;{const bu=un?Bm.unitAt(px,pz):here;if(bu){const F=bu.fur;for(let i=0;i<F.length;i++){const f=F[i];if(!f.gone&&!(f.y>.2))ne(f.x,f.z,f.hw,f.hd,f.h||0,px,pz,max)}const Q=bu.box;if(Q)for(let i=0;i<Q.length;i++){const q=Q[i];ne(q[0],q[1],q[2],q[3],q[4],px,pz,max)}}{const B=G.B;for(let i=0;i<B.length;i++){const b=B[i];if(b.hp>0&&!b.d.flat)ne(b.x,b.z,b.hw,b.hd,b.d.h||(b.d.block?1.4:0),px,pz,max)}}
   // 街上的大東西：井、水塔、貨櫃、垃圾車
-  if(!un&&ST.D){const m=max+1.2;for(let a=Math.floor((px-m)/32);a<=Math.floor((px+m)/32);a++)for(let b=Math.floor((pz-m)/32);b<=Math.floor((pz+m)/32);b++){const D=ST.D.get(kst(a,b));if(D){const L=D.props;for(let i=0;i<L.length;i++){const p=L[i];if(p.hw>.4&&p.hd>.3&&!p.hid&&!p.dead&&!(p.y>.6)&&Math.abs(p.x-px)<max+p.hw&&Math.abs(p.z-pz)<max+p.hd)ne(p.x,p.z,p.hw,p.hd,(A.size[p.m]?.[1]||0)*(typeof p.s=='number'?p.s:p.s?.[1]||1),px,pz,max)}}}}}
+  if(!un&&!fl&&ST.D){const m=max+1.2;for(let a=Math.floor((px-m)/32);a<=Math.floor((px+m)/32);a++)for(let b=Math.floor((pz-m)/32);b<=Math.floor((pz+m)/32);b++){const D=ST.D.get(kst(a,b));if(D){const L=D.props;for(let i=0;i<L.length;i++){const p=L[i];if(p.hw>.4&&p.hd>.3&&!p.hid&&!p.dead&&!(p.y>.6)&&Math.abs(p.x-px)<max+p.hw&&Math.abs(p.z-pz)<max+p.hd)ne(p.x,p.z,p.hw,p.hd,(A.size[p.m]?.[1]||0)*(typeof p.s=='number'?p.s:p.s?.[1]||1),px,pz,max)}}}}}
  for(let u=.3;u<t;u+=.15){const x=px+dx*u,y=py+dy*u,z=pz+dz*u;let hit=false;
   if(y<1.95){const i=Gd.i(x,z);if(i>=0&&Gd.see[i]&&(here||un||Gd.see[Gd.i(x+dx*.6,z+dz*.6)]))hit=true}
   if(!hit&&!un)for(let i=0;i<BL.length;i++){const b=BL[i];if(b!==here&&x>b.x0-.5&&x<b.x1+.5&&z>b.z0-.5&&z<b.z1+.5&&y>b.h-.25&&y<roofY(b,x,z)){hit=true;break}}

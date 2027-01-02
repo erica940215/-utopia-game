@@ -12,9 +12,9 @@ export function litUp(v){const m=upl();m.opacity=v*.85;m.visible=v>.02}
 export function* tower(b,R,rnd,tr){const n=b.up,x0=b.x0,z0=b.z0,x1=b.x1,z1=b.z1,w=x1-x0,d=z1-z0,y0=b.h+.02,ht=n*FH,cx=b.cx,cz=b.cz;const B=new Batch(),U=new T.Group(),em=surf(b.ext,{color:b.col}),st=b.st||0;const V=b.rot%2,E=.115;
  B.box(em,w+E*2,ht,d+E*2,cx,y0+ht/2,cz,0,2.2);
  // 樓板線、女兒牆
- for(let i=0;i<=n;i++)if(st!=2||i==n||i==0)B.box(tr,w+E*2+.12,.16,d+E*2+.12,cx,y0+i*FH+(i==n?-.02:i?0:.09),cz,0,3);
- const ty=y0+ht;for(const[a,c,e,f]of[[cx,z0,w+.3,.2],[cx,z1,w+.3,.2],[x0,cz,.2,d+.3],[x1,cz,.2,d+.3]])B.box(em,e,.85,f,a,ty+.45,c,0,2.2);
- B.box(surf('concrete',{color:0x9a978e,wet:'.7'}),w,.06,d,cx,ty+.09,cz,0,3);
+ for(let i=0;i<=n;i++)if((st!=2||i==n||i==0)&&!(b.np&&i==n))B.box(tr,w+E*2+.12,.16,d+E*2+.12,cx,y0+i*FH+(i==n?-.02:i?0:.09),cz,0,3);
+ const ty=y0+ht;if(!b.np)for(const[a,c,e,f]of[[cx,z0,w+.3,.2],[cx,z1,w+.3,.2],[x0,cz,.2,d+.3],[x1,cz,.2,d+.3]])B.box(em,e,.85,f,a,ty+.45,c,0,2.2);
+ if(!b.np)B.box(surf('concrete',{color:0x9a978e,wet:'.7'}),w,.06,d,cx,ty+.09,cz,0,3);
  const lit=[];
  // 四個面：[法向, 長度, 是不是正面]
  const F=[[0,w,z1],[1,d,x1],[2,w,z0],[3,d,x0]];for(const[f,L,p]of F){const front=f==b.rot,back=f==(b.rot+2)%4,side=!front&&!back;if(side&&b.pty?.[f])continue;const ry=[0,H,PI,-H][f],nx=[0,1,0,-1][f],nz=[1,0,-1,0][f];const at=(u,o)=>f%2?[p+nx*o,cz+(f==1?-u:u)]:[cx+(f==0?u:-u),p+nz*o];
@@ -22,10 +22,10 @@ export function* tower(b,R,rnd,tr){const n=b.up,x0=b.x0,z0=b.z0,x1=b.x1,z1=b.z1,
   const gap=side?4.2:2.9,m=Math.max(1,Math.floor((L-.7)/gap));for(let i=0;i<n;i++)for(let k=0;k<m;k++){const u=(k+.5-m/2)*(L-.4)/m,y=y0+i*FH+.95;const bal=front&&st==1&&(L-.4)/m>=2.75;const q=rnd();if(side&&q<.35)continue;const[a,c]=at(u,E+.03);if(bal){B.add(q<.55?'ubal1':'ubal2',a,y0+i*FH+.2,c,ry,1);if(rnd()<.24)lit.push([...at(u,E+.1),y0+i*FH+1.3,ry,1.7,1.7]);continue}
     const iron=st==3&&q<.7||st==1&&back&&q<.5;B.add(iron?'uw3':'uw1',a,y,c,ry,1);if(rnd()<.24)lit.push([...at(u,E+.12),y+.68,ry,1.5,1.15]);if(!iron&&!front&&rnd()<.4){const[e,g]=at(u+(rnd()<.5?1.15:-1.15),E+.02);B.add('ac',e,y-.1,g,ry,.7)}}}
  // 屋頂上的東西
- const rx=()=>cx+(rnd()-.5)*(w-3.2),rz=()=>cz+(rnd()-.5)*(d-3.2);if(st!=2&&w>4){B.add('wtank',rx(),ty+.12,rz(),rnd()*6,.85);if(rnd()<.45&&w>5.5&&d>8)B.add('rshed',cx,ty+.1,cz+(b.rot==0?-1:b.rot==2?1:0)*(d/2-2.6),b.rot==2?PI:0,1)}else{for(let i=0;i<3;i++)B.add('ac',rx(),ty+.12,rz(),rnd()<.5?0:H,1.5);B.add('wtank',rx(),ty+.12,rz(),0,1.1)}if(rnd()<.5)B.add('dish',rx(),ty+.12,rz(),rnd()*6,1.1);
+ const rx=()=>cx+(rnd()-.5)*(w-3.2),rz=()=>cz+(rnd()-.5)*(d-3.2);if(b.np);else if(st!=2&&w>4){B.add('wtank',rx(),ty+.12,rz(),rnd()*6,.85);if(rnd()<.45&&w>5.5&&d>8)B.add('rshed',cx,ty+.1,cz+(b.rot==0?-1:b.rot==2?1:0)*(d/2-2.6),b.rot==2?PI:0,1)}else{for(let i=0;i<3;i++)B.add('ac',rx(),ty+.12,rz(),rnd()<.5?0:H,1.5);B.add('wtank',rx(),ty+.12,rz(),0,1.1)}if(!b.np&&rnd()<.5)B.add('dish',rx(),ty+.12,rz(),rnd()*6,1.1);
  const g=yield* B.job(200);g.traverse(o=>{if(o.isMesh)o.castShadow=true});U.add(g);
  if(lit.length){const G_=[];for(const[x,z,y,ry,a,h]of lit){const q=new T.PlaneGeometry(a,h);q.rotateY(ry);q.translate(x,y,z);G_.push(q)}const m=new T.Mesh(T.BufferGeometryUtils.mergeGeometries(G_),upl());m.castShadow=m.receiveShadow=false;m.userData.lit=1;U.add(m)}
- U.name='up';R.add(U);R.userData.up=U;U.visible=X.tp||false}
+ U.name='up';R.add(U);if(b.np){U.visible=true;return}R.userData.up=U;U.visible=X.tp||false}
 let GM=null;const glassM=()=>GM||(GM=new T.MeshStandardMaterial({color:0x2c4552,roughness:.12,metalness:.55,envMapIntensity:1.3}));
 export const samples=()=>[glassM(),upl()];
 // 直立招牌：從正面伸出來，走在人行道上兩面都看得到

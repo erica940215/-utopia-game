@@ -167,7 +167,7 @@ export class Folk extends Player{constructor(p){super();this.mt=1;this.fk=1;this
 // ---- 誰該出現在畫面上
 // 地底下：在旁邊找一塊站得下的地方
 function beside(P){for(let i=0;i<16;i++){const a=rn(0,6.28),r=rn(.8,2.2),x=P.x+Math.sin(a)*r,z=P.z+Math.cos(a)*r;if(!Gd.blocked(x,z)&&(bldAt(x,z)||null)===(bldAt(P.x,P.z)||null))return[x,z]}return null}
-function want(p){if(p.st=='home')return Math.min(...people().map(q=>Math.hypot(q.x-hm().cx,(Bm.mine(q.x,q.z)?Sw.fz(q.z):q.z)-hm().cz)))<52;if(p.st=='fol')return true;if(p.st=='down')return minD(p.x,p.z)<64;return false}
+function want(p){if(p.st=='home')return Math.min(...people().map(q=>Math.hypot(q.x-hm().cx,(Bm.mine(q.x,q.z)?Sw.fz(q.z,q.x):Sw.fz(q.z,q.x))-hm().cz)))<52;if(p.st=='fol')return true;if(p.st=='down')return minD(p.x,p.z)<64;return false}
 function scan(){const fl=(rT-=.6)<0;if(fl)rT=2.4;if(F.H2.b){use(F.H2.b);FU=F.furn(F.H2.b);if(fl)flood()}use(TN.home);FU=F.furn();if(fl)flood();for(const p of F.all()){use(F.hOf(p));let f=V.get(p.id);const w=want(p)||p.st=='out'&&f&&!f.gone;if(w&&!f){f=new Folk(p);V.set(p.id,f);if(p.st=='home')f.set(next(f),1);else{f.x=p.x??hm().cx;f.z=p.z??hm().cz}if(p.st=='down'){f.dead=true;f.once('Death01',.05,true)}f.px=f.x;f.pz=f.z}else if(!w&&f){f.kill();V.delete(p.id)}else if(f){if(f.p!==p)f.p=p;if(f.dead&&p.st=='fol')f.up_();if(p.st!='out'&&f.lv){f.lv=0;f.gone=0;f.sp=1.35}}}for(const[id,f]of V)if(!F.get(id)){f.kill();V.delete(id)}use(TN.home)}
 export function clear(){loop('gtr',0);for(const f of V.values())f.kill();V.clear();G.fkA=null;lT=0;rT=0;was=null}
 G.hooks.famgone=id=>{const f=V.get(id);if(f){f.kill();V.delete(id)}};G.hooks.famsync=()=>{lT=0};

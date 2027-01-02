@@ -42,13 +42,14 @@ export const extraP=l=>l>=10?1:.025*l+(l>=6?.1:0);
 
 // ================= 狀態 =================
 // c 2 危險 1 要注意 0 好的效果。see 怎麼看出來 eff 會怎樣 fix 怎麼處理 m 用得到的東西
-const lim=w=>w.k!='scratch'&&/臂|腿/.test(w.p);
+const lim=w=>w.k!='scratch'&&w.k!='graze'&&!w.fr&&/臂|腿/.test(w.p);
 export const STS=[
  {k:'bleed',n:'流血',c:2,on:S=>S.wounds.some(w=>!w.band&&w.b>.01),see:'血條旁邊出現「流血」，生命一直往下掉',eff:'不會自己恢復生命。撕裂傷和咬傷流得最快，放著會死',fix:'馬上包紮。沒有繃帶就打開「身體狀況」按「撕布當繃帶」，拆沙發、床和窗簾都有布料',m:['bandage','bandaid','salve','aid','suture','tourn','medk']},
  {k:'sep',n:'傷口發炎',c:2,on:S=>S.wounds.some(w=>w.sep),see:'出現「傷口發炎」',eff:'生命慢慢掉，傷口幾乎不會好',fix:'消毒那處傷口。受傷七小時內就消毒，便不會發炎；抓傷不會發炎',m:['alcohol','salve','aid','suture','antib','medk']},
  {k:'cold',n:'有點冷',c:1,on:S=>S.inf>0&&S.inf<=30,see:'身體狀況最上面寫「你覺得有點冷」，畫面上沒有其他提示',eff:'已經感染了，現在還沒有影響，但會一直惡化，大約兩天多會死',fix:'趁早吃抗生素拖時間，去醫院、生技大樓找血清。被咬、被抓才會感染，戴口罩、穿護具機率比較低',m:['antib','serum','cureS']},
  {k:'fev',n:'發燒',c:2,on:S=>S.inf>30&&S.inf<=75,see:'出現「發燒」，身體狀況會寫體溫',eff:'感染超過一半之後，生命上限開始往下掉',fix:'抗生素可以拖十幾個小時，要根治只能用血清或解藥',m:['antib','serum','cureS']},
  {k:'dy',n:'垂死',c:2,on:S=>S.inf>75,see:'出現「垂死」，視線變紅',eff:'生命上限只剩一點，剩不到半天',fix:'馬上用血清或解藥。手上沒有就先吃抗生素，再衝去醫院或生技大樓',m:['serum','cureS','antib']},
+ {k:'frac',n:'骨折',c:2,on:S=>S.wounds.some(w=>w.fr&&!w.spl),see:'出現「骨折」，走路一拐一拐',eff:'走路慢三成，嚴重骨折慢一半，而且不會自己好',fix:'用縫合包、夾板或軍用急救包固定，之後才會慢慢好。從三樓以上跳下來會骨折',m:['suture','splint','medk']},
  {k:'limb',n:'手腳受傷',c:1,on:S=>S.wounds.some(lim),see:'走路一拐一拐，或揮武器變弱',eff:'腿傷走路慢 14%，手臂傷近戰傷害少 15%；包紮後大約剩三分之一',fix:'包紮後上夾板，影響幾乎沒了，也好得快一倍。急著打架可以先吃止痛藥',m:['splint','bandage','pills','morph']},
  {k:'starve',n:'餓壞了',c:2,on:S=>S.food<12,see:'出現「餓壞了」',eff:'傷口好得慢、心情一直掉。飽足歸零之後會扣血，走路慢 12%',fix:'馬上吃東西。罐頭、麵包直接就能吃',food:1},
  {k:'hungry',n:'肚子餓',c:1,on:S=>S.food>=12&&S.food<32,see:'出現「肚子餓」',eff:'生命不會自己恢復，傷口好得慢',fix:'吃東西，飽足保持在三成以上。煮過的熱食最划算，還會補一點生命',food:1},

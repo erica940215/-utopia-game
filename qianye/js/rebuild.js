@@ -65,7 +65,7 @@ export const recv=(k,v)=>{const H=HM();if((H[k]||0)===(v||0))return;write([[k,v]
 // 每把工具敲牆、挖土的力道
 const TL={hammerw:[100,30],pickax:[60,80],shovel:[0,40]};export const canHit=id=>!!TL[id];
 const DM=new Map(),CK=[];
-function wallAt(x,z,ry,max=1.75){const dx=Math.sin(ry),dz=Math.cos(ry),t=Gd.los(x,z,dx,dz,max);if(t>=max||Gd.hv!==1)return null;const u=x+dx*t,v=z+dz*t;const T_=Math.abs(v-Math.round(v))<Math.abs(u-Math.round(u))?[true,false]:[false,true];for(const ax of T_){const p=Math.round(ax?v:u),q=Math.floor((ax?u:v)+1e-6);for(const s of[-.5,.5]){const b=ax?bldAt(q+.5,p+s):bldAt(p+s,q+.5);if(!b||b.under)continue;const e=segAt(b,ax,p,q);if(e)return{b,s:e,ax,p,q,x:ax?q+.5:p,z:ax?p:q+.5}}}return null}
+function wallAt(x,z,ry,max=1.75){const dx=Math.sin(ry),dz=Math.cos(ry),t=Gd.los(x,z,dx,dz,max);if(t>=max||Gd.hv!==1)return null;const u=x+dx*t,v=z+dz*t;const T_=Math.abs(v-Math.round(v))<Math.abs(u-Math.round(u))?[true,false]:[false,true];for(const ax of T_){const p=Math.round(ax?v:u),q=Math.floor((ax?u:v)+1e-6);for(const s of[-.5,.5]){const b=ax?bldAt(q+.5,p+s):bldAt(p+s,q+.5);if(!b||b.under||b.fk)continue;const e=segAt(b,ax,p,q);if(e)return{b,s:e,ax,p,q,x:ax?q+.5:p,z:ax?p:q+.5}}}return null}
 const STR=/^(lab|hangar|police|hosp|ware)$/;
 const need=w=>w.s.h?170:STR.test(w.b.plan)||'RQI'.includes(w.b.rooms[Math.max(w.s.a,w.s.b)]?.k)?900:w.s.ext?380:240;
 // 這一格為什麼不能敲
