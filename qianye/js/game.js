@@ -292,36 +292,54 @@ function rideActs(){const c=G.ride,A_=[{n:'下車',do:()=>C.unride(),off:null},{
 export function act(i=0){const b=G.near;if(!b||G.paused||G.P.busy)return;const a=b.acts[i];if(!a)return;if(a.off)return say(a.off,1);sfx('click',.4);a.do();G.near=null;ui.hideMore()}
 
 // ---- 存檔（本機＋雲端）
-let cloud=null;const K='frontline-eve-v1';
-export async function initCloud(){try{const c=self.claude;if(!c?.use)return;const[db,user]=await Promise.all([c.use('db'),c.use('user')]);if(!db||!user)return;const id=await user.id();if(!id)return;const ref=db.doc('data/users/'+id+'/save');const s=await ref.get();cloud=ref;if(s.exists&&!s.metadata?.fromCache){const d=s.data();if((d.t||0)>(G.saved?.t||0)){G.saved={t:d.t,M:JSON.parse(d.M),S:d.S?JSON.parse(d.S):null};G.M=Object.assign(G.M,G.saved.M);if(G.title)ui.title()}}}catch(e){}}
-let cT=0,cP=null;
-const KC='frontline-eve-co';export const coSaved=()=>{try{return JSON.parse(localStorage.getItem(KC)||'null')}catch(e){return null}};export const coClear=()=>{try{localStorage.removeItem(KC)}catch(e){}};
+// 檔位：單人 3 格、多人 3 格。第 1 格沿用以前的位置，舊進度和舊版程式都讀得到。
+// 輪迴、記憶、外觀這些（G.M）是大家共用的，另外存一份
+let cloud=null;const K='frontline-eve-v1',KM='frontline-eve-m',KL='frontline-eve-sl';
+const SLOT={solo:K,solo2:'frontline-eve-s2',solo3:'frontline-eve-s3',co:'frontline-eve-co',co2:'frontline-eve-co2',co3:'frontline-eve-co3'};
+export const SN=3,SL={solo:1,co:1},sid=(k,n=SL[k])=>n>1?k+n:k,sno=s=>+s.slice(-1)||1;
+const IX={},IF={};
+// 某一格的內容：{t 時間, raw 文字}。正在用的單人格以 G.saved 為準
+const txS=o=>o?.txt??JSON.stringify(o?.S??null);
+export function rd(s){if(G.saved&&s===sid('solo'))return{t:G.saved.t||0,raw:txS(G.saved)};if(!IX[s]){let o=null;try{o=JSON.parse(localStorage.getItem(SLOT[s])||'null')}catch(e){}IX[s]={t:o?.t||0,raw:JSON.stringify(o?.S??null)}}return IX[s]}
+// 給選單和雲端看的摘要
+export function slotInfo(s){const e=rd(s),c=IF[s];if(c&&c.raw===e.raw){c.i.t=e.t;return c.i}const S=e.raw=='null'?null:JSON.parse(e.raw);const i={t:e.t,day:S?.day||0,min:Math.round(S?.min||0),prep:S?.phase=='prep'?1:0,run:S?1:0,seed:S?.seed??null,diff:S?.diff??null,perm:S?.perm?1:0};IF[s]={raw:e.raw,i};return i}
+export const slots=k=>[1,2,3].map(n=>({n,s:sid(k,n),...slotInfo(sid(k,n))}));
+// 接著玩要用哪一格：剛才那格，沒有的話找最近玩過的
+export const lastSlot=k=>{const L=slots(k).filter(e=>e.run);return(L.find(e=>e.n==SL[k])||L.sort((a,b)=>b.t-a.t)[0])?.n||0};
+let fullT=0;const ls=(k,v)=>{try{localStorage.setItem(k,v);return 1}catch(e){if(!fullT){fullT=1;setTimeout(()=>fullT=0,3e5);G.ui?.toast?.('這台裝置放不下存檔了。到標題畫面刪掉一格，或登入帳號讓雲端幫忙存',1)}return 0}};
+const wM=()=>ls(KM,`{"t":${Date.now()},"M":${JSON.stringify(G.M)}}`);
+export function put(s,t,raw){raw=raw||'null';IX[s]={t,raw};if(s===sid('solo'))G.saved=keepS(t,G.M,raw);ls(SLOT[s],s=='solo'?`{"t":${t},"n":1,"M":${JSON.stringify(G.M)},"S":${raw}}`:`{"t":${t},"S":${raw}}`)}
+export function use(k,n){if(n==SL[k])return;if(k=='solo'){if(G.saved)IX[sid('solo')]=rd(sid('solo'));G.saved=null}SL[k]=n;ls(KL,JSON.stringify(SL));if(k=='solo'){const e=rd(sid('solo'));G.saved=keepS(e.t,G.M,e.raw)}}
+export function wipe(s){put(s,Date.now(),'');if(s.startsWith('solo'))cQ(sno(s),Date.now(),'');G.hooks.saved?.(s,1);flush()}
+// Claude 網頁版自己的雲端（一格一份）
+const cD=n=>'save'+(n>1?n:'');let cR=null;
+export async function initCloud(){try{const c=self.claude;if(!c?.use)return;const[db,user]=await Promise.all([c.use('db'),c.use('user')]);if(!db||!user)return;const id=await user.id();if(!id)return;const R={};for(let n=1;n<=SN;n++)R[n]=db.doc('data/users/'+id+'/'+cD(n));const mt=G.mt||0;let bt=mt,bM=null,ch=0;for(let n=1;n<=SN;n++){let s=null;try{s=await R[n].get()}catch(e){if(n==1)throw e;continue}if(n==1)cR=R;if(!s.exists||s.metadata?.fromCache)continue;const d=s.data();if((d.t||0)>bt){bt=d.t;bM=JSON.parse(d.M)}if((d.t||0)>rd(sid('solo',n)).t&&(G.title||n!=SL.solo)){put(sid('solo',n),d.t,d.S||'');ch=1}}cloud=cR;if(bM&&G.title){Object.assign(G.M,bM);wM();ch=1}if(ch&&G.title)ui.title()}catch(e){}}
+let cT=0;const cP={};const cQ=(n,t,S)=>{if(cloud)cP[n]={t,M:JSON.stringify(G.M),S}};
+export const coSaved=()=>{const e=rd(sid('co'));return e.raw=='null'?null:{t:e.t,S:JSON.parse(e.raw)}};
 export const buildRow=b=>({id:b.id,t:b.t,ft:b.ft,fid:b.fid,x:b.x,z:b.z,r:b.r,hp:Math.round(b.hp),lv:b.lv,crop:b.crop,grow:b.grow,wet:b.wet,wtr:b.wtr,fz:b.fz,bg:b.bg,dr:b.dr>0?Math.floor(b.dr/6)*6:undefined,og:b.og,gp:b.gp,fn:b.fn,lit:b.lit>0?Math.round(b.lit):undefined,an:b.an?.length?b.an:undefined,fd:b.fd,wt:b.wt,ex:b.ex||undefined,us:b.us||undefined,fu:b.fu>0?Math.ceil(b.fu/10)*10:undefined,pr:b.pr&&Object.keys(b.pr).length?b.pr:undefined,mn:b.mn,bd:b.bd&&Object.keys(b.bd).length?b.bd:undefined});
 // 存檔只轉一次文字；內容等到真的要用（回標題、讀檔）才還原，玩很久的世界存檔也不會頓
-const keepS=(t,M,s)=>{let o;const q={t,M,get S(){return o===undefined?o=s?JSON.parse(s):null:o}};Object.defineProperty(q,'raw',{value:s||'null'});return q};
-const savedTxt=o=>`{"t":${o.t||0},"M":${JSON.stringify(o.M)},"S":${o.raw||JSON.stringify(o.S??null)}}`;
-export function save(drop){const S=G.S;if(!drop&&(!S||G.over||G.title))return;if(G.net&&!G.auth)return;if(S?.co&&drop){saveMeta();return}if(!drop&&G.P?.dead&&Pm.on())return;if(!drop&&!G.carry){const P=G.P;S.mz=L.packMz();S.car=G.drv?G.drv.id:null;if(G.drv)C.saveCar(G.drv);const at=G.ride?C.out(G.ride,-1):[P.x,P.z];S.pos=Fl.savePos({x:+at[0].toFixed(2),z:+at[1].toFixed(2),r:+P.ry.toFixed(2)},{x:at[0],z:at[1]})}const bs=S&&!drop?{...S,wounds:S.wounds.map(w=>({...w})),build:G.B.map(buildRow)}:null;const sS=bs?JSON.stringify(bs):'',o=keepS(Date.now(),G.M,sS);if(S?.co&&!drop){try{localStorage.setItem(KC,`{"t":${o.t},"S":${sS||'null'}}`)}catch(e){}G.hooks.saved?.('co');saveMeta();return}G.saved=o;try{localStorage.setItem(K,savedTxt(o))}catch(e){}if(cloud)cP={t:o.t,M:JSON.stringify(o.M),S:sS};G.hooks.saved?.('solo',drop);flush()}
-async function flush(){if(!cloud||!cP||cT)return;cT=1;const p=cP;cP=null;try{await cloud.set(p)}catch(e){try{if(p.S){const s=JSON.parse(p.S);s.mz=s.mz.filter((_,i)=>i%3==0);await cloud.set({...p,S:JSON.stringify(s)})}}catch(e){}}setTimeout(()=>{cT=0;flush()},12000)}
+const keepS=(t,M,s)=>{let o;const q={t,M,get S(){return o===undefined?o=s?JSON.parse(s):null:o}};Object.defineProperty(q,'txt',{get:()=>o===undefined?s||'null':JSON.stringify(o)});return q};
+export function save(drop){const S=G.S;if(!drop&&(!S||G.over||G.title))return;if(G.net&&!G.auth)return;if(S?.co&&drop){saveMeta();return}if(!drop&&G.P?.dead&&Pm.on())return;if(!drop&&!G.carry){const P=G.P;S.mz=L.packMz();S.car=G.drv?G.drv.id:null;if(G.drv)C.saveCar(G.drv);const at=G.ride?C.out(G.ride,-1):[P.x,P.z];S.pos=Fl.savePos({x:+at[0].toFixed(2),z:+at[1].toFixed(2),r:+P.ry.toFixed(2)},{x:at[0],z:at[1]})}const bs=S&&!drop?{...S,wounds:S.wounds.map(w=>({...w})),build:G.B.map(buildRow)}:null;const sS=bs?JSON.stringify(bs):'',t=Date.now(),co=S?.co&&!drop,id=sid(co?'co':'solo');put(id,t,sS);wM();if(!co)cQ(SL.solo,t,sS);G.hooks.saved?.(id,drop);if(id!='solo')G.hooks.saved?.('solo');if(!co)flush()}
+async function flush(){const n=Object.keys(cP)[0];if(!cloud||!n||cT)return;cT=1;const p=cP[n];delete cP[n];try{await cloud[n].set(p)}catch(e){try{if(p.S){const s=JSON.parse(p.S);s.mz=s.mz.filter((_,i)=>i%3==0);await cloud[n].set({...p,S:JSON.stringify(s)})}}catch(e){}}setTimeout(()=>{cT=0;flush()},12000)}
 // 換畫質：高畫質用原版模型，其他用簡化版
 export function setQ(q){if(q===X.q)return;const h=X.q>1;quality(q);if(h!==q>1&&X.scene){X.r.shadowMap.type=q>1?T.PCFSoftShadowMap:T.PCFShadowMap;X.scene.traverse(o=>{for(const m of[].concat(o.material||[]))m.needsUpdate=true});for(const k in A.mats)A.mats[k].needsUpdate=true}if(!models(q<2))return;C.regeo();L.regeo();G.hooks.suit?.();restyle(q,G.P.x,G.P.z)}
 // 寫實場景開關
 G.hooks.hqOn=()=>Hq.HQ.on;G.hooks.hqSet=v=>{if(!Hq.set(v))return;C.regeo();L.regeo();G.hooks.suit?.();G.P?.setW?.();restyle(X.q,G.P?.x||0,G.P?.z||0)};
-export const saveMeta=()=>{const o=G.saved||{t:0};o.M=G.M;try{localStorage.setItem(K,savedTxt(o))}catch(e){}G.hooks.saved?.('solo')};
+export const saveMeta=()=>{if(!G.saved)G.saved=keepS(0,G.M,'');wM();G.hooks.saved?.('solo')};
 // 存檔碼：gzip 後轉 base64，前面加檢查用的字頭
 const b64=u=>{let s='';for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode(...u.subarray(i,i+8192));return btoa(s)};
 export async function zip(t){try{const z=new Blob([t]).stream().pipeThrough(new CompressionStream('gzip'));return'QYFX1.'+b64(new Uint8Array(await new Response(z).arrayBuffer()))}catch(e){return'QYFX0.'+b64(new TextEncoder().encode(t))}}
-export const packSave=()=>zip(JSON.stringify(G.saved||{t:Date.now(),M:G.M,S:null}));
+export const packSave=()=>zip(`{"t":${G.saved?.t||Date.now()},"M":${JSON.stringify(G.M)},"S":${txS(G.saved)}}`);
 export async function unzip(c){const m=/^QYFX([01])\.([A-Za-z0-9+/=\s]+)$/.exec(c||'');if(!m)throw new Error('code');const u=Uint8Array.from(atob(m[2].replace(/\s/g,'')),c=>c.charCodeAt(0));return m[1]=='1'?await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).text():new TextDecoder().decode(u)}
-export async function unpackSave(c){if(!/^QYFX[01]\./.test(c||''))return'這不是存檔碼，或是沒有複製完整';try{const o=JSON.parse(await unzip(c));if(!o||typeof o.M!='object'||!o.M)throw 0;o.t=Date.now();setSaved(o,1);G.hooks.saved?.('solo',1);cP={t:o.t,M:JSON.stringify(o.M),S:o.S?JSON.stringify(o.S):''};flush();return''}catch(e){return'存檔碼壞了，請重新複製一次'}}
+export async function unpackSave(c){if(!/^QYFX[01]\./.test(c||''))return'這不是存檔碼，或是沒有複製完整';try{const o=JSON.parse(await unzip(c));if(!o||typeof o.M!='object'||!o.M)throw 0;o.t=Date.now();/* 有空的格子就放空的，沒有才蓋掉現在這格 */const e=o.S&&slots('solo').find(e=>!e.run);if(e)use('solo',e.n);const s=sid('solo');setSaved(o,1,s);G.hooks.saved?.(s,1);G.hooks.saved?.('solo',1);cQ(SL.solo,o.t,o.S?JSON.stringify(o.S):'');flush();return''}catch(e){return'存檔碼壞了，請重新複製一次'}}
 const M0=()=>({loops:0,pts:0,perks:{},known:{},best:0,ends:{},kills:0,diff:1});
 // 整份換掉（存檔碼、雲端）。keep：保留這台原本的設定
-export function setSaved(o,keep){for(const k in G.M)if(!keep)delete G.M[k];Object.assign(G.M,keep?{}:M0(),o.M);G.saved={t:o.t,M:G.M,S:o.S||null};try{localStorage.setItem(K,JSON.stringify(G.saved))}catch(e){}}
-export const coPut=o=>{try{localStorage.setItem(KC,JSON.stringify(o))}catch(e){}};
-export function loadLocal(){G.M=M0();try{const o=JSON.parse(localStorage.getItem(K)||'null');if(o){G.saved=o;Object.assign(G.M,o.M)}}catch(e){}}
+export function setSaved(o,keep,s='solo'){for(const k in G.M)if(!keep)delete G.M[k];Object.assign(G.M,keep?{}:M0(),o.M);if(!G.saved)G.saved=keepS(0,G.M,'');put(s,o.t,o.S?JSON.stringify(o.S):'');wM()}
+export function loadLocal(){G.M=M0();const J=k=>{try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}};const l=J(KL);for(const k in SL)if(l?.[k]>=1&&l[k]<=SN)SL[k]=l[k]|0;const o=J(K),m=J(KM);/* 舊版程式寫的檔沒有 n：比較新就用它的 */const q=m&&(!o||o.n||m.t>=(o.t||0))?m:o;if(q?.M)Object.assign(G.M,q.M);G.mt=q?.t||0;IX.solo={t:o?.t||0,raw:JSON.stringify(o?.S??null)};if(!o&&!m&&SL.solo==1)return;const e=rd(sid('solo'));G.saved=keepS(e.t,G.M,e.raw);const n=lastSlot('solo');if(n)use('solo',n)}
 // 舊版（第一代）的進度搬到開放世界：天數、狀態、物資都帶過來
 function migrate(o){const S=blank(o.diff);Object.assign(S,{phase:o.phase=='prep'?'prep':'live',day:o.day,min:o.min,money:o.money||0,hp:Math.max(30,o.hp||100),food:o.food,water:o.water,en:o.en,kills:o.kills||0,log:o.log||[],evac:0,rain:o.rain||0,pw:Math.max(20,o.power||0)});for(const h of S.hordes){const q=(o.hordes||[]).find(x=>x.i==h.i);if(q?.done||h.day<S.day)h.done=1}if(S.day>=S.gridD)S.flags.dark=1;if(S.day>=S.watD)S.flags.dry=1;const st={};const mp={stim:'serum'};for(const src of[o.inv,o.bag,o.truck])for(const k in src||{}){const q=mp[k]||k;if(ITEMS[q]&&src[k]>0)st[q]=(st[q]||0)+src[k]}for(const k of['r_board','r_ant','r_bat','disc1','disc2','disc3','c4','bandage','aid'])if(st[k]){S.inv[k]=st[k];delete st[k]}for(const w of o.weapons||[])if(WEAPONS[w])S.weps.push({id:w,dur:WEAPONS[w].dur||0,mag:o.mags?.[w]||0});S.cur=S.weps.length?0:-1;for(const w of S.weps){const a=WEAPONS[w.id].ammo;if(a&&st[a]&&!S.inv[a]){S.inv[a]=Math.min(120,st[a]);st[a]-=S.inv[a];if(!st[a])delete st[a]}}S._home=st;return S}
 export const resumeCo=()=>load(coSaved().S);
-export function resume(){let S=JSON.parse(JSON.stringify(G.saved.S));if(S.v!==2){S=migrate(S);const st=S._home;delete S._home;load(S);const f=TN.home.fur.filter(f=>['shelf','locker','tcrate','wbench'].includes(f.t));f.forEach((x,i)=>{const c=O.cont(x);Object.keys(st).filter((_,j)=>j%f.length==i).forEach(k=>c[k]=(c[k]||0)+st[k])});if(S.phase!='prep')L.populate(POP[S.diff]);say('舊進度已搬進新的小鎮，物資都在車庫的架子上')}else load(S)}
+export function resume(){let S=JSON.parse(txS(G.saved));if(S.v!==2){S=migrate(S);const st=S._home;delete S._home;load(S);const f=TN.home.fur.filter(f=>['shelf','locker','tcrate','wbench'].includes(f.t));f.forEach((x,i)=>{const c=O.cont(x);Object.keys(st).filter((_,j)=>j%f.length==i).forEach(k=>c[k]=(c[k]||0)+st[k])});if(S.phase!='prep')L.populate(POP[S.diff]);say('舊進度已搬進新的小鎮，物資都在車庫的架子上')}else load(S)}
 // 多人：房主把世界打包給隊友；隊友用它開同一座小鎮
 export const PF=['nl','hb','hi','hk','wu','bf','ld','rd','zl','nmk','cug','money','hp','food','water','en','st','mood','inf','abx','vit','pain','wounds','inv','weps','cur','eq','sk','bk','kills','km','nd','fzm','trn','np','npn_','npu','np4','np4r','rodp','lord','aqg','fmk','rsp'],PFL=new Set(['ptx','lgo','lsw','tu','gwarn','vet','loan','sell','gd','w0','drove','fev','pc','pray','tv','wash','wc','o0','o1','o2','o3','o4','o5','tg','tst','tbo','tbd','tsw','tbl','tul','q_food','q_water','q_hammer','q_wood','q_nails','q_gun','q_ammo','wcan','lsd','hm','pt']);
 const WF=['tw','seed','diff','phase','day','min','rain','gridD','gridH','watD','hordes','pw','ops','cont','gone','fen','cars','px','off','log','evac','drops','tv','v','mk','fogS','fogE','stE','gridB','hs','wv','sr','rg','al','lq','la','lh','ldg','lr','rv','rv1','rv2','rv3','rv4','rv5','rv6','cps','dog','bc','sw','fam','fr','fq','fl','fe','v7','hm','ff','fz'];
