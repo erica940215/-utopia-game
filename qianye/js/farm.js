@@ -2,7 +2,7 @@
 import {A,T,Batch} from './assets.js';
 import {X,fx,puff} from './gfx.js';
 import {G,rn,pick,lvl,gain,clamp} from './actors.js';
-import {TN,Gd,onRoad} from './town.js';
+import {TN,Gd,onRoad,flAt} from './town.js';
 import {bldAt} from './stream.js';
 import {ITEMS,CROPS,BUILD} from './data.js';
 import {TREES} from './models10.js';
@@ -26,7 +26,7 @@ const ripe=b=>b.crop&&(b.grow||0)>=CROPS[b.crop].days;
 const HARD=/asphalt|concrete|paving|line/;let PG=null;
 export function soil(x,z){if(!PG){PG=new Map();for(const p of TN.pads)if(HARD.test(p.m))for(let a=Math.floor((p.x-p.w/2)/8);a<=Math.floor((p.x+p.w/2)/8);a++)for(let b=Math.floor((p.z-p.d/2)/8);b<=Math.floor((p.z+p.d/2)/8);b++){const k=a+b*1000;(PG.get(k)||PG.set(k,[]).get(k)).push(p)}}
  if(bldAt(x,z)||onRoad(x,z)||onRoad(x+1.7,z)||onRoad(x-1.7,z)||onRoad(x,z+1.7)||onRoad(x,z-1.7)||Wt.lakeAt(x,z,1.4))return false;return!(PG.get(Math.floor(x/8)+Math.floor(z/8)*1000)||[]).some(p=>Math.abs(x-p.x)<p.w/2+.05&&Math.abs(z-p.z)<p.d/2+.05)}
-export const okSoil=(x,z)=>[[0,0],[.9,.9],[-.9,.9],[.9,-.9],[-.9,-.9]].every(([a,b])=>soil(x+a,z+b));
+export const okSoil=(x,z)=>!!flAt(x,z)?.roof||z<1200&&[[0,0],[.9,.9],[-.9,.9],[.9,-.9],[-.9,-.9]].every(([a,b])=>soil(x+a,z+b));
 
 // ---- 畫面：整塊菜圃的作物併成一個模型，種再多也不會變慢
 const cache=new Map();

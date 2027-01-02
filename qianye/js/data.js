@@ -83,7 +83,7 @@ export const ZT={
  rat:{n:'感染老鼠',hp:1,spd:4.3,dmg:3.4,rate:1.25,v:['rat'],s:.3,rat:1,xp:.5},
 };
 // 聲音傳多遠（乘在原本的公尺數上）。喇叭、爆炸、誘餌照舊
-export const VERS='7.0';// 標題畫面上的版本
+export const VERS='7.1';// 標題畫面上的版本
 export const NZK={step:.8,hit:.8,build:.8,hammer:.8,bang:.85,break:.85,glass:.85,voice:.8,gun:.9,car:.88,crash:.9};
 export const HORDES=[{day:3,n:'便利街屍群',size:18,mix:{walker:9,runner:1}},{day:5,n:'地鐵站屍群',size:26,mix:{walker:8,runner:2}},{day:7,n:'體育館屍群',size:36,mix:{walker:7,runner:2,brute:1}},{day:9,n:'高速公路屍群',size:44,mix:{walker:6,runner:2,armor:2,scream:1}},{day:11,n:'市政廳屍群',size:50,mix:{walker:6,runner:3,armor:2,brute:1,scream:1}},{day:14,n:'百萬屍潮',size:68,mix:{walker:6,runner:3,armor:3,brute:2,scream:1},boss:1}];
 export const PERKS={money:{n:'先見之明',d:'開局多 $400',max:5,c:3},pack:{n:'負重訓練',d:'背包多背 4 公斤',max:4,c:2},gun:{n:'射擊記憶',d:'槍械傷害 +8%，開局射擊技能 +1',max:4,c:3},hand:{n:'工兵本能',d:'建造省 8% 材料，開局木工、機械 +1',max:4,c:3},body:{n:'老兵體魄',d:'生命上限 +10，耐力消耗 -6%',max:5,c:2},immune:{n:'抗體',d:'被咬後感染機率 -12%，惡化變慢',max:4,c:4},clue:{n:'記得的地方',d:'開局就知道 2 個藏匿點的位置',max:3,c:3},gear:{n:'床底的箱子',d:'開局帶手槍和 48 發子彈，再升一級換成霰彈槍',max:2,c:5}};
@@ -1054,3 +1054,12 @@ B('l9','基因兵器','ztnk',1.72,{q:1.3,spd:1.7,fat:1.1,arm:.12,rate:1.6,att:'S
 B('l10','博士','zb8',1.56,{q:1.5,spd:1.4,p2:.6,drop:'tag',wear:[['Head','lb_gogg',0,1.63,.02,0,0,0,1],['Chest','lb_vial',0,1.2,0,0,0,0,1],['Hips','lb_coat',0,.98,0,0,0,0,1],['HandR','lb_syr',-.75,1.3,.1,1.57,0,0,1.15]]});}
 Object.assign(ITEMS,{studyb:{n:'學習書',w:.8,cat:'書',p:160,i:'studyb',use:1,d:'只有在學校找得到。讀完會出現三項技能讓你挑一項，直接升 1 到 3 級。看完就沒了'},tr_l10:{n:'博士的毒液架',w:1,cat:'收藏',i:'tr_l10',one:1,d:'五支試管，五種顏色。蓋子都鎖死了'}});
 export const STUDYP=.006;
+
+// ================= 7.1 迫擊炮、新家具 =================
+BUILD.mortar={n:'迫擊炮',d:'只能放在頂樓。從上往下看著瞄準，打一發要裝彈 5 秒，爆炸範圍跟手榴彈差不多',cost:{metal:14,parts:5,wood:4},hp:320,block:1,s:[1.1,1.3],m:'mortar',k:'防禦',roof:1,lv:3};
+Object.assign(ITEMS,{mshl:{n:'迫擊炮彈',w:1.6,cat:'彈藥',p:38,i:'mshl',d:'頂樓的迫擊炮用的。放在背包或家裡的櫃子都能用'}});
+RECIPES.push({id:'mshl',q:2,n:'迫擊炮彈 ×2',c:{metal:2,powder:4,parts:1},k:'彈藥',lv:['mech',2]});
+Object.assign(FT,{
+ n_mass:{n:'按摩椅',m:'n_mass',play:'mass',sit:1,dis:{metal:3,parts:3,lthr:1},wt:38},n_tub:{n:'木桶澡盆',m:'n_tub',play:'tub',dis:{wood:6,metal:1},wt:34},n_med:{n:'休養床',m:'n_med',play:'med',sleep:1.05,dis:{metal:5,cloth:3},wt:34},n_yoga:{n:'瑜珈墊',m:'n_yoga',play:'yoga',trn:'fit',flat:1,dis:{cloth:2},wt:3},n_study:{n:'讀書桌',m:'n_study',play:'study',c:'books',cap:20,dis:{wood:5},wt:26},n_dart:{n:'飛鏢靶',m:'n_dart',play:'dart',trn:'gun',dis:{wood:3},wt:14},n_cafe:{n:'咖啡機',m:'n_cafe',play:'cafe',c:'trash',cap:15,dis:{wood:3,parts:3},wt:30},n_tele:{n:'望遠鏡',m:'n_tele',play:'tele',dis:{metal:2,glassp:2},wt:12},n_hamm:{n:'吊床',m:'n_hamm',sleep:.85,sit:1,dis:{wood:3,cloth:3},wt:16},n_juke:{n:'點唱機',m:'n_juke',play:'juke',dis:{wood:3,parts:4},wt:44},n_rep:{n:'武器維修台',m:'n_rep',play:'rep',c:'tool',cap:30,dis:{wood:5,metal:3},wt:40},n_bbq:{n:'烤肉架',m:'n_bbq',cook:1,fire:1,dis:{metal:4},wt:16}});
+Object.assign(FMK,{n_mass:{c:{metal:4,parts:5,lthr:3,cloth:3},lv:3,k:'坐臥'},n_hamm:{c:{wood:5,cloth:5,rope:3},lv:1,k:'坐臥'},n_med:{c:{metal:6,cloth:5},lv:2,k:'坐臥'},n_tub:{c:{wood:10,metal:2,nails:8},lv:2,k:'坐臥'},n_yoga:{c:{cloth:4},k:'鍛鍊'},n_dart:{c:{wood:4,nails:4,cloth:1},lv:1,k:'鍛鍊'},n_study:{c:{wood:8,nails:10,parts:1},lv:2,k:'工作'},n_rep:{c:{wood:7,nails:10,metal:5},lv:2,k:'工作'},n_cafe:{c:{wood:4,metal:3,parts:4},lv:2,k:'工作'},n_bbq:{c:{metal:6,wire:1},lv:1,k:'工作'},n_tele:{c:{metal:4,glassp:4,parts:1},lv:2,k:'擺設'},n_juke:{c:{wood:5,parts:6,glassp:2},lv:3,k:'擺設'}});
+SEAT.n_mass={h:.45,f:.22,s:[0]};SEAT.n_hamm={h:.55,f:.1,s:[0]};Object.assign(LAY,{n_med:[0,0,.62,0],n_hamm:[0,0,.52,0],bpres:[0,.3,.5,0]});

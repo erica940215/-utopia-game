@@ -1,7 +1,7 @@
 // 站著的路人：魚市的攤販、水族館的遊客。只在每台電腦上演，不會走遠
 import {A,T} from './assets.js';
 import {X,isPhone} from './gfx.js';
-import {G,rn,pick,angd} from './actors.js';
+import {G,rn,pick,angd,dP} from './actors.js';
 import {character} from './assets.js';
 import {look} from './folk.js';
 import {bldAt} from './stream.js';
@@ -9,6 +9,6 @@ export class Man{constructor(o){const k=this.k=character(A.chars.geo[o.v]?o.v:'z
  go(n){if(this.n===n||!A.clips[n])return;this.n=n;const a=this.k.act(n);a.reset().play();if(this.a)this.a.crossFadeTo(a,.3,false);this.a=a}
  say2(t,s=4.2){this.say={t,u:performance.now()+s*1000};this.go('Idle_Talking_Loop');this.t=s}
  face(p){this.tr=Math.atan2(p.x-this.x,p.z-this.z);this.ft=5}
- update(dt){const P=G.P,d=Math.hypot(this.x-P.x,this.z-P.z),v=d<46&&(!bldAt(this.x,this.z)||bldAt(this.x,this.z)===bldAt(P.x,P.z)||d<16);this.root.visible=v;if(!v)return;if((this.t-=dt)<0){this.t=rn(5,13);this.go(pick(this.o.cs||['Idle_Loop','Idle_FoldArms_Loop','Idle_Loop','Idle_Talking_Loop']))}const r=(this.ft=(this.ft||0)-dt)>0?this.tr:this.r0;this.ry+=angd(this.ry,r)*Math.min(1,dt*4);this.sk+=dt;if(d<18||G.tick%3==0){this.k.mixer.update(Math.min(.2,this.sk));this.sk=0}this.root.position.set(this.x,this.y??G.gy?.(this.x,this.z)??0,this.z);this.root.rotation.y=this.ry}
+ update(dt){const P=G.P,d=dP(this.x,this.z),v=d<46&&(!bldAt(this.x,this.z)||bldAt(this.x,this.z)===bldAt(P.x,P.z)||d<16);this.root.visible=v;if(!v)return;if((this.t-=dt)<0){this.t=rn(5,13);this.go(pick(this.o.cs||['Idle_Loop','Idle_FoldArms_Loop','Idle_Loop','Idle_Talking_Loop']))}const r=(this.ft=(this.ft||0)-dt)>0?this.tr:this.r0;this.ry+=angd(this.ry,r)*Math.min(1,dt*4);this.sk+=dt;if(d<18||G.tick%3==0){this.k.mixer.update(Math.min(.2,this.sk));this.sk=0}this.root.position.set(this.x,this.y??G.gy?.(this.x,this.z)??0,this.z);this.root.rotation.y=this.ry}
  kill(){this.lk.off?.();this.root.removeFromParent();this.k.mesh.skeleton.dispose()}}
 export const lines=L=>{const o=[],t=performance.now();for(const m of L)if(m.say?.u>t&&m.root.visible)o.push([m.x,2.05,m.z,m.say.t,0]);return o};

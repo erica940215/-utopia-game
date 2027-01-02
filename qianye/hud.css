@@ -115,3 +115,9 @@ body.film #hud,body.film #toasts,body.film #banner,body.film #down{visibility:hi
 body.bossing #sgc{top:62px}
 body.film canvas.ov,body.film #ov{visibility:hidden}
 @media (max-width:620px) and (orientation:portrait){#sgc{top:calc(env(safe-area-inset-top,0px) + 148px);left:12px;transform:none}body.bossing #sgc{top:calc(env(safe-area-inset-top,0px) + 168px)}}
+
+/* 7.1 操作迫擊炮：下面的快捷列、彈藥收起來，不擋落點 */
+.mor #hb,.mor #wpn,.mor #guide,.mor #obj,.mor #rol{display:none}
+body.mor #prompt{bottom:calc(14px + var(--sb))}
+body.touch.mor #prompt{bottom:calc(10px + var(--sb));max-width:46vw}
+.mor #pad button:not(.fire){display:none!important}
