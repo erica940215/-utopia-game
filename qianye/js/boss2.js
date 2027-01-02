@@ -36,7 +36,7 @@ const TN_=[];mrx.tent=m=>{tele(m.x,m.z,m.r,m.t,{c:0xb0e04a,fn(){const o=mesh('pb
 
 // ---- 換位置：燈塔的霧、小丑的煙
 mrx.blink=(m,z)=>{for(const[x,y]of[[m.x0,m.z0],[m.x,m.z]])for(let i=0;i<(isPhone?6:12);i++)puff(x+rn(-.7,.7),rn(.2,2.2),y+rn(-.7,.7),{vy:rn(.2,1),c:m.c||0xd8dcd8,a:.6,s0:.6,s1:2.2,life:rn(.6,1.1),drag:1});sfx('hiss',.6,1.5,m.x,m.z);if(z){z.x=m.x;z.z=m.z;z.nb?.clear?.()}};
-mrx.ph2=(m,z)=>{if(z)z.ph2=1;sfx(m.big?'roar1':'roar2',1,.85,m.x,m.z);sfx('boss',.7,.8,m.x,m.z);const d=Math.hypot(G.P.x-m.x,G.P.z-m.z);X.shake=Math.max(X.shake,d<34?.7:0);for(let i=0;i<3;i++)puff(m.x,1.4+i*.6,m.z,{c:0xff3a1a,a:.5,s0:.8,s1:8+i*3,life:.6+i*.15,add:true});for(let i=0;i<(isPhone?8:16);i++){const a=i*.39;puff(m.x,.3,m.z,{vx:sn(a)*8,vz:cs(a)*8,vy:rn(.3,1.5),c:0x8a2a1a,a:.6,s0:.4,s1:1.4,life:.6,drag:3})}if(d<44&&z){const e=DEF.find(q=>q.id==z.t.bid);g.ui_.banner((z.nm||z.t.n)+'：第二階段',e?.t2||(z.t.bid=='echo'?'牠會連開兩輪。看到紅線就一直閃':'砸地會有震波，還會叫幫手'),true,2000)}};
+mrx.ph2=(m,z)=>{if(z)z.ph2=1;sfx(m.big?'roar1':'roar2',1,.85,m.x,m.z);sfx('boss',.7,.8,m.x,m.z);const d=Math.hypot(G.P.x-m.x,G.P.z-m.z);X.shake=Math.max(X.shake,d<34?.7:0);for(let i=0;i<3;i++)puff(m.x,1.4+i*.6,m.z,{c:0xff3a1a,a:.5,s0:.8,s1:8+i*3,life:.6+i*.15,add:true});for(let i=0;i<(isPhone?8:16);i++){const a=i*.39;puff(m.x,.3,m.z,{vx:sn(a)*8,vz:cs(a)*8,vy:rn(.3,1.5),c:0x8a2a1a,a:.6,s0:.4,s1:1.4,life:.6,drag:3})}if(d<44&&z){const e=DEF.find(q=>q.id==z.t.bid);g.ui_.banner((z.nm||z.t.n)+'：第二階段',z.t.p2?'丟得更快，每一灘也更大':e?.t2||(z.t.bid=='echo'?'牠會連開兩輪。看到紅線就一直閃':'砸地會有震波，還會叫幫手'),true,2000)}};
 
 // ---- 每一格：震波往外跑、觸手收回去、第二階段的紅光
 let aT=0;

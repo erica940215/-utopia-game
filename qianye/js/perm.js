@@ -31,6 +31,6 @@ export function wake(){const S=G.S,P=G.P,easy=S.diff==3||!!G.sg,rs=Cp.at(),H=rs.
  // 醒來的地方要是安全的
  const far=(x,z)=>Math.hypot(Math.max(0,H.x0-x,x-H.x1),Math.max(0,H.z0-z,z-H.z1))> (G.sg?0:26);if(G.sg)P.inv=5;else for(let i=G.mz.length-1;i>=0;i--)if(!far(G.mz[i].x,G.mz[i].z))G.mz.splice(i,1);if(!G.sg)for(let i=G.Z.length-1;i>=0;i--){const z=G.Z[i];if(!far(z.x,z.z)){z.remove();G.Z.splice(i,1)}}
  if(Gd.blocked(P.x,P.z)){const q=L.spot(P.x,P.z,.4,4);if(q){P.x=q[0];P.z=q[1]}}
- S.inf=0;S.abx=0;S.flags.fev=0;S.wounds=[];S.hp=Math.round(g.maxHp()*(easy?.9:.6));S.st=100;S.en=Math.max(S.en,55);S.food=Math.max(S.food,45);S.water=Math.max(S.water,45);S.mood=Math.max(25,S.mood-(easy?0:12));S.falls=(S.falls||0)+1;S.why=null;
+ S.inf=0;S.abx=0;S.flags.fev=0;S.wounds=[];S.fallk=0;S.hp=Math.round(g.maxHp()*(easy?.9:.6));S.st=100;S.en=Math.max(S.en,55);S.food=Math.max(S.food,45);S.water=Math.max(S.water,45);S.mood=Math.max(25,S.mood-(easy?0:12));S.falls=(S.falls||0)+1;S.why=null;
  P.dead=false;P.one=null;P.inv=G.sg?6:4;P.setW();if(lost)S.way={x:at.x,z:at.z};S.log.push([Math.max(0,S.day),`你倒下了。${Math.round((to-t0)/60)?`${Math.round((to-t0)/60)} 個小時後，`:''}你在${rs.n}醒來。`]);
  G.ui.fade(false);G.ui.hud();G.ui.carUI();G.ui.banner(`在${rs.n}醒來`,G.sg?'爆發夜裡倒下不會掉東西，繼續守':easy?'輕鬆難度，身上的東西都還在':lost?sw?`東西掉在倒下的地方，跟著白色箭頭可以撿回來。${WEAPONS[sw.id].n}被「你的影子」拿走了`:'身上的東西掉在倒下的地方，跟著白色箭頭可以撿回來':'');g.save()}

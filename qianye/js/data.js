@@ -83,7 +83,7 @@ export const ZT={
  rat:{n:'感染老鼠',hp:1,spd:4.3,dmg:3.4,rate:1.25,v:['rat'],s:.3,rat:1,xp:.5},
 };
 // 聲音傳多遠（乘在原本的公尺數上）。喇叭、爆炸、誘餌照舊
-export const VERS='6.1';// 標題畫面上的版本
+export const VERS='7.0';// 標題畫面上的版本
 export const NZK={step:.8,hit:.8,build:.8,hammer:.8,bang:.85,break:.85,glass:.85,voice:.8,gun:.9,car:.88,crash:.9};
 export const HORDES=[{day:3,n:'便利街屍群',size:18,mix:{walker:9,runner:1}},{day:5,n:'地鐵站屍群',size:26,mix:{walker:8,runner:2}},{day:7,n:'體育館屍群',size:36,mix:{walker:7,runner:2,brute:1}},{day:9,n:'高速公路屍群',size:44,mix:{walker:6,runner:2,armor:2,scream:1}},{day:11,n:'市政廳屍群',size:50,mix:{walker:6,runner:3,armor:2,brute:1,scream:1}},{day:14,n:'百萬屍潮',size:68,mix:{walker:6,runner:3,armor:3,brute:2,scream:1},boss:1}];
 export const PERKS={money:{n:'先見之明',d:'開局多 $400',max:5,c:3},pack:{n:'負重訓練',d:'背包多背 4 公斤',max:4,c:2},gun:{n:'射擊記憶',d:'槍械傷害 +8%，開局射擊技能 +1',max:4,c:3},hand:{n:'工兵本能',d:'建造省 8% 材料，開局木工、機械 +1',max:4,c:3},body:{n:'老兵體魄',d:'生命上限 +10，耐力消耗 -6%',max:5,c:2},immune:{n:'抗體',d:'被咬後感染機率 -12%，惡化變慢',max:4,c:4},clue:{n:'記得的地方',d:'開局就知道 2 個藏匿點的位置',max:3,c:3},gear:{n:'床底的箱子',d:'開局帶手槍和 48 發子彈，再升一級換成霰彈槍',max:2,c:5}};
@@ -1018,7 +1018,7 @@ export const bpOk=k=>!!G_bp.f?.()?.['bp_'+k];export const G_bp={f:null};
 // 每種地方翻到圖紙的機率。軍營、槍店、獵人用品店特別高
 export const BPR={armory:.13,guns:.13,army:.16,ammo:.08,mini:.1,vault:.15,elecs:.025,tools:.03,hard:.02,ware:.02,labs:.02,prisn:.05,corpse:.006,garage:.02,stash:.05,sdep:.05};
 const BPT=BPW.map(k=>[k,1/(.5+(WEAPONS[k].p||1500)/900)]);
-export const bpRoll=(tb,R)=>{const p=BPR[tb]??.012;if(R()>=p)return null;const mil=tb=='army'||tb=='armory'||tb=='guns'||tb=='ammo',L=BPT.filter(e=>!mil||WEAPONS[e[0]].t=='gun');let r=R()*L.reduce((a,e)=>a+e[1],0);for(const e of L){r-=e[1];if(r<=0)return'bp_'+e[0]}return'bp_'+L[0][0]};
+export const bpRoll=(tb,R)=>{const p=BPR[tb]??.012;if(R()>=p)return null;const mil=tb=='army'||tb=='armory'||tb=='guns'||tb=='ammo'||tb=='polarm'||tb=='polamm',L=BPT.filter(e=>!mil||WEAPONS[e[0]].t=='gun');let r=R()*L.reduce((a,e)=>a+e[1],0);for(const e of L){r-=e[1];if(r<=0)return'bp_'+e[0]}return'bp_'+L[0][0]};
 // 6.0 帳篷、信標
 Object.assign(ITEMS,{tent:{n:'帳篷',w:5,cat:'工具',p:120,i:'camptentb',use:1,d:'搭在野外，可以放東西、睡覺、煮東西、當製作台，也能當重生點。不會被破壞，用完收回來'},beacon:{n:'庇護所信標',w:4,cat:'工具',p:160,i:'campbcn',use:1,d:'走進一棟野外的房子再放。那棟房子會變成你的第二個家，物資不再刷新。一次只能放一個，可以收回來'}});
 RECIPES.push({id:'tent',q:1,n:'帳篷',c:{cloth:3,wood:3,metal:3,nails:3},k:'裝備'},{id:'beacon',q:1,n:'庇護所信標',c:{parts:3,metal:10,nails:4},k:'裝備'});
@@ -1026,3 +1026,31 @@ RECIPES.push({id:'tent',q:1,n:'帳篷',c:{cloth:3,wood:3,metal:3,nails:3},k:'裝
 ZT.b_wal={n:'防線',hp:14300,spd:1.75,dmg:60,rate:1.8,v:['z5'],s:3.35,fat:1.22,arm:.2,boss:1,bid:'wal',big:1,xp:400,att:'Sword_Attack',wear:[['Chest','wl_chest',0,1.3,.02,0,0,0,1.08],['Chest','wl_back',0,1.3,0,0,0,0,1],['Head','wl_head',0,1.66,.03,0,0,0,1.02],['UpperArmL','wl_sho',.24,1.44,0,0,0,-.3,1],['UpperArmR','wl_sho',-.24,1.44,0,0,0,.3,1],['HandR','wl_fist',-.76,1.32,.03,0,0,0,1.05],['HandL','wl_fist',.76,1.32,.03,0,0,0,1.05],['UpperLegL','wl_leg',.11,.72,.02,0,0,0,.8],['UpperLegR','wl_leg',-.11,.72,.02,0,0,0,.8]]};
 WEAPONS.beam={n:'鋼樑',t:'melee',dmg:158,rate:1.28,range:2.5,arc:1.85,w:7,m:'beamw',dur:600,sta:11,bl:1,mx:4,d:'從「防線」身上拆下來的工字鋼。一揮就是一整排，只有死守成功的人拿得到'};
 Object.assign(ITEMS,{wlbdg:{n:'防線徽章',w:0,cat:'收藏',p:900,i:'wlbadge',one:1,d:'死守到最後的人才有。帶在身上：血量上限 +20，家裡的門窗受到的傷害少兩成'}});
+
+// ================= 7.0 樓上：新家具、新物品、新的殭屍和頭目 =================
+Object.assign(FT,{pvl:{n:'警用裝備櫃',m:'locker',c:'polarm',cap:60,dis:{metal:2}},pvb:{n:'警用彈藥箱',m:'crate',c:'polamm',cap:60}});
+
+LOOT.polarm={n:[3,5],t:[['w:pistol',3,1,1],['w:shotgun',3,1,1],['w:smg',2.2,1,1],['w:rifle',1.4,1,1],['w:baton',2,1,1],['w:shieldw',1,1,1],['w:taser',1.4,1,1],['kevlar',.9,1,1],['vest',1.6,1,1],['helm',1.6,1,1],['a9',4,20,50],['a12',3,8,20],['a556',2.4,20,50],['smokeb',1.6,1,2],['flashb',1.6,1,2],['medk',.6,1,1]]};
+LOOT.polamm={n:[3,5],t:[['a9',5,30,80],['a12',5,10,28],['a556',4,20,60],['a308',2,8,18],['powder',5,3,8],['gren',1.6,1,2],['smokeb',2.4,1,3],['flashb',2.4,1,3],['flare',1.6,1,3]]};
+Object.assign(BPR,{polarm:.2,polamm:.08});
+
+// 學校二樓的學生、警局二樓拿槍的員警
+Object.assign(ZT,{
+ stud:{n:'發狂的學生',d:'只在學校二樓。跑得快、出手也快，不過血少、打人不痛。守住門口一隻一隻打',hp:40,spd:3.75,dmg:4,rate:.48,v:['zb2','zb3'],s:.94,run:1,mut:1,xp:4,wear:[['Chest','pack',0,1.13,-.2,0,PI_,0,.66]]},
+ zgun:{n:'持槍員警',d:'只在警局二樓。舉槍時地上會亮一條紅線，馬上離開那條線，或躲到牆後',hp:120,spd:1.2,dmg:9,rate:1.3,v:['zswat'],s:1.04,arm:.15,ai:1,mut:1,xp:7,drop:'tag',wear:[['HandR','smg',-.77,1.3,.05,-1.57,0,PI_,1.1]],lt:[['a9',.7,8,24],['a556',.3,8,20],['w:smg:60',.05,1,1],['w:pistol:60',.08,1,1]]}
+});
+// 學校一樓、警局牢房、恆生大樓二到十樓。大樓的基準是血 1750、傷害 22；3、6、9 樓 +10%、+20%、+30%，博士 +50%。pk 是招式的傷害倍率
+{const B=(k,n,v,s,o)=>{const q=o.q||1;delete o.q;ZT['b_'+k]={n,hp:Math.round(1750*q),dmg:+(22*q).toFixed(1),pk:q,spd:1.5,rate:1.4,v:[v],s,boss:1,bid:k,xp:Math.round(44*q),att:'Punch_Cross',...o}};
+B('tea','教師','zb11',1.26,{hp:1020,dmg:13,pk:1,xp:26,spd:1.45,att:'Sword_Attack',wear:[['Head','lb_glas',0,1.63,.13,0,0,0,1],['Chest','lb_tie',0,1.25,.0,0,0,0,1],['HandR','lb_ptr',-.75,1.3,.1,1.57,0,0,1]]});
+B('pri','囚犯','zb4',1.5,{hp:2050,dmg:26,pk:1.05,xp:48,spd:1.95,fat:1.14,wear:[['LowerArmR','lb_cuff',-.66,1.31,.0,0,0,0,1],['LowerArmL','lb_cuff',.66,1.31,.0,0,0,0,1],['Neck','lb_neck',0,1.47,.0,0,0,0,1],['Chest','lb_num',0,1.27,.0,0,0,0,1]]});
+B('l2','保全主任','zb9',1.42,{spd:1.5,arm:.18,drop:'tag',att:'Sword_Attack',wear:[['Head','lb_gcap',0,1.66,.03,0,0,0,1],['Torso','lb_vest',0,1.24,0,0,0,0,1],['HandR','lb_zap',-.75,1.3,.1,1.57,0,0,1.1]]});
+B('l3','藤蔓園丁','zb10',1.5,{q:1.1,spd:1.2,fat:1.08,att:'Zombie_Scratch',wear:[['Head','lb_flow',0,1.7,.0,0,0,0,1.1],['Chest','lb_vine',0,1.24,0,0,0,0,1]]});
+B('l4','馴獸員','zb7',1.42,{spd:1.75,att:'Sword_Attack',wear:[['Head','lb_bone',0,1.62,.03,0,0,0,1.1],['Chest','lb_cage',0,1.22,0,0,0,0,1],['HandR','lb_whip',-.75,1.3,.1,1.57,0,0,1]]});
+B('l5','冷凍技師','zhaz',1.46,{spd:1.3,wear:[['Chest','lb_icet',0,1.2,0,0,0,0,1],['Chest','lb_ice',0,1.24,0,0,0,0,1],['HandR','lb_icen',-.75,1.3,.1,1.57,0,0,1.15]]});
+B('l6','電機工程師','zb10',1.52,{q:1.2,spd:1.4,fat:1.06,wear:[['Head','lb_eelm',0,1.66,.03,0,0,0,1],['Chest','lb_coil',0,1.22,0,0,0,0,1],['HandR','lb_clmp',-.75,1.3,.1,1.57,0,0,1.1],['HandL','lb_clmp',.75,1.3,.1,1.57,0,0,1.1]]});
+B('l7','零號病人','zb1',1.34,{spd:3.1,rate:.9,run:1,att:'Zombie_Scratch',wear:[['Head','lb_muzz',0,1.6,.02,0,0,0,1],['Chest','lb_strp',0,1.24,0,0,0,0,1],['Chest','lb_iv',0,1.2,0,0,0,0,1]]});
+B('l8','系統管理員','zb6',1.4,{spd:1.45,wear:[['Head','lb_vr',0,1.64,.03,0,0,0,1],['Chest','lb_rack',0,1.2,0,0,0,0,1]]});
+B('l9','基因兵器','ztnk',1.72,{q:1.3,spd:1.7,fat:1.1,arm:.12,rate:1.6,att:'Sword_Attack',wear:[['Chest','lb_spin',0,1.25,0,0,0,0,1],['Chest','lb_heart',0,1.27,.03,0,0,0,1],['HandL','lb_claw',.8,1.31,.05,1.57,0,-.5,1.1]]});
+B('l10','博士','zb8',1.56,{q:1.5,spd:1.4,p2:.6,drop:'tag',wear:[['Head','lb_gogg',0,1.63,.02,0,0,0,1],['Chest','lb_vial',0,1.2,0,0,0,0,1],['Hips','lb_coat',0,.98,0,0,0,0,1],['HandR','lb_syr',-.75,1.3,.1,1.57,0,0,1.15]]});}
+Object.assign(ITEMS,{studyb:{n:'學習書',w:.8,cat:'書',p:160,i:'studyb',use:1,d:'只有在學校找得到。讀完會出現三項技能讓你挑一項，直接升 1 到 3 級。看完就沒了'},tr_l10:{n:'博士的毒液架',w:1,cat:'收藏',i:'tr_l10',one:1,d:'五支試管，五種顏色。蓋子都鎖死了'}});
+export const STUDYP=.006;

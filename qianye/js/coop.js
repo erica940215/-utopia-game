@@ -1,5 +1,6 @@
 // 多人模式：最多十個人在同一座小鎮。房主在中間，隊友只和房主連線，由房主轉給其他隊友。
 // 房主的裝置算殭屍、時間、車流；每個人自己算自己的角色和正在開的車；門窗、櫃子、蓋的東西用「差異」同步。
+import * as Ac_ from './acts.js';
 import {A,T,prop} from './assets.js';
 import {X,fx} from './gfx.js';
 import {G,Player,Zombie,rn,clamp,gain,blast,burn,lvl,mates,people,shotSnd,eqv,KN} from './actors.js';
@@ -35,6 +36,7 @@ import {sfx,music} from './sfx.js';
 import * as Cl from './cloud.js';
 import * as Cp from './camp.js';
 import * as Rb from './rebuild.js';
+import * as Fl from './flr.js';
 import {Link,Room,Track,myId,MAXG} from './net.js';
 import {RX} from './bus.js';
 export const MAX=MAXG+1;
@@ -105,7 +107,7 @@ function diff(l,s,ks,B){const h=l.SH[s],CH=l.CH,out=[];for(const k of ks){if(HO(
 const HO=(s,k)=>s=='fam'||s=='fz'||s=='j'&&/^(mk|fr|fq|fl|dog|bc|rv|v7)$/.test(k);
 let opv=0,opm=null,prm=null,fem=null;
 const AP={
- ops(k,v){if(!opm||opv!==TN.sv){opv=TN.sv;opm=new Map();for(const b of TN.blds)for(const o of b.ops)opm.set(o.id,o)}const o=opm.get(k);if(!o||!v)return;const was=[o.hp,o.open,o.glass,o.gone,o.lvl];G.S.ops[k]=v;o.lvl=v[1];o.open=!!v[2];o.lock=!!v[3];o.curt=!!v[4];o.glass=!!v[5];o.gone=!!v[6];o.hp=v[0];const near=Math.hypot(o.x-G.P.x,o.z-G.P.z)<40;O.syncOp(o,false);if(!near)return;
+ ops(k,v){if(!opm||opv!==TN.sv){opv=TN.sv;opm=new Map();for(const b of[...TN.blds,...TN.flr.map(f=>f.b)])for(const o of b.ops)opm.set(o.id,o)}const o=opm.get(k);if(!o||!v)return;const was=[o.hp,o.open,o.glass,o.gone,o.lvl];G.S.ops[k]=v;o.lvl=v[1];o.open=!!v[2];o.lock=!!v[3];o.curt=!!v[4];o.glass=!!v[5];o.gone=!!v[6];o.hp=v[0];const near=Math.hypot(o.x-G.P.x,o.z-G.P.z)<40;O.syncOp(o,false);if(!near)return;
   if(o.k=='win'&&was[2]&&!o.glass||!was[3]&&o.gone){sfx(o.k=='win'?'glass1':o.steel||o.gar?'metal1':'wood1',1,.9,o.x,o.z);O.shards(o);if(o.b.own&&o.hp<=0){G.say(`${o.name}被攻破了！`,1);X.shake=.3}}else if(o.hp<was[0]-1&&o.lvl==was[4]){o.shk=.15;sfx(o.k=='win'&&!o.lvl?'glass2':o.steel||o.gar||o.lvl>2?'metal2':'wood'+(1+(Math.random()*3|0)),.5,rn(.85,1.1),o.x,o.z)}else if(o.lvl>was[4])sfx('build',.6,1,o.x,o.z);else if(o.open!==was[1])sfx(o.gar?'metal1':o.open?'door1':'door2',.5,1,o.x,o.z)},
  gone(k,v){const f=TN.fur.get(k);if(v&&f&&!f.gone)O.dropFur(f);if(v)G.S.gone[k]=v},
  fen(k,v){if(!fem)fem=new Map(TN.fences.map(f=>[String(f.id),f]));const f=fem.get(String(k));if(v&&f&&!f.dead)O.breakFence(f,Math.hypot(f.x-G.P.x,f.z-G.P.z)>40);G.S.fen[k]=v},
@@ -192,7 +194,7 @@ const EV={
  cr(m){if(G.ride?.id!==m.c)return;G.P.inv=0;G.P.hurt(m.d*.7,G.P.x,G.P.z,'crash')},
  cs(m){const c=G.drv;if(!c||c.id!==m.c)return;if(m.h<c.hp)c.hp=m.h;if(m.g<c.glass){c.glass=m.g;sfx('glass1',.8);if(!c.glass)G.say('車窗全破了，牠們抓得到你！',1)}X.shake=Math.max(X.shake,.06);sfx('metal2',.5,rn(.8,1.1),c.x,c.z);if(c.hp<=0&&c.on){c.on=false;G.say('車子被打壞了！',1)}},
  hn(m){sfx('horn',.9,m.m>1.5?.7:1,m.x,m.z)},he(m){G.heli={t:34,a:m.a}},
- ct(m,M){G.count=75;G.say((M?M.nm:'隊友')+'啟動了炸彈！75 秒內離開大樓！',1);sfx('siren',.7)},
+ ct(m,M){G.count=Ac_.CT;G.S.flags.lab6=1;Ac_.armed()},
  win(m){G.win=null;G.count=0;if(m.w=='evac'&&G.evac){G.evac.h?.removeFromParent();const i=G.lamps.indexOf(G.evac.l);if(i>=0)G.lamps.splice(i,1);G.evac=null}rise(true);ui().close();ui().ending(m.w)},goon(){ui().goOn()},
  // 隊友打到殭屍
  zh(m,M){const z=N.byZ(m.i);if(!z||!M)return;z.by=M.id;if(z.mode<2)z.tg=M;z.damage(m.d,m.x,m.z,m.k,m.c);if(!z.dead)z.by=0},
@@ -220,7 +222,7 @@ function drop(M){offCar(M);M.car=null;M.bye();const i=G.mates.indexOf(M);if(i>=0
 
 // ---- 倒下、扶起、在家醒來
 function down(){sfx('sting',.8);N.dn={t:45};document.querySelector('#down').hidden=false}
-function rise(q){if(!N.dn&&!G.P.dead)return;N.dn=null;document.querySelector('#down').hidden=true;const P=G.P,S=G.S;P.dead=false;P.one=null;P.inv=2.5;S.hp=Math.max(S.hp,35+(G.sg&&!q?50:0));for(const w of S.wounds){w.band=1;w.b=0}if(S.inf>=60)S.inf=55;S.food=Math.max(S.food,18);S.water=Math.max(S.water,18);S.st=50;ui().hud()}
+function rise(q){if(!N.dn&&!G.P.dead)return;N.dn=null;document.querySelector('#down').hidden=true;const P=G.P,S=G.S;P.dead=false;P.one=null;P.inv=2.5;S.hp=Math.max(S.hp,35+(G.sg&&!q?50:0));for(const w of S.wounds){w.band=1;w.b=0}if(S.inf>=60)S.inf=55;S.food=Math.max(S.food,18);S.water=Math.max(S.water,18);S.st=50;if(S.fallk){S.fallk=0;if(!q)Fl.brk(1)}ui().hud()}
 function respawn(){if(G.sg){/* 爆發夜：身上的東西都留著，也沒有影子 */const P=G.P,S=G.S,s=Cp.at();rise(true);S.hp=Math.round(g.maxHp()*.8);S.wounds=[];S.inf=Math.min(S.inf,20);P.x=s.x;P.z=s.z;P.vx=P.vz=0;P.inv=6;Sw.sync();ui().fade(true,'……');setTimeout(()=>ui().fade(false),900);ui().banner(`在${s.n}醒來`,'爆發夜裡倒下不會掉東西，繼續守');return}G.hooks.nw?.('fall');const P=G.P,S=G.S,it={...S.inv},sw=Ec.shadow(S.diff==3);for(const w of S.weps){if(w===sw)continue;const k=D.wkey(w);it[k]=(it[k]||0)+1;const am=WEAPONS[w.id].ammo;if(am&&w.mag)it[am]=(it[am]||0)+w.mag}if(Object.keys(it).length)g.dropAt(P.x,P.z,it).me=1;S.inv={};S.weps=[];S.cur=-1;P.setW();rise(true);S.inf=0;S.wounds=[];S.hp=60;S.en=Math.max(S.en,40);S.food=Math.max(S.food,40);S.water=Math.max(S.water,40);S.mood=Math.max(15,S.mood-20);const s=Cp.at();P.x=s.x;P.z=s.z;P.vx=P.vz=0;Sw.sync();ui().fade(true,'……');setTimeout(()=>ui().fade(false),900);ui().banner(`在${s.n}醒來`,sw?`東西掉在倒下的地方，${WEAPONS[sw.id].n}被你的影子拿走了`:'身上的東西掉在倒下的地方')}
 
 // ---- 掛進主迴圈

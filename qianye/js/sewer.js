@@ -3,7 +3,7 @@
 import {A,T,U,Batch,surf,prop} from './assets.js';
 import {X,softEdge,CUT,cutMat,cutIn,cutProp,camera,fx,puff,isPhone,calm} from './gfx.js';
 import {G,rn,pick,clamp,people,nearP,minD,late,gain,lvl} from './actors.js';
-import {TS,TN,Gd,W,H,UZ,GH,CW,CH,P as BP,GX,GZ,OX,OW,roadV,roadH} from './town.js';
+import {TS,TN,Gd,W,H,UZ,GH,FZ,gz,flAt,isF,CW,CH,P as BP,GX,GZ,OX,OW,roadV,roadH} from './town.js';
 import {ST,stream,innTick} from './stream.js';
 import * as O from './ops.js';
 import * as g from './game.js';
@@ -15,9 +15,9 @@ const say=(t,b)=>G.say(t,b);
 const C=new Uint8Array(W*H);
 export const cell=(x,z)=>{x=Math.floor(x);z=Math.floor(z);return x<0||z<0||x>=W||z>=H?0:C[z*W+x]};
 export const UZ_=UZ;
-export const isU=z=>z>UZ-2;// 這個 z 是不是在下水道
-export const fz=z=>z>UZ-2?z-UZ:z;// 換算成地圖上的位置
-export const lz=z=>fz(z)+(isU(G.P.z)?UZ:0);// 換到我這一層
+export const isU=z=>z>UZ-2&&z<FZ-2;// 這個 z 是不是在下水道
+export const fz=(z,x=G.P.x)=>gz(x,z);// 換算成地圖上的位置
+export const lz=(z,x)=>fz(z,x)+(isU(G.P.z)?UZ:isF(G.P.z)?flAt(G.P.x,G.P.z)?.dz||0:0);// 換到我這一層
 let sd=1;const rnd=()=>{sd=(sd*16807)%2147483647;return(sd-1)/2147483646},rr=(a,b)=>a+rnd()*(b-a),ri=(a,b)=>Math.floor(rr(a,b+1)),rp=a=>a[Math.floor(rnd()*a.length)];
 export let MH=[],SG=[],RM=[],LP=[];let BRG=[],DC=[],CT=[],PP=[],WL=[],genned=false;
 const byC=new Map(),ty=v=>v>4?v:1;
@@ -149,11 +149,11 @@ export const covered=m=>G.cars.some(c=>!c.ai&&Math.hypot(c.x-m.x,c.z-m.z)<c.hl+.
 export const nearMH=(x,z,r=1e9,f)=>{let b=null,m=r;for(const e of MH){if(f&&!f(e))continue;const d=Math.hypot(e.x-x,e.z-z);if(d<m){m=d;b=e}}return b};
 let mvg=0;export function travel(m,dn){const P=G.P,S=G.S;if(mvg)return;mvg=1;P.halt?.();G.ui.fade(true,dn?'爬下去……':'爬上去……');sfx('metal3',.4,.8);setTimeout(()=>sfx('metal3',.35,.95),260);setTimeout(()=>{mvg=0;if(G.S!==S||P!==G.P||P.dead){G.ui.fade(false);return}const o=m.s.ax?[-.35,0]:[0,.35];P.stand();P.x=m.x+o[0];P.z=m.z+o[1]+(dn?UZ:0);P.vx=P.vz=0;P.ry=m.s.ax?-HP:0;P.inv=Math.max(P.inv,1.6);layer(true);if(dn)G.hooks.nw?.('sewer');if(dn&&!S.flags.sw1){S.flags.sw1=1;S.log.push([Math.max(0,S.day),'你掀開人孔蓋，爬進下水道。它就在馬路正下方，通到整座小鎮。']);G.ui.banner('下水道','就在馬路正下方，能走到小鎮的每個地方。裡面有老鼠')}G.ui.fade(false);if(G.sv!=null)G.sv=10},430)}
 // 換層時：切換畫面
-function layer(snap,sf){const u=G.un=isU(G.P.z);if(was===u&&!snap)return;const ch=was!==u;was=u;if(!ST.root)return;ST.root.visible=!u;root.visible=u;holes.visible=!u;Bm.showTop(!u);fx.clear();X.shd(1);const bm=u?Bm.view(root,1):null;if(!u)Bm.view(root,0);shut(!!bm);if(u){if(!bm)show(G.P.x,G.P.z-UZ,true);if(ch&&!(G.S.inv.flash>0)&&!G.P.weapon?.().lamp&&!(bm&&Bm.lit(bm)))say('太暗了，帶手電筒會看得清楚很多',1)}else{for(const k in ST.pools)ST.pools[k].dirty=true;stream(G.P.x,G.P.z,true);stream(G.P.x,G.P.z,true)}G.navT=0;G.nav.flow(G.P.x,G.P.z);G.near=null;G.ltT=0;if(sf)return;G.lookx=G.lookz=0;if(X.tp){X.snap=1;return}camera(1,G.P,{x:0,z:0},true,bm?1.05:u?1.12:1.3)}
+function layer(snap,sf){const u=G.un=isU(G.P.z);if(was===u&&!snap)return;const ch=was!==u;was=u;if(!ST.root)return;ST.root.visible=!u;root.visible=u;holes.visible=!u;Bm.showTop(!u);fx.clear();X.shd(1);const bm=u?Bm.view(root,1):null;if(!u)Bm.view(root,0);shut(!!bm);if(u){if(!bm)show(G.P.x,G.P.z-UZ,true);if(ch&&!(G.S.inv.flash>0)&&!G.P.weapon?.().lamp&&!(bm&&Bm.lit(bm)))say('太暗了，帶手電筒會看得清楚很多',1)}else{for(const k in ST.pools)ST.pools[k].dirty=true;const z0=gz(G.P.x,G.P.z);stream(G.P.x,z0,true);stream(G.P.x,z0,true)}G.navT=0;G.nav.flow(G.P.x,G.P.z);G.near=null;G.ltT=0;if(sf)return;G.lookx=G.lookz=0;if(X.tp){X.snap=1;return}camera(1,G.P,{x:0,z:0},true,bm?1.05:u?1.12:1.3)}
 // 開車或走路直接穿過去：鏡頭不跳
 export const soft=()=>layer(true,1);
 // 隊友在哪一層
-export const where=p=>!isU(p.z)?'在地面上':Bm.at(p.x,p.z)?'在地下室':'在下水道'
+export const where=p=>isF(p.z)?'在'+(f=>f?f.gb.name+(f.k<0?'地下室':f.k+' 樓'):'樓上')(flAt(p.x,p.z)):!isU(p.z)?'在地面上':Bm.at(p.x,p.z)?'在地下室':'在下水道'
 export const relayer=()=>layer(true);
 // 直接換位置（在家醒來）之後，馬上切換地上地下的畫面
 export const sync=()=>{if(ST.root)layer()};

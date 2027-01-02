@@ -18,11 +18,14 @@ export const horde=(k,day)=>{const q=HSUB[k];if(!q||day<3||Math.random()>q[1]*Ma
 // ---- 手電筒有沒有照到牠
 const lit=z=>{for(const p of people()){if(p.dead)continue;const on=p===G.P?X.flash.on&&!p.car:p.fl;const c=p.car;if(!on&&!(c?.lights))continue;const dx=z.x-p.x,dz=z.z-p.z,d=Math.hypot(dx,dz);if(d>15||d<.1)continue;const a=c?c.r:p.ry;if(Math.abs(angd(a,Math.atan2(dx,dz)))<.44&&Gd.los(p.x,p.z,dx/d,dz/d,d,1)>=d-.5)return true}return false};
 
+// 持槍員警：先畫線，零點幾秒後才開槍
+const gun=(z,P,t)=>{const a=z.ry=Math.atan2(P.x+(P.vx||0)*.15-z.x,P.z+(P.vz||0)*.15-z.z);sp(z,'gaim',t+.12);send('beam',{i:z.id,x:F2(z.x),z:F2(z.z),r:.28,len:F2(Math.max(2,Gd.los(z.x,z.z,Math.sin(a),Math.cos(a),16,1))),a:F2(a),t,d:13,f:'gun',w:.12,an:['Pistol_Idle_Loop',t+.3]})};
 // ---- 腦袋（只有房主跑）。回傳 true 表示這一格由招式接手
 G.hooks.mai=(z,dt,pd,dx,dz,P)=>{const t=z.t,k=z.type,day=G.S.diff;z.cT=(z.cT??(k=='leap'?rn(0,.4):rn(.6,2)))-dt;z.slw=1;const df=[1.2,1,.85,1.5][day],see=()=>Gd.los(z.x,z.z,dx/pd,dz/pd,pd,1)>=pd-.5,face=q=>z.ry+=angd(z.ry,Math.atan2(dx,dz))*(1-Math.exp(-dt*q));
  if(k=='stalk'){if((z.ltT=(z.ltT||0)-dt)<0){z.ltT=.2;const L=lit(z);if(L&&!z.lt_&&z.pd<18){sfx('z4',.35,1.7,z.x,z.z);puff(z.x,1.5,z.z,{c:0xdfe8ff,a:.2,s0:.3,s1:1,life:.4})}z.lt_=L}z.slw=z.lt_?.26:G.nt<.3&&!z.bi&&z.z<UZ?.45:1;return false}
  if(z.S){z.sT_-=dt;const S=z.S;
   if(S=='aim'){face(7);if(z.sT_<=0){/* 吐出去 */const v=.7,x=P.x+(P.vx||0)*v*.6,y=P.z+(P.vz||0)*v*.6;send('acid',{i:z.id,x0:F2(z.x+Math.sin(z.ry)*.3),z0:F2(z.z+Math.cos(z.ry)*.3),x:F2(x+rn(-.4,.4)),z:F2(y+rn(-.4,.4)),r:1.35,t:v,d:10});sp(z,'rest',.55);return true}}
+  if(S=='gaim'){face(z.sT_>.28?9:0);if(z.sT_<=0){z.S=null;if(--z.jn>0){gun(z,P,.5);return true}sp(z,'rest',.5)}return true}
   if(S=='crou'){face(9);if(z.sT_<=0){const l=clamp(pd+.3,2,7.4),a=Math.atan2(dx,dz);let x=z.x+Math.sin(a)*l+(P.vx||0)*.22,y=z.z+Math.cos(a)*l+(P.vz||0)*.22;if(Gd.blocked(x,y)||Gd.los(z.x,z.z,dx/pd,dz/pd,pd)<pd-.5){z.S=null;return false}z.ry=a;sp(z,'jump',.52);send('jump',{i:z.id,x0:F2(z.x),z0:F2(z.z),x:F2(x),z:F2(y),r:1.15,t:.52,h:1.5,d:13,an:['NinjaJump_Start',.52]});sfx('z4',.6,1.45,z.x,z.z);return true}}
   if(S=='jump'&&z.sT_<=0){sp(z,'rest',.85);z.weak=1;send('an',{i:z.id,an:['NinjaJump_Land',.8,.7]});return true}
   if(S=='wind'){face(3.5);if(z.sT_<=0){z.ry=z.ca;sp(z,'charge',1.25);z.hitC=0;send('an',{i:z.id,an:['Sprint_Loop',1.25,1.7]});sfx('chg',.6,1.05,z.x,z.z);return true}}
@@ -33,6 +36,7 @@ G.hooks.mai=(z,dt,pd,dx,dz,P)=>{const t=z.t,k=z.type,day=G.S.diff;z.cT=(z.cT??(k
   if(z.sT_<=0&&z.S===S){z.S=null;z.weak=0;z.bT=0}return true}
  if(z.sn>0||z.hold>0||z.mode<2||P.dead||P.z>UZ-2!==z.z>UZ-2)return false;
  if(k=='spit'){if(pd>2.6&&pd<11&&see()){if(z.cT<=0){z.cT=rn(2.8,4.2)*df;sp(z,'aim',.6);send('an',{i:z.id,an:['Hit_Chest',.62]});sfx('vomit' in A?'vomit':'z3',.6,.75,z.x,z.z);return true}/* 站在這個距離等下一口 */if(pd>4&&pd<9.5&&z.cT<2.4){z.slw=.02;face(5)}}return false}
+ if(k=='zgun'){if(pd>1.9&&pd<15&&see()){if(z.cT<=0){z.cT=rn(2.6,3.8)*df;z.jn=Math.random()<.5?2:1;gun(z,P,.85);return true}if(pd<9&&z.cT<1.8){z.slw=.02;face(6)}}return false}
  if(z.cT>0)return false;
  if(k=='leap'){if(pd>2.1&&pd<7&&!P.car&&see()){z.cT=rn(2.4,3.8)*df;sp(z,'crou',.34);send('an',{i:z.id,an:['Crouch_Idle_Loop',.36]});return true}z.cT=.15}
  else if(k=='giant'){if(pd>4&&pd<12&&see()&&Math.random()<.7){z.cT=rn(4.5,6.5)*df;z.ca=Math.atan2(dx,dz);sp(z,'wind',.95);send('line',{i:z.id,x:F2(z.x),z:F2(z.z),r:.9,len:F2(Math.min(11,pd+4)),a:F2(z.ca),t:.95,an:['Hit_Chest',.95]});sfx('roar2',.6,1.15,z.x,z.z);return true}if(pd<2.6+z.rad&&!P.car){z.cT=rn(3,4.4)*df;sp(z,'rest',1.25);send('slam',{i:z.id,x:F2(z.x+dx/pd),z:F2(z.z+dz/pd),r:2.3,t:.85,d:20,an:['TreeChopping_Loop',1.25]});return true}z.cT=.3}
