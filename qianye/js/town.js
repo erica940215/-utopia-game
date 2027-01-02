@@ -46,6 +46,8 @@ export const UZ=H+64,GH=UZ+H;
 export const FZ=GH+64,FD=1216,GT=FZ+FD,CW=WW*2,CH=GT*2,isF=z=>z>FZ-2;const FG=new Int16Array(WW*FD);
 export const flAt=(x,z)=>{if(z<FZ)return null;x=Math.floor(x);z=Math.floor(z)-FZ;if(x<0||x>=WW||z>=FD)return null;const i=FG[z*WW+x];return i?TN.flr[i-1]:null};
 export const flMark=f=>{const i=TN.flr.indexOf(f)+1,m=2;for(let z=f.z0-m;z<f.z1+m;z++)for(let x=Math.max(0,f.x0-m);x<Math.min(WW,f.x1+m);x++)FG[(z-FZ)*WW+x]=i};
+// 一塊區域屬於第幾層（i 是 0 就清掉）
+export const flSet=(i,x0,z0,x1,z1)=>{for(let z=z0;z<z1;z++)for(let x=Math.max(0,x0);x<Math.min(WW,x1);x++)FG[(z-FZ)*WW+x]=i};
 export const gz=(x,z)=>{if(z<UZ-2)return z;if(z<FZ-2)return z-UZ;const f=flAt(x,z);return f?z-f.dz:z-FZ};
 // 在哪一層：0 地面、-1 下水道、其他是樓層編號。兩個東西同一層才看得到、追得到
 export const lyr=(x,z)=>z<UZ-2?0:z<FZ-2?-1:flAt(x,z)?.id||-2;

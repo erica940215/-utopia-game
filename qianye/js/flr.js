@@ -15,6 +15,7 @@ export const cur=()=>G.fl;
 const at=p=>p.z>FZ-2?flAt(p.x,p.z):null;
 // 在地面上看到的位置（x 不變）
 export const gp=p=>p.z>FZ-2?{x:p.x,z:gz(p.x,p.z)}:p;
+G.hooks.gz=(x,z)=>gz(x,z);
 export const labP=()=>!!G.S?.flags.labp;
 
 // ================= 換層 =================
@@ -23,10 +24,12 @@ function layer(f,snap){const o=G.fl;G.fl=f;X.gv=f&&f.k>0?{y:f.y,z:-f.dz}:null;ST
 // 從 a 層走到 b 層，同一個真實位置。鏡頭跟著平移，畫面不會跳
 function swap(P,to,x,z,y){const f=at(P),o=f?f.y:0,n=to?to.y:0,dz=(z-P.z);P.x=x;P.z=z;P.y=y;if(P===G.P){camShift(dz,o-n);layer(to)}}
 const Y=f=>f?f.y:0;
+// 我家的樓上重蓋之後：人所在的那一層換成新的
+export const relayer=()=>{const f=at(G.P);G.fl=null;was=null;layer(f,1)};
 // 樓梯上走到 u（0 樓下、1 樓上）的真實位置
 function pos(L,u){const q=L.q,a=q.ft,b=q.tp,l=q.L+1,s=u*l,h=clamp((s-.5)/q.L,0,1);return{x:a.x+(b.x-a.x)*u,z:a.z+(b.z-a.z)*u,y:Y(L.lo)+(Y(L.up)-Y(L.lo))*h}}
 export function climb(L,up){const P=G.P;if(P.tr||P.dead||P.busy)return;P.halt?.();P.stand();P.rel=0;G.build&&!G.carry&&G.ui.endBuild();if(L.t=='dr')return doorway(L,up);P.tr={L,up,t:0,T:(L.q.L+1)/(P.crouch?1.5:2.3),x0:P.x,z0:P.z,k:0};P.inv=Math.max(P.inv,.5);follow(L,up)}
-G.hooks.trp=(P,dt)=>{const t=P.tr;t.t+=dt;if(t.j)return fall(P,t,dt);const k=Math.min(1,t.t/t.T),u=t.up?k:1-k,q=pos(t.L,u),top=u>.5,f=top?t.L.up:t.L.lo;P.nzT=.3;
+G.hooks.trp=(P,dt)=>{const t=P.tr;t.t+=dt;if(t.hold){P.vx=P.vz=0;return}if(t.j)return fall(P,t,dt);const k=Math.min(1,t.t/t.T),u=t.up?k:1-k,q=pos(t.L,u),top=u>.5,f=top?t.L.up:t.L.lo;P.nzT=.3;
  if(!!t.top!==top||t.top==null){const first=t.top==null;t.top=top;if(!first)swap(P,f,q.x,q.z+(f?.dz||0),q.y-Y(f))}
  P.x=q.x+(k<.2?(t.x0-(t.up?t.L.a.x:t.L.b.x))*(1-k*5):0);P.z=q.z+(f?.dz||0)+(k<.2?(t.z0-(t.up?t.L.a.z:t.L.b.z))*(1-k*5):0);P.y=q.y-Y(f);const a=t.L.a,b=t.L.b,dx=(t.L.q.tp.x-t.L.q.ft.x),dz=(t.L.q.tp.z-t.L.q.ft.z),l=Math.hypot(dx,dz),s=t.up?1:-1,v=(t.L.q.L+1)/t.T;P.vx=dx/l*s*v;P.vz=dz/l*s*v;P.ry+=angd(P.ry,Math.atan2(P.vx,P.vz))*(1-Math.exp(-dt*12));if((t.st=(t.st||0)-dt)<0){t.st=.36;sfx('step',.3,rn(.9,1.1))}
  if(k>=1){P.tr=null;P.y=0;const w=t.up?b:a;P.x=w.x;P.z=w.z;P.vx=P.vz=0;if(P===G.P)arrive(t.up?t.L.up:t.L.lo)}};
@@ -41,8 +44,13 @@ export const fallT=k=>FALL[k]||'一定倒地';
 // 窗外的落點：往外一公尺多，找最近的空地
 function land(o,f){const nx=o.ax?0:o.out,nz=o.ax?o.out:0,x0=o.x,z0=o.z-f.dz;for(const d of[1.3,1.8,2.4,3.2,1])for(const s of[0,.7,-.7,1.5,-1.5,2.4,-2.4]){const x=x0+nx*d+(o.ax?s:0),z=z0+nz*d+(o.ax?0:s);if(!Gd.blocked(x,z)&&!Gd.blocked(x+.25,z)&&!Gd.blocked(x-.25,z)&&!Gd.blocked(x,z+.25)&&!Gd.blocked(x,z-.25)&&!bldAt(x,z))return{x,z}}return null}
 export function jump(o){const P=G.P,f=G.fl;if(!f||P.tr||P.dead)return;const q=land(o,f);if(!q)return say('下面被擋住了，跳下去會卡住',1);P.stand();P.tr={j:1,t:0,T:.42,f,o,x0:P.x,z0:P.z,x1:o.x+(o.ax?0:o.out*.75),z1:o.z+(o.ax?o.out*.75:0),q,k:f.k,h:f.y,v:0};P.ry=Math.atan2(P.tr.x1-P.x,P.tr.z1-P.z);P.once('ClimbUp_1m',.5,true);sfx('cloth',.7)}
-function fall(P,t,dt){if(t.j==1){const u=Math.min(1,t.t/t.T);P.x=t.x0+(t.x1-t.x0)*u;P.z=t.z0+(t.z1-t.z0)*u;P.y=Math.sin(u*PI*.8)*.95;P.vx=P.vz=0;if(u<1)return;t.j=2;t.t=0;const y=P.y+t.h;swap(P,null,P.x,P.z-t.f.dz,y);t.x0=P.x;t.z0=P.z;t.v=.6;t.T=Math.sqrt(2*t.h/15);P.play('Jump_Loop' in A.clips?'Jump_Loop':'Idle_Loop');return}
+function fall(P,t,dt){if(t.j==5)return slide(P,t,dt);if(t.j==1){const u=Math.min(1,t.t/t.T);P.x=t.x0+(t.x1-t.x0)*u;P.z=t.z0+(t.z1-t.z0)*u;P.y=Math.sin(u*PI*.8)*.95;P.vx=P.vz=0;if(u<1)return;t.j=2;t.t=0;const y=P.y+t.h;swap(P,null,P.x,P.z-t.f.dz,y);t.x0=P.x;t.z0=P.z;t.v=.6;t.T=Math.sqrt(2*t.h/15);P.play('Jump_Loop' in A.clips?'Jump_Loop':'Idle_Loop');return}
  t.v-=15*dt;P.y+=t.v*dt;const u=Math.min(1,t.t/t.T);P.x=t.x0+(t.q.x-t.x0)*u;P.z=t.z0+(t.q.z-t.z0)*u;P.vx=P.vz=0;if(P.y>0)return;P.y=0;P.x=t.q.x;P.z=t.q.z;P.tr=null;P.inv=0;hitG(t.k)}
+// 滑索：抓著滑到地上，不會受傷
+export function zip(z,q){const P=G.P,f=G.fl;if(!f||P.tr||P.dead||!q)return;P.stand();follow(null);P.tr={j:5,t:0,T:.5+Math.hypot(q.x-z.gx,q.z-z.gz,f.y)/9,f,x0:P.x,z0:P.z,q,h:f.y,z,s:0};P.ry=Math.atan2(q.x-z.gx,q.z-z.gz);P.once('ClimbUp_1m',.5,true);sfx('cloth',.7);sfx('chn',.5,1.4)}
+function slide(P,t,dt){P.inv=Math.max(P.inv,.4);if(!t.s){const u=Math.min(1,t.t/.45);P.y=Math.sin(u*PI*.5)*.5;P.vx=P.vz=0;if(u<1)return;t.s=1;t.t=0;swap(P,null,P.x,P.z-t.f.dz,P.y+t.h);t.x0=P.x;t.z0=P.z;t.y0=P.y;P.play('Jump_Loop' in A.clips?'Jump_Loop':'NinjaJump_Idle_Loop');return}
+ const u=Math.min(1,t.t/t.T),v=u*u*(1.6-.6*u);P.x=t.x0+(t.q.x-t.x0)*v;P.z=t.z0+(t.q.z-t.z0)*v;P.y=Math.max(0,t.y0*(1-v)-Math.sin(v*PI)*.3);P.vx=P.vz=0;if((t.sd=(t.sd||0)-dt)<0){t.sd=.14;sfx('chn',.25,1.6)}if(u<1)return;P.y=0;P.x=t.q.x;P.z=t.q.z;P.tr=null;P.once('Jump_Land' in A.clips?'Jump_Land':'NinjaJump_Land',.4,true);fx.dust(P.x,P.z,4)}
+export const askJump=o=>{const f=G.fl;if(f.k>=4&&(!JW||Math.hypot(JW.x-o.x,JW.z-o.z)>1)){const j=JW=o;setTimeout(()=>{if(JW===j)JW=null},4000);return say(`這裡是 ${f.k} 樓高，跳下去${fallT(f.k)}。真的要跳就再按一次`,1)}JW=null;jump(o)};
 const LEG=['左腿','右腿'];
 export function hitG(k){const P=G.P,S=G.S;sfx('slam',.5,1.3,P.x,P.z);fx.dust(P.x,P.z,10);X.shake=Math.max(X.shake,.15+.12*Math.min(4,k-2));G.nz(P.x,P.z,9+k*2,'bang');if(G.god&&!G.fallT)return;
  const hp=d=>{S.hp=Math.max(k>=6?0:1,S.hp-d);G.hurtFx=.9;S.why='fall'};
@@ -70,6 +78,7 @@ const why=(s,up)=>{if(G.S.ld)return'牽著動物爬不了樓梯';if(G.S.rd)retur
 export const winAct=(o,q)=>{const f=o.b.fl;if(!f||f.k<0)return;const fr=o.lvl==0&&(o.open||!o.glass);q(`翻出去跳下樓（${f.k} 樓：${fallT(f.k)}）`,()=>{if(f.k>=4&&JW!==o){JW=o;setTimeout(()=>{if(JW===o)JW=null},4000);return say(`這裡是 ${f.k} 樓，跳下去${fallT(f.k)}。真的要跳就再按一次`,1)}JW=null;jump(o)},fr?null:o.lvl?'釘了木板，先拆掉':'先打開窗戶')};let JW=null;
 
 // ================= 殭屍追上樓、追下樓 =================
+export const nvClear=()=>NV.clear();
 const NV=new Map();const tgt=(L,up)=>{const k=L.i*2+(up?1:0);let q=NV.get(k);if(!q){const p=up?L.a:L.b;q={x:p.x,z:p.z,nav:new Field(),dead:false,car:null,r:.3,inv:0,crouch:false,run:false,vis:1,vx:0,vz:0,L,up,t:0,tgF:1};NV.set(k,q)}if(!(q.t>G.tick)){q.t=G.tick+120;q.nav.flow(q.x,q.z)}return q};
 // 從這一層要去那一層，下一段樓梯
 function next(a,b,gb){const ka=a?a.k:1,kb=b?b.k:1;if(ka===kb)return null;if(ka<0)return[a.lk[0],false];if(kb<0&&ka===1)return[gb.lk.find(L=>L.up===b),true];const up=kb>ka;const L=gb.lk.find(L=>L.t=='st'&&(up?L.lo===a:L.up===a));return L?[L,up]:null}
@@ -94,7 +103,7 @@ function fill(f){const S=G.S,pl=f.gb.plan;S.seen[f.id]=1;if(f.b.own||f.gb.own||f
 
 // ================= 每一格 =================
 let hT=0,fc=null,was=null;
-export function load(){NV.clear();VS.clear();fc=null;was=null;JW=null;G.fl=null;X.gv=null;const S=G.S,p=S.pos;/* 存檔時在樓上：照樓層編號放回去 */if(p?.f){const f=TN.flr.find(q=>q.id===p.f);if(f){p.x=f.x0+p.fx;p.z=f.z0+p.fz;if(f.b.at(p.x,p.z)<0||Gd.blocked(p.x,p.z)){const L=f.lk[0];p.x=L.up===f?L.b.x:L.a.x;p.z=L.up===f?L.b.z:L.a.z}}}else if(p&&p.z>FZ-2)S.pos=null;
+export function load(){NV.clear();VS.clear();fc=null;was=null;JW=null;G.fl=null;X.gv=null;const S=G.S,p=S.pos;/* 存檔時在樓上：照樓層編號放回去 */if(p?.f){const f=TN.flr.find(q=>q.id===p.f);if(f){p.x=f.x0+p.fx;p.z=f.z0+p.fz;if((f.home?!f.cell(p.x,p.z):f.b.at(p.x,p.z)<0)||Gd.blocked(p.x,p.z)){if(!f.lk.length){S.pos=null;return}const L=f.lk[0];p.x=L.up===f?L.b.x:L.a.x;p.z=L.up===f?L.b.z:L.a.z}}}else if(p&&p.z>FZ-2)S.pos=null;
  /* 樓梯是後來才加的：剛好站在上面、或東西放在上面，挪到樓梯口 */if(!S.fl7){S.fl7=1;for(const L of TN.lnk){if(L.lo)continue;const r=L.q.rect,in_=o=>o&&o.x>r[0]-.3&&o.x<r[2]+.3&&o.z>r[1]-.3&&o.z<r[3]+.3;for(const o of[S.pos,...S.drops||[]])if(in_(o)){o.x=L.a.x;o.z=L.a.z}for(const o of[...S.build||[]])if(in_(o)){if(o.fid&&S.cont?.[o.fid])continue;o.x=L.a.x+rn(-.3,.3);o.z=L.a.z+rn(-.3,.3)}}
   /* 讓位給樓梯的櫃子裡如果有東西，留在樓梯口 */for(const r of TN.rmf||[]){const c=S.cont?.[r.id];if(c&&Object.keys(c).length&&!S.gone?.[r.id]){delete S.cont[r.id];let a=null,d=1e9;for(const L of TN.lnk)if(!L.lo){const q=Math.hypot(L.a.x-r.x,L.a.z-r.z);if(q<d){d=q;a=L.a}}LO.push([a?a.x:r.x,a?a.z:r.z,c])}}}}
 const LO=[];
@@ -104,7 +113,7 @@ export function tick(dt){const S=G.S,P=G.P;if(!S)return;const f=at(P);if(f!==G.f
  // 樓上的人：地面上的東西照樣在動
  for(let i=PX.length-1;i>=0;i--)if(PX[i].ph)PX.splice(i,1);for(const p of people()){const q=at(p);if(q&&q.k>0)PX.push({x:p.x,z:p.z-q.dz,ph:1})}
  if(G.auth&&g.live()&&(hT-=dt)<0){hT=.4;for(const p of people()){const q=at(p);if(q&&!S.seen[q.id]&&G.hooks.infd(q.gb.cx,q.gb.cz))fill(q)}}
- /* 俯視：把腳下幾層的外牆畫出來 */const w=f&&!X.tp&&f.k>2?f:null;if(w!==was){was=w;if(fc){fc.removeFromParent();fc.traverse(o=>o.geometry?.dispose());fc=null}if(w){const R=new T.Group(),b=w.gb,j=Up.tower({...b,up:w.k-2,np:1},R,Math.random,cutMat(b.trim));while(!j.next().done);for(const c of R.children)c.visible=true;fc=R;ST.root.add(R)}}}
+ /* 俯視：把腳下幾層的外牆畫出來 */const w=f&&(f.home||!X.tp)&&f.k>2?f:null;if(w!==was){was=w;if(fc){fc.removeFromParent();fc.traverse(o=>o.geometry?.dispose());fc=null}if(w?.home){fc=G.hooks.hfb(w);ST.root.add(fc)}else if(w){const R=new T.Group(),b=w.gb,j=Up.tower({...b,up:w.k-2,np:1},R,Math.random,cutMat(b.trim));while(!j.next().done);for(const c of R.children)c.visible=true;fc=R;ST.root.add(R)}}}
 // 站在旁邊、準備要上下樓的那幾層先做好
 ST.want=()=>{const P=G.P,f=G.fl,o=[];if(f){o.push([f.b,0]);for(const L of f.lk)for(const q of[L.lo,L.up])if(q&&q!==f)o.push([q.b,9])}else{const b=bldAt(P.x,P.z);if(b?.lk)for(const L of b.lk)if(!L.lo)o.push([L.up.b,7])}return o};
 

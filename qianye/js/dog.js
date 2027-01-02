@@ -2,7 +2,7 @@
 // 會聞到還沒看見的殭屍、找出藏起來的東西、幫你引開敵人；會餓、會受傷。房主算，隊友照著演
 import {A,T,U,prop} from './assets.js';
 import {X,fx,puff,seen} from './gfx.js';
-import {G,rn,pick,clamp,angd,minD,people,gain} from './actors.js';
+import {G,rn,pick,clamp,angd,minD,people,gain,dP} from './actors.js';
 import {TN,Gd,UZ} from './town.js';
 import {bldAt} from './stream.js';
 import {ITEMS} from './data.js';
@@ -34,7 +34,7 @@ export class Hound{constructor(v){const q=LK[v]||LK[0],K=A.live[q.k];this.v=v;th
  play(n,ts=1,f=.18){this.ts=ts;if(this.n===n){if(this.cur)this.cur.timeScale=ts;return}const a=this.ac[n];if(!a)return;this.n=n;a.reset().setEffectiveWeight(1);a.timeScale=ts;if(n=='die'){a.setLoop(T.LoopOnce);a.clampWhenFinished=true}else a.setLoop(T.LoopRepeat);a.play();if(this.cur)this.cur.crossFadeTo(a,f,false);this.cur=a}
  // 播一次就回到原本的動作
  once(n,ts=1){const a=this.ac[n];if(!a)return;this.play(n,ts,.08);this.one=a.getClip().duration/ts-.05}
- draw(dt){const r=this.root;const v=seen(this.x,.5,this.z,1.2)&&!this.hid&&Math.hypot(this.x-G.P.x,this.z-G.P.z)<58;r.visible=v;if(this.one>0)this.one-=dt;if(!v)return;for(const L_ of[this.tl,this.nk,this.er])for(const[b,o]of L_)b.quaternion.copy(o);this.mx.update(dt);const q=Q1,t=U.time.value;
+ draw(dt){const r=this.root;const v=seen(this.x,.5,this.z,1.2)&&!this.hid&&dP(this.x,this.z)<58;r.visible=v;if(this.one>0)this.one-=dt;if(!v)return;for(const L_ of[this.tl,this.nk,this.er])for(const[b,o]of L_)b.quaternion.copy(o);this.mx.update(dt);const q=Q1,t=U.time.value;
   // 疊在動作上面：尾巴、耳朵、看著某個方向
   for(const L_ of[this.tl,this.nk,this.er])for(const e of L_)e[1].copy(e[0].quaternion);if(this.n!='die'){const w=Math.sin(t*(6+this.wag*9))*this.wag*.42;for(const[b]of this.tl)b.quaternion.multiply(q.setFromAxisAngle(ZA,w));if(this.lt){const a=clamp(angd(this.ry,Math.atan2(this.lt.x-this.x,this.lt.z-this.z)),-1.25,1.25);this.lk+=(a-this.lk)*Math.min(1,dt*6)}else this.lk+=(0-this.lk)*Math.min(1,dt*4);for(const[b]of this.nk)tw(b,this.lk*.34)}
   r.position.set(this.x,(bldAt(this.x,this.z)?.05:.01+Math.max(-.22,G.gy(this.x,this.z)))+this.y+this.jy,this.z);r.rotation.y=this.ry;if(this.sz_&&r.scale.x!==this.sz_)r.scale.setScalar(this.sz_)}

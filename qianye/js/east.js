@@ -169,6 +169,7 @@ export function play(d,f,q,pw){const S=G.S,day=(k,n)=>{if(S.flags['pl_'+k]!=S.da
 
  // 在家鍛鍊：每種一天三次，每個人分開算
  const tr=(k,n,t,sk,x,w,L,o)=>{const T_=S.trn?.d===S.day?S.trn:{d:S.day},c=T_[k]||0;q(`${n}${c?`（今天 ${c}/3）`:''}`,()=>g.busy(t,n,()=>{const T=S.trn=S.trn?.d===S.day?S.trn:{d:S.day};T[k]=(T[k]||0)+1;S.en=Math.max(0,S.en-w);S.water=Math.max(0,S.water-w*.6);gain(sk,x);say(L[Math.min(2,T[k]-1)]);G.ui.hud()},o),c>=3?'今天練夠了':S.en<15?'太累了':null)};
+ G.hooks.fplay?.(d,f,q,pw,tr);
  if(d.play=='pbag')tr('bag','打沙袋',6,'fit',6,5,['出了一身汗。體能進步了','拳頭愈來愈穩。體能進步了','手抬不起來了，今天到這裡'],{anim:'Punch_Cross',tick:dt=>{f._pt=(f._pt||0)-dt;if(f._pt<0){f._pt=.55;sfx('flesh1',.35,.7+Math.random()*.15,f.x,f.z)}}});
  if(d.play=='bell')tr('bell','鑽鈴鐺繩',6,'sneak',6,3,['響了三次。潛行進步了','只響了一次。潛行進步了','一聲都沒有響。今天練得很好'],{anim:'Crouch_Fwd_Loop',tick:dt=>{f._pt=(f._pt??1)-dt;if(f._pt<0){f._pt=1.6+Math.random()*1.4;sfx('bell',.07,2.1+Math.random()*.4,f.x,f.z)}}});
  if(d.play=='creak')tr('creak','練踩點',6,'sneak',6,3,['知道哪一塊會響了。潛行進步了','腳跟先著地，聲音小很多。潛行進步了','從頭走到尾都沒有聲音'],{anim:'Crouch_Fwd_Loop',tick:dt=>{f._pt=(f._pt??.8)-dt;if(f._pt<0){f._pt=1.1+Math.random();sfx('wood3',.07,.6+Math.random()*.2,f.x,f.z)}}});

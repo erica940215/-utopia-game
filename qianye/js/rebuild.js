@@ -54,7 +54,7 @@ export function wipe(){B0.clear();MO.clear();DM.clear();CK.length=0;PC=null}
 // 載入存檔：先全部還原，再照這份存檔改
 export function load(){for(const b of B0.keys()){plain(b);b.sv=(b.sv||0)+1}TN.sv=(TN.sv||0)+1;MO.clear();DM.clear();CK.length=0;G.hooks.mapd?.();const S=new Set(Object.keys(HM()).map(k=>k[0]=='w'||k[0]=='l'||k[0]=='R'?k.split('.')[1]:k[0]=='r'?'home':''));for(const id of S){const b=id&&TN.byId.get(id);if(b)put(b)}digAll()}
 // 改幾條，馬上生效
-function live(L){const B=new Set(),R=[];let d=0;for(const[k]of L){if(k[0]=='w'||k[0]=='l')B.add(k.split('.')[1]);else if(k[0]=='r'){B.add('home');R.push(mn(k))}else if(k[0]=='R'){B.add(k.split('.')[1]);R.push(k.split('.').slice(2).map(Number))}else d=1}for(const id of B){const b=TN.byId.get(id);if(!b)continue;lift(b);put(b);for(const o of b.ops)if(o.k!='gap')O.syncOp(o,false);settle(b)}for(const r of R)reGround(...r);if(d)digAll();DM.clear();for(const c of CK)c.m.visible=false;G.navT=0;G.ltT=0;G.hooks.mapd?.()}
+function live(L){const B=new Set(),R=[];let d=0,hf=0;for(const[k]of L){if(k[0]=='w'||k[0]=='l')B.add(k.split('.')[1]);else if(k[0]=='r'){B.add('home');R.push(mn(k))}else if(k[0]=='R'){B.add(k.split('.')[1]);R.push(k.split('.').slice(2).map(Number))}else if(k[0]=='h')hf=1;else d=1;if(k[0]=='r')hf=1}for(const id of B){const b=TN.byId.get(id);if(!b)continue;lift(b);put(b);for(const o of b.ops)if(o.k!='gap')O.syncOp(o,false);settle(b)}for(const r of R)reGround(...r);if(hf)G.hooks.hf?.();if(d)digAll();DM.clear();for(const c of CK)c.m.visible=false;G.navT=0;G.ltT=0;G.hooks.mapd?.()}
 const write=L=>{const H=HM();for(const[k,v]of L)v?H[k]=v:delete H[k]};
 export function set(L){write(L);live(L);tell('hm',{L})}
 RX.hm=d=>{if(!G.S||!Array.isArray(d.L))return;const H=HM(),L=d.L.filter(([k,v])=>typeof k=='string'&&(H[k]||0)!==(v||0));if(!L.length)return;write(L);live(L);const[k]=L[0];if(k[0]!='d'){const b=k[0]=='r'?TN.home:TN.byId.get(k.split('.')[1]);if(k[0]!='l'&&b&&Math.hypot(b.cx-G.P.x,b.cz-G.P.z)<34)sfx('wood1',.8,.8,b.cx,b.cz)}};
@@ -92,7 +92,7 @@ const C_={fill:{wood:4,nails:6},stone:{stone:3},door:{wood:4,nails:6,parts:1},wi
 const rkey=(b,q,k)=>k=='e'?`l.${b.id}.0_0.e`:`l.${b.id}.${q.x0}_${q.z0}.${k}`;
 // 給 stream.js 用：這個房間的牆、地、天花板換成什麼。沒有換過就回傳 null
 const LM=new Map();
-export const lkMat=(b,i,k)=>{const q=k=='e'?{}:b.rooms[i];if(!q)return null;const v=G.S?.hm?.[rkey(b,q,k)];const e=v&&RL[k][v-1];if(!e)return null;const id=k+v;let m=LM.get(id);if(!m){const c={color:parseInt(e[2].slice(1),16)};m=k=='f'||k=='c'?surf(e[1],e[1]=='concrete'?{...c,wet:'.7'}:c):cutMat(e[1],c);LM.set(id,m)}return m};
+export const lkMat=(b,i,k)=>{if(b.hu&&k=='e')b=b.gb;const q=k=='e'?{}:b.rooms[i];if(!q)return null;const v=G.S?.hm?.[rkey(b,q,k)];const e=v&&RL[k][v-1];if(!e)return null;const id=k+v;let m=LM.get(id);if(!m){const c={color:parseInt(e[2].slice(1),16)};m=k=='f'||k=='c'?surf(e[1],e[1]=='concrete'?{...c,wet:'.7'}:c):cutMat(e[1],c);LM.set(id,m)}return m};
 ST.lk=lkMat;
 export const lkOf=(b,i,k)=>(G.S?.hm?.[rkey(b,k=='e'?{}:b.rooms[i],k)]||0)-1;
 export const RN={L:'客廳',B:'臥室',D:'飯廳',H:'走道',K:'廚房',T:'廁所',S:'倉庫',O:'辦公室',G:'車庫',M:'大廳',A:'加蓋的房間',R:'保管室',U:'大廳',X:'工作間',N:'餐廳',Y:'大廳',E:'大廳'};
@@ -100,7 +100,7 @@ export const RN={L:'客廳',B:'臥室',D:'飯廳',H:'走道',K:'廚房',T:'廁�
 export function setLk(b,i,k,v,all){const L=[];if(k=='e')L.push([rkey(b,{},k),v+1]);else for(const q of all?b.rooms:[b.rooms[i]])L.push([rkey(b,q,k),v+1]);set(L);sfx('cloth',.5,1.2)}
 // 可以改的房子：自己家，和放了信標的那一棟。取離自己最近的
 export const houses=()=>[TN.home,...TN.blds.filter(b=>b.own&&b!==TN.home)];
-export const HQ=()=>{const P_=G.P,L=houses();return L.length<2?L[0]:L.sort((a,b)=>Math.hypot(Math.max(0,a.x0-P_.x,P_.x-a.x1),Math.max(0,a.z0-P_.z,P_.z-a.z1))-Math.hypot(Math.max(0,b.x0-P_.x,P_.x-b.x1),Math.max(0,b.z0-P_.z,P_.z-b.z1)))[0]};
+export const HQ=()=>{const P_=G.P,L=houses();if(G.fl?.home&&G.fl.b.rooms.length)return G.fl.b;return L.length<2?L[0]:L.sort((a,b)=>Math.hypot(Math.max(0,a.x0-P_.x,P_.x-a.x1),Math.max(0,a.z0-P_.z,P_.z-a.z1))-Math.hypot(Math.max(0,b.x0-P_.x,P_.x-b.x1),Math.max(0,b.z0-P_.z,P_.z-b.z1)))[0]};
 // 直接在牆上裝門、裝窗：指到哪裡就貼到最近的那一格牆
 function wallNear(x,z){const b=HQ();let m=null,d=2.2;for(const s of b.segs)for(let v=s.q0;v<s.q1;v++){const u=s.ax?v+.5:s.p,w=s.ax?s.p:v+.5,e=Math.hypot(u-x,w-z);if(e<d){d=e;m={b,s,ax:s.ax,p:s.p,q:v,x:u,z:w}}}return m}
 const opWhy=w=>{if(!w)return'指著自己家的牆';const y=why(w);if(y)return y.replace('再敲','');const t=[-.6,.6].some(k=>Gd.blocked(w.x+(w.ax?0:k),w.z+(w.ax?k:0)));return t?'牆的前後要空著，先把家具移開':body(w)?'有人擋著':''};

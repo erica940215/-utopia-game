@@ -44,7 +44,7 @@ const rmFur=(b,f)=>{if(FT[f.t].c)(TN.rmf||(TN.rmf=[])).push({id:f.id,x:f.x,z:f.z
 const fr=f=>[f.x-f.hw,f.z-f.hd,f.x+f.hw,f.z+f.hd];
 const KEEP=f=>FT[f.t].c||f.q||f.core||/bed|toilet|bath|shower|fire|phone|radio|mapt/.test(f.t);
 // 樓梯靠著牆：ax 沿著 x 走，d 往哪一邊爬。rect 是樓梯、ft 腳下、tp 上面出來的地方、ld 兩頭要空出來的範圍
-const mkS=(ax,d,c,o,L,W)=>{const h=L/2,w=W/2,R=ax?[c-h,o-w,c+h,o+w]:[o-w,c-h,o+w,c+h],pt=u=>ax?{x:c+d*u,z:o}:{x:o,z:c+d*u},pad=(a,b)=>{const p=pt(a),q=pt(b);return ax?[Math.min(p.x,q.x),o-w,Math.max(p.x,q.x),o+w]:[o-w,Math.min(p.z,q.z),o+w,Math.max(p.z,q.z)]};return{ax,d,rect:R,ft:pt(-h-.5),tp:pt(h+.5),lf:pad(-h-1.15,-h),lt:pad(h,h+1.05),L,W}};
+export const mkS=(ax,d,c,o,L,W)=>{const h=L/2,w=W/2,R=ax?[c-h,o-w,c+h,o+w]:[o-w,c-h,o+w,c+h],pt=u=>ax?{x:c+d*u,z:o}:{x:o,z:c+d*u},pad=(a,b)=>{const p=pt(a),q=pt(b);return ax?[Math.min(p.x,q.x),o-w,Math.max(p.x,q.x),o+w]:[o-w,Math.min(p.z,q.z),o+w,Math.max(p.z,q.z)]};return{ax,d,rect:R,ft:pt(-h-.5),tp:pt(h+.5),lf:pad(-h-1.15,-h),lt:pad(h,h+1.05),L,W}};
 const shift=(r,dz)=>[r[0],r[1]+dz,r[2],r[3]+dz];
 // 在一樓找得到的位置。R 只找哪幾種房間、walls 只靠哪幾面牆
 function findS(b,{L=3,W=1.1,R=null,walls='NSWE',up=b,cut=0,one=0}={}){const C=[];for(const r of b.rooms){if(R?!R.includes(r.k):'GQR'.includes(r.k))continue;for(const s of walls){const ax=s=='N'||s=='S',a=ax?r.x0:r.z0,e=ax?r.x1:r.z1,o=s=='N'?r.z0+.13+W/2:s=='S'?r.z1-.13-W/2:s=='W'?r.x0+.13+W/2:r.x1-.13-W/2;
@@ -72,15 +72,15 @@ function floor(gb,k,plan,o){const w=o.w||gb.x1-gb.x0,d=o.d||gb.z1-gb.z0,x0=o.x0?
  const keep=(o.keep||[]).map(r=>shift(r,dz)),b=building(plan,x0+w/2,z0+d/2,0,{id,fk:k,gb,keep,nb:1,nw:k<0,kind:o.kind||(gb.kind=='house'?'house':'public'),name:o.name||gb.name+'　'+fn(k),ext:gb.ext,col:gb.col,inn:gb.inn,trim:gb.trim,rcol:gb.rcol,roof:'flat',h:2.9});
  const f={id,k,b,gb,dz,y:k<0?BY:gb.h+(k-2)*FH+.07,x0:b.x0,z0:b.z0,x1:b.x1,z1:b.z1,lk:[]};b.fl=f;b.idx=6000+TN.flr.length;TN.flr.push(f);flMark(f);(gb.fls||(gb.fls=[])).push(f);return f}
 // 接兩層。lo、up：null 是地面那一層
-function link(gb,lo,up,q,t='st'){const L={i:TN.lnk.length,t,gb,lo,up,q,a:{x:q.ft.x,z:q.ft.z+(lo?.dz||0)},b:{x:q.tp.x,z:q.tp.z+(up?.dz||0)}};TN.lnk.push(L);for(const f of[lo,up])if(f)f.lk.push(L);(gb.lk||(gb.lk=[])).push(L);
+export function link(gb,lo,up,q,t='st'){const L={i:TN.lnk.length,t,gb,lo,up,q,a:{x:q.ft.x,z:q.ft.z+(lo?.dz||0)},b:{x:q.tp.x,z:q.tp.z+(up?.dz||0)}};TN.lnk.push(L);for(const f of[lo,up])if(f)f.lk.push(L);(gb.lk||(gb.lk=[])).push(L);
  const lb=lo?lo.b:gb,ub=up?up.b:gb,lr=shift(q.rect,lo?.dz||0),ur=shift(q.rect,up?.dz||0);(lb.sts||(lb.sts=[])).push({L,up:1,r:lr});(ub.sts||(ub.sts=[])).push({L,up:0,r:ur});if(t=='st'){(lb.chol||(lb.chol=[])).push(lr);(ub.hol||(ub.hol=[])).push(ur)}return L}
-const solidS=(q,dz)=>Gd.solid((q.rect[0]+q.rect[2])/2,(q.rect[1]+q.rect[3])/2+dz,(q.rect[2]-q.rect[0])/2,(q.rect[3]-q.rect[1])/2,{stair:1,see:0});
+export const solidS=(q,dz)=>Gd.solid((q.rect[0]+q.rect[2])/2,(q.rect[1]+q.rect[3])/2+dz,(q.rect[2]-q.rect[0])/2,(q.rect[3]-q.rect[1])/2,{stair:1,see:0});
 const hash=s=>{let h=2166136261;for(let i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619);return h>>>0};
 const KU=q=>[q.rect,q.lt],KL=q=>[q.rect,q.lf];
 
 // ---- 民宅的二樓：走道包住樓梯口，兩邊隔房間
 const SETS=['BTDB','DBTB','BDTB','TBDB'];
-function h2plan(w,d,q,x0,z0,n){const ax=q.ax,W=ax?w:d,D=ax?d:w,a=ax?q.rect[1]-z0:q.rect[0]-x0,e=ax?q.rect[3]-z0:q.rect[2]-x0;let s0=Math.max(0,Math.floor(a+.05)),s1=Math.min(D,Math.ceil(e-.05));while(s1-s0<3&&(s0>0||s1<D)){if(D-s1>=s0&&s1<D)s1++;else if(s0>0)s0--;else s1++}if(s0<3)s0=0;if(D-s1<3)s1=D;
+export function h2plan(w,d,q,x0,z0,n){const ax=q.ax,W=ax?w:d,D=ax?d:w,a=ax?q.rect[1]-z0:q.rect[0]-x0,e=ax?q.rect[3]-z0:q.rect[2]-x0;let s0=Math.max(0,Math.floor(a+.05)),s1=Math.min(D,Math.ceil(e-.05));while(s1-s0<3&&(s0>0||s1<D)){if(D-s1>=s0&&s1<D)s1++;else if(s0>0)s0--;else s1++}if(s0<3)s0=0;if(D-s1<3)s1=D;
  const g=Array.from({length:D},()=>Array(W).fill('H'));let m=n%4;const S=SETS[m];let i=0;const side=(r0,r1)=>{if(r1<=r0)return;const c=Math.max(1,Math.round(W/4.6));let last='';for(let k=0;k<c;k++){const u0=Math.round(W*k/c),u1=Math.round(W*(k+1)/c);let t=S[i++%4];if(t===last)t=S[i++%4];last=t;for(let r=r0;r<r1;r++)for(let u=u0;u<u1;u++)g[r][u]=t}};side(0,s0);side(s1,D);if(s0==0&&s1==D){/* 太窄，只放得下一間：當成閣樓起居室 */for(const r of g)r.fill('L')}
  if(ax)return g.map(r=>r.join(''));return Array.from({length:d},(_,z)=>Array.from({length:w},(_,x)=>g[x][z]).join(''))}
 // 每一棟民宅有一半的機會。放不下樓梯的（很小的房子）就沒有
@@ -94,8 +94,8 @@ function big(b,plans,o={}){if(!b)return null;let q=null;for(const cut of[0,1,2])
 // 下一座樓梯在走道的另一頭
 const mir=(b,q)=>{const c=b.x0+b.x1;const r=q.rect;return mkS(q.ax,-q.d,c-(r[0]+r[2])/2,(r[1]+r[3])/2,q.L,q.W)};
 // ---- 電梯：每一層同一個位置。rect 井、fr 門口
-const mkLift=(x,z,d)=>({x,z,d,rect:[x-1,z-1,x+1,z+1],fr:d=='E'?[x+1,z-1,x+2.3,z+1]:[x-1,z+1,x+1,z+2.3],ft:d=='E'?{x:x+1.5,z}:{x,z:z+1.5},fs:[]});
-function liftAt(l,f){const dz=f?f.dz:0;Gd.solid(l.x,l.z+dz,1,1,{stair:1,see:1});l.fs.push(f)}
+export const mkLift=(x,z,d)=>({x,z,d,rect:[x-1,z-1,x+1,z+1],fr:d=='E'?[x+1,z-1,x+2.3,z+1]:[x-1,z+1,x+1,z+2.3],ft:d=='E'?{x:x+1.5,z}:{x,z:z+1.5},fs:[]});
+export function liftAt(l,f){const dz=f?f.dz:0;Gd.solid(l.x,l.z+dz,1,1,{stair:1,see:1});l.fs.push(f)}
 function lift(b,x,z,d){const l=mkLift(x,z,d),R=[l.rect[0],l.rect[1],Math.max(l.rect[2],l.fr[2]),Math.max(l.rect[3],l.fr[3])];for(const f of[...b.fur])if(!FT[f.t].flat&&ovl(fr(f),R,-.03))rmFur(b,f);for(let i=b.ops.length-1;i>=0;i--){const o=b.ops[i];if(o.k=='win'&&ovl([o.x-.9,o.z-.9,o.x+.9,o.z+.9],l.rect,-.1)){o.cov=1}}liftAt(l,null);l.b=b;(TN.lifts||(TN.lifts=[])).push(l);b.lift=l;return l}
 
 export function gen(){TN.rmf=[];TN.flr.length=0;TN.lnk.length=0;TN.lifts=[];for(const b of TN.blds){delete b.fls;delete b.lk;delete b.sts;delete b.chol;delete b.hol;delete b.lift}sky=new Int16Array(WW);{const o=FZ*2*CW;Gd.base.fill(255,o);Gd.see.fill(1,o)}

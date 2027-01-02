@@ -335,3 +335,7 @@ body:has(#more:not([hidden])) #banner{opacity:0!important}
 #psf{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .25s;background:radial-gradient(circle at 50% 50%,#eef1ea40 0,#eef1ea80 20%,#eef1eacc 42%,#eef1eae6 75%)}
 #boss.p3m u::after,#boss.p3m u::before{content:'';position:absolute;left:60%;top:-1px;bottom:-1px;width:2px;margin-left:-1px;background:#f1e6c6;opacity:.9;z-index:2}#boss.p3m u::before{left:30%}
 @media(max-width:620px),(max-height:460px){#psn{gap:3px;margin-top:3px}#psn span{font-size:10.5px;padding:3px 4px}}
+/* 7.1 房屋結構 */
+.hpw{overflow:auto;max-height:min(56vh,520px);border:2px solid #4a3a24;border-radius:6px;background:#8f9a6c;text-align:center;-webkit-overflow-scrolling:touch}.hpw canvas{display:block;margin:0 auto;touch-action:none;cursor:crosshair}.hpw.z canvas{margin:0;touch-action:pan-x pan-y}.hpm{min-height:1.5em;font-weight:800;margin:6px 0;color:#3a6a2a}.hpm.no{color:#b3261e}.hpt{margin-top:4px}
+.hpg .bts{margin-bottom:10px}
+@media (min-width:640px) and (orientation:landscape){.hpg{display:grid;grid-template-columns:minmax(200px,36%) 1fr;gap:12px;align-items:start}.hpg .hpw{max-height:calc(100vh - 100px)}}

@@ -49,6 +49,9 @@ import * as Fx from './fixall.js';
 import * as An from './angle.js';
 import * as Bo from './boat.js';
 import * as Fl from './flr.js';
+import * as Hf from './hf.js';
+import * as Fu from './furn.js';
+import * as Dn from './down.js';
 const say=(t,b)=>G.say(t,b);const S_=()=>G.S;
 const near=(b)=>{const P=G.P;const nx=clamp(P.x,b.x-b.hw,b.x+b.hw),nz=clamp(P.z,b.z-b.hd,b.z+b.hd);return[Math.hypot(P.x-nx,P.z-nz),nx,nz]};
 const see=(x,z,slack=.35)=>{const P=G.P,d=Math.hypot(x-P.x,z-P.z);return d<.25||Gd.los(P.x,P.z,(x-P.x)/d,(z-P.z)/d,d)>=d-slack};
@@ -62,7 +65,7 @@ export function find(){const P=G.P,S=G.S,c=[];/* 翻到一半不能再按，不�
  for(const z of G.Z)if(z.dead&&z.dt>.8&&Math.hypot(z.x-P.x,z.z-P.z)<1.35&&!z.sr)add(Math.hypot(z.x-P.x,z.z-P.z),z.x,z.z,.3,()=>corpseT(z));
  for(const d of S.drops)if(Math.hypot(d.x-P.x,d.z-P.z)<1.3)add(Math.hypot(d.x-P.x,d.z-P.z)*.6,d.x,d.z,-.1,()=>({x:d.x,z:d.z,y:.4,n:'地上的東西',acts:[{n:'查看',do:()=>G.ui.open('cont',{id:'d'+d.id,n:'地上',cap:999,drop:d})}]}));
  for(const n of G.npc)if(Math.hypot(n.x-P.x,n.z-P.z)<1.6)add(Math.hypot(n.x-P.x,n.z-P.z),n.x,n.z,.5,()=>({x:n.x,z:n.z,y:1.9,n:n.dn?'昏倒的人':'鎮民',acts:[{n:n.dn?'查看':'交談',do:()=>n.talk()}]}));
- Nw.acts(add);Rv.acts(add);Sw.acts(add);Ev.acts(add);Bs.acts(add);Pt.acts(add);Ec.acts(add);Fk.acts(add);Dg.acts(add);Hs.acts(add);Farm.wild(add);Fi.acts(add);An.acts(add);Lv.find(add);Td.find(add);Ci.acts(add);Mk.acts(add);Ti.acts(add);Aq.acts(add);Fm2.acts(add);Cu.find(add);Cu.acts(add);Sy.acts(add);Wi.acts(add);Rd.whis(add);Rb.acts(add);Sb.acts(add);Fl.acts(add);
+ Nw.acts(add);Rv.acts(add);Sw.acts(add);Ev.acts(add);Bs.acts(add);Pt.acts(add);Ec.acts(add);Fk.acts(add);Dg.acts(add);Hs.acts(add);Farm.wild(add);Fi.acts(add);An.acts(add);Lv.find(add);Td.find(add);Ci.acts(add);Mk.acts(add);Ti.acts(add);Aq.acts(add);Fm2.acts(add);Cu.find(add);Cu.acts(add);Sy.acts(add);Wi.acts(add);Rd.whis(add);Rb.acts(add);Sb.acts(add);Fl.acts(add);Hf.acts(add);
  for(const M of G.mates)if(M.on&&M.dead&&!M.car){const d=Math.hypot(M.x-P.x,M.z-P.z);if(d<1.7)add(d*.3-1.2,M.x,M.z,0,()=>({x:M.x,z:M.z,y:.6,n:M.nm,acts:[{n:'扶起來',do:()=>g.busy(3,'扶起'+M.nm,()=>{if(M.dead){G.ev({e:'rv',to:M.id});gain('aid',12);sfx('cloth',.8)}},{anim:'Fixing_Kneeling'}),off:null}]}))}
  if(!c.length)return null;c.sort((a,b)=>a[0]-b[0]);
  // 準心（第三人稱）或滑鼠（俯視）指到誰就選誰；都沒指到才選最近、最正面的
@@ -79,7 +82,7 @@ function aimAt(R,b){const p=.05,lo=[b.x-b.hw-p,b.y0,b.z-b.hd-p],hi=[b.x+b.hw+p,b
 const more=f=>{if(f.b?.own)return;gain('srch',1.2);if(Math.random()>=extraP(lvl('srch')))return;const c=O.cont(f),L=Object.keys(c).filter(k=>c[k]>0&&!k.startsWith('w:')&&ITEMS[k]&&!ITEMS[k].one&&ITEMS[k].cat!='任務'&&!ITEMS[k].car&&!ITEMS[k].mod);if(!L.length)return;const k=pick(L);c[k]+=Math.max(1,Math.round(c[k]*.4))};
 const openC=(f,n,cap,o={})=>{const S=G.S;const nw=!Sr.opened(f);const go=()=>{O.cont(f);const e=nw||o.buy?Sr.open(f,o.buy):0;if(nw&&!o.buy)G.hooks.did?.('bld',f);if(nw&&!o.buy)more(f);if(e)say(`${f.b.n||'這棟'}搜完了。大約 ${Sr.days()} 天後，可能又會有東西`);G.ui.open('cont',{id:f.id,n,cap,f,...o})};if(!nw||o.buy)return go();g.busy(.95*(1-.04*lvl('srch'))*(lvl('srch')>=3?.6:1),'翻找'+n,()=>{go();sfx('open',.5)},{anim:'Interact'})};
 const lights=(b)=>{const S=G.S;S.off[b.id]=S.off[b.id]?0:1;G.ltT=0;sfx('click',.7);say(S.off[b.id]?'關燈':g.powered(G.P.x,G.P.z)?'開燈':'沒電，燈不會亮')};
-function furT(f,m){const d=FT[f.t],S=G.S,P=G.P,b=f.b||bldAt(f.x,f.z),L_=[],prep=!g.live();const q=(n,do_,off)=>L_.push({n,do:do_,off:off||null});const pw=g.powered(f.x,f.z),mine=!!m||b?.own,pub=prep&&!mine;const c=S.cont[f.id];const emp=c&&!Object.keys(c).length;
+function furT(f,m){const d=FT[f.t],S=G.S,P=G.P,b=f.b||bldAt(f.x,f.z),L_=[],prep=!g.live();const q=(n,do_,off)=>L_.push({n,do:()=>Fu.on(f,do_),off:off||null});const pw=g.powered(f.x,f.z),mine=!!m||b?.own,pub=prep&&!mine;const c=S.cont[f.id];const emp=c&&!Object.keys(c).length;
  const sit=()=>{sitOn(f);say('坐下休息。往任何方向走就會站起來')};
  if(b?.lab&&d.m=='tankb')return coreT(f,b);
  if(d.map)q('看地圖',()=>G.ui.open('map'));if(d.craft)q('製作',()=>G.ui.open('craft'));if(d.phone)q('打電話',()=>prep?G.ui.open('phone'):say('只剩忙音。'));if(d.radio)q('使用無線電',()=>G.ui.open('radio'));
@@ -117,6 +120,7 @@ function coreT0(f,b,ten){const S=G.S;if(!f.core)return{x:f.x,z:f.z,y:1.5,n:'培�
 export const armed=()=>{const on=Fl.labP();G.ui.banner(`炸彈啟動，${CT/60} 分鐘`,on?'電梯有電，搭到一樓就往外跑，越遠越好':'六樓配電室的門開了。走樓梯到六樓拉上電閘，再搭電梯到一樓',true,5200);say(on?'搭電梯下樓，離大樓越遠越好！':'走樓梯到六樓，拉上配電室的電閘！',1);sfx('siren',.7)};
 // 對準座位：挑離自己最近的一格坐下
 export function sitOn(f){const P=G.P,q=SEAT[f.t];if(!q)return;let r=f.r;/* 沒有椅背的長椅：從哪一側走過來就面向哪一側 */if(f.t=='bench'&&(P.x-f.x)*Math.sin(r)+(P.z-f.z)*Math.cos(r)<-.05&&!Gd.blocked(f.x-Math.sin(r)*.75,f.z-Math.cos(r)*.75))r+=Math.PI;const s=Math.sin(r),c=Math.cos(r),z=q.f-.1;let b=null,bd=1e9;for(const u of q.s){const x=f.x+u*c+z*s,y=f.z-u*s+z*c,d=Math.hypot(x-P.x,y-P.z);if(d<bd){bd=d;b=[x,y]}}P.seat(b[0],b[1],r,q.h-.43)}
+G.hooks.layOn=f=>layOn(f);
 export function layOn(f){const P=G.P,q=LAY[f.t];if(!q)return;const s=Math.sin(f.r),c=Math.cos(f.r);const r=f.r+(q[3]?Math.PI/2:0);const u=Math.abs((P.x-f.x)*c-(P.z-f.z)*s)>.01&&q[0]?Math.sign((P.x-f.x)*c-(P.z-f.z)*s)*Math.abs(q[0]):q[0];P.seat(f.x+u*c+q[1]*s+Math.sin(r)*LYO,f.z-u*s+q[1]*c+Math.cos(r)*LYO,r,q[2],{lay:1})}
 const LYO=0;G.hooks.sleep=(q,f)=>sleep(q,f);
 export function sleep(q,f,c){const S=G.S;if(!g.live())return say('沒時間睡。晚上七點，一切就會開始。',1);if(g.nearDanger(20))return say('附近有殭屍，睡不著',1);if(G.atk)return say('屍群就在外面！',1);if(S.en>85)return say('還不睏',1);if(S.wounds.some(w=>!w.band&&w.b>.04))return say('先包紮傷口，睡著會流血過多',1);if(f)layOn(f);if(c&&G.ride!==c)C.ride(c);G.sleep={q,car:c?1:0};G.ui.fade(true,G.net?.on&&!G.net.bothSleep()?G.net.wtx():'睡覺中…')}
@@ -167,7 +171,7 @@ function bldT(b){const S=G.S,L_=[],d=b.d;const q=(n,do_,off)=>L_.push({n,do:do_,
  if(b.t=='crate')q('打開',()=>{S.cont['B'+b.id]=S.cont['B'+b.id]||{};G.ui.open('cont',{id:'B'+b.id,n:d.n,cap:d.box})});
  if(b.t=='rain')q(`取水（${b.wtr||0} 瓶）`,()=>{const n=Math.min(b.wtr||0,S.inv.empty||0);if(!n){if(b.wtr>0){b.wtr--;S.water=Math.min(100,S.water+34);sfx('water',.7);return say('捧著喝了一瓶的量')}return say('桶子是空的',1)}g.busy(1,'取水',()=>{b.wtr-=n;O.take('empty',n);O.give('water',n);sfx('water',.8);say(`裝了 ${n} 瓶水`)})});if(b.t=='rain'&&b.wtr>=2)Farm.fillAct(q,()=>{if(!(b.wtr>=2))return false;b.wtr-=2;return true});if(b.t=='compost')Farm.compost(b,q);if(b.t=='sprink')q('查看',()=>say(g.waterOn()?'每天早上五點自動灑水':G.B.some(r=>r.t=='rain'&&r.wtr>0&&Math.hypot(r.x-b.x,r.z-b.z)<6)?'停水了，現在用旁邊集雨桶的水':'停水了。在 6 公尺內放集雨桶就能繼續灑'));
  if(b.t=='fire'){const on=b.lit>0;q(on?'煮東西':'點火（木板 1）',()=>{if(on)return G.ui.open('cook');O.pay({wood:1});b.lit=150;sfx('zap',.2);say('火點起來了')},on?null:!O.has('wood')?'要 1 木板':S.inv.lighter>0||O.has('lighter')?null:'要有打火機');if(on)q('取暖',()=>{G.P.seat(G.P.x,G.P.z,Math.atan2(b.x-G.P.x,b.z-G.P.z),0,{anim:'Crouch_Idle_Loop'});S.mood=Math.min(100,S.mood+4)})}
- if(b.t=='genr')q(`查看（電 ${S.pw|0} 度）`,()=>{S.flags.genoff=S.flags.genoff?0:1;say(S.flags.genoff?'發電機關掉了':'發電機開著。停電後會自動燒汽油')});if(b.t=='solar')q(`查看（電 ${S.pw|0} 度）`,()=>say('白天每小時充 4 度'));
+ if(b.t=='genr')q(`查看（電 ${S.pw|0} 度）`,()=>{S.flags.genoff=S.flags.genoff?0:1;say(S.flags.genoff?'發電機關掉了':'發電機開著。停電後會自動燒汽油')});if(b.t=='mortar'&&b.hp>0)q('操作迫擊炮',()=>Dn.open(b),!g.live()?'現在用不到':G.fl?.roof?null:'要在頂樓才能用');if(b.t=='solar')q(`查看（電 ${S.pw|0} 度）`,()=>say('白天每小時充 4 度'));
  An.bldActs(b,q);if(Farm.bed(b))Farm.acts(b,q);if(b.t=='hive'&&b.hp>0)Farm.hiveActs(b,q);if(b.t=='tread'&&b.hp>0)Td.acts(b,q);if(Lv.isPen(b)&&b.hp>0)Lv.acts(b,q);
  const up=['wire','spikes','elec','saw','sentry','sandbag','mine','trench','decoy','wallw','wallm','wallst','bear','sgt','flmt'].includes(b.t),lv=b.lv||1;if(up&&lv<3){const c=O.costOf(Object.fromEntries(Object.entries(d.cost).map(([k,v])=>[k,Math.ceil(v*lv)])));q(`升級到 Lv.${lv+1}（${Object.entries(c).map(([k,v])=>ITEMS[k].n+' '+v).join('、')}）`,()=>g.busy(2.4,'升級'+d.n,()=>{if(!O.can(c))return;O.pay(c);b.lv=lv+1;b.max=d.hp*(1+.5*(b.lv-1));b.hp=b.max;sfx('build',1);sfx('ok',.5);gain('carp',10)}),O.can(c)?null:'材料不夠：'+O.costTxt(c))}
  q(d.till?'填平'+d.n:'拆除（回收一半）',()=>g.busy(1.6,(d.till?'填平':'拆除')+d.n,()=>{for(const k in d.cost){const n=Math.floor(d.cost[k]/2);if(n)O.give(k,n)}const c=S.cont['B'+b.id];if(c&&Object.keys(c).length)g.dropAt(b.x,b.z,c);delete S.cont['B'+b.id];if(b.d.live)Lv.letGo(b);O.rmBuild(b);sfx('metal3',.7)}));

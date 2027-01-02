@@ -3,7 +3,7 @@ import {bpRoll as D_bp,STUDYP} from './data.js';
 import {A,T,U,prop} from './assets.js';
 import {X,fx,puff,calm} from './gfx.js';
 import {G,rn,pick,perk,lvl,gain,bf} from './actors.js';
-import {TN,Gd} from './town.js';
+import {TN,Gd,FZ,flAt} from './town.js';
 import {ST,showOp,setFence,dirty,bldAt} from './stream.js';
 import {ITEMS,WEAPONS,BUILD,LOOT,FT,CROPS,QB,MODS,gs,modsOf,FIRE,AMR} from './data.js';
 import {sfx} from './sfx.js';
@@ -99,11 +99,11 @@ export function fixBuild(b,q){G.hooks.mv?.(b);X.shd();const was=b.hp<=0;b.hp=lvl
 export const homeR=(x,z)=>atH(x,z,34)&&atH(G.P.x,G.P.z,34);
 export const reach=()=>atH(G.P.x,G.P.z,34)?32:16;
 export const seeTo=(x,z)=>{const P=G.P,d=Math.hypot(x-P.x,z-P.z);if(!X.tp&&homeR(x,z))return true;return Gd.los(P.x,P.z,(x-P.x)/(d||1),(z-P.z)/(d||1),Math.max(0,d-.3))>=d-.35};
-export function okPlace(t,x,z,r,ft){const d=t=='fur'?furSpec(ft):BUILD[t];const[hw,hd]=size(d,r);const P=G.P;if(Math.hypot(x-P.x,z-P.z)>reach())return false;if(d.yo&&G.B.some(b=>b.d.yo&&Math.abs(b.x-x)<b.hw+hw-.1&&Math.abs(b.z-z)<b.hd+hd-.1))return false;if(d.soil&&!Farm.okSoil(x,z))return false;if(Gd.near(x,z,Math.max(hw,hd)+.2,c=>!c.off&&!(d.flat&&(c.f||c.ref))&&Math.abs(c.x-x)<c.hw+hw-.07&&Math.abs(c.z-z)<c.hd+hd-.07))return false;if(!d.flat)for(const b of G.B)if(!b.d.flat&&Math.abs(b.x-x)<b.hw+hw-.1&&Math.abs(b.z-z)<b.hd+hd-.1)return false;for(const c of G.cars)if(Math.hypot(c.x-x,c.z-z)<c.hw+Math.max(hw,hd)+.3)return false;for(const e of G.Z)if(!e.dead&&Math.abs(e.x-x)<hw+.3&&Math.abs(e.z-z)<hd+.3)return false;if(d.block&&Math.abs(P.x-x)<hw+.28&&Math.abs(P.z-z)<hd+.28)return false;if(!d.fur&&d.k=='據點'&&(t=='solar'||t=='rain'&&bldAt(x,z)?.under)&&bldAt(x,z))return false;if(d.k=='農務'&&bldAt(x,z))return false;return seeTo(x,z)}
+export function okPlace(t,x,z,r,ft){const d=t=='fur'?furSpec(ft):BUILD[t];const[hw,hd]=size(d,r);const P=G.P;if(Math.hypot(x-P.x,z-P.z)>reach())return false;if(d.yo&&G.B.some(b=>b.d.yo&&Math.abs(b.x-x)<b.hw+hw-.1&&Math.abs(b.z-z)<b.hd+hd-.1))return false;if(d.roof&&!flAt(x,z)?.roof)return false;if(d.soil&&!Farm.okSoil(x,z))return false;{const f=z>FZ-2?flAt(x,z):null;if(f?.home&&![[hw,hd],[-hw,hd],[hw,-hd],[-hw,-hd]].every(([a,b])=>f.cell(x+a*.92,z+b*.92)))return false}if(Gd.near(x,z,Math.max(hw,hd)+.2,c=>!c.off&&!(d.flat&&(c.f||c.ref))&&Math.abs(c.x-x)<c.hw+hw-.07&&Math.abs(c.z-z)<c.hd+hd-.07))return false;if(!d.flat)for(const b of G.B)if(!b.d.flat&&Math.abs(b.x-x)<b.hw+hw-.1&&Math.abs(b.z-z)<b.hd+hd-.1)return false;for(const c of G.cars)if(Math.hypot(c.x-x,c.z-z)<c.hw+Math.max(hw,hd)+.3)return false;for(const e of G.Z)if(!e.dead&&Math.abs(e.x-x)<hw+.3&&Math.abs(e.z-z)<hd+.3)return false;if(d.block&&Math.abs(P.x-x)<hw+.28&&Math.abs(P.z-z)<hd+.28)return false;if(!d.fur&&d.k=='據點'&&(t=='solar'||t=='rain'&&bldAt(x,z)?.under)&&bldAt(x,z))return false;if(d.k=='農務'&&bldAt(x,z))return false;return seeTo(x,z)}
 export const cropShow=b=>Farm.show(b);
 // ---- 找材料：身上、附近的容器、旁邊車子的後車廂
 // 在不在自己家附近（r 是離房子幾公尺），地下室也算
-export const atH=(x,z,r=8)=>{const b=TN.home,hb=TN.bms?.find(u=>u.own);if(!b)return false;if(hb&&z>=hb.z0-60)return hb.at(x,z)>=0;return x>b.x0-r&&x<b.x1+r&&z>b.z0-r&&z<b.z1+r};
+export const atH=(x,z,r=8)=>{const b=TN.home,hb=TN.bms?.find(u=>u.own);if(!b)return false;if(z>FZ-2)return!!flAt(x,z)?.home;if(hb&&z>=hb.z0-60)return hb.at(x,z)>=0;return x>b.x0-r&&x<b.x1+r&&z>b.z0-r&&z<b.z1+r};
 // w：不管人在哪裡，都算上家裡倉庫的東西。蓋東西、做家具、一鍵修復時用
 const bldW=()=>!!(G.build&&!G.carry||G.bt);
 export const srcOf=()=>{const w=bldW();if(!G.src||G.srcW!==w){G.src=sources(w);G.srcW=w}return G.src};
