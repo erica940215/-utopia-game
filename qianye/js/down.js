@@ -1,7 +1,7 @@
 // 7.1 從陽台、頂樓往下開槍和丟東西，還有頂樓的迫擊炮
 import {prop} from './assets.js';
 import {X,CUT,fx,puff} from './gfx.js';
-import {G,rn,clamp,angd,lvl,gain,blast,perk,bf} from './actors.js';
+import {G,rn,clamp,angd,lvl,gain,blast,perk,bf,eqv,eqh} from './actors.js';
 import {Gd,TN} from './town.js';
 import {ITEMS} from './data.js';
 import * as Hf from './hf.js';
@@ -20,8 +20,8 @@ function clearD(P,f,x,z){const gz=P.z-f.dz,dx=x-P.x,dz=z-gz,d=Math.hypot(dx,dz)|
 // 準星附近、地面上的那一隻
 export function target(range){const P=G.P,f=Hf.openAt(P.x,P.z);if(!f)return null;const gz=P.z-f.dz;let b=null,bs=1e9;const F=fwd(),c=X.cam.position;for(const z of G.Z){if(z.dead||z.z>600)continue;const dx=z.x-P.x,dz=z.z-gz,d=Math.hypot(dx,dz);if(d>range||d<1.5)continue;let s;if(X.tp){const ax=z.x-c.x,ay=1-(c.y+f.y),az=z.z+f.dz-c.z,l=Math.hypot(ax,ay,az),co=(ax*F[0]+ay*F[1]+az*F[2])/l,a=Math.acos(clamp(co,-1,1)),w=.035+.75/l;if(a>w)continue;s=a}else{const a=Math.abs(angd(P.ry,Math.atan2(dx,dz)));if(a>.5)continue;s=d+a*8}if(s>=bs)continue;if(!clearD(P,f,z.x,z.z))continue;bs=s;b=z}return b&&{z:b,f,gz}}
 // 開槍：每一發自己算有沒有中
-G.hooks.dn=(P,w,mx,my,mz)=>{if(P!==G.P||w.t!='gun'||w.nade)return false;const q=target(w.range*1.25);if(!q)return false;const f=q.f,z=q.z,n=w.pel||1,ac=acc(f.k)*(w.sc2?1.12:1),gl=lvl('gun'),x0=mx,y0=my+f.y,z0=mz-f.dz;let hit=0;const dx=z.x-P.x,dz=z.z-q.gz,d=Math.hypot(dx,dz)||1;let dm=0;for(let i=0;i<n;i++){const ok=Math.random()<ac,o=ok?.12:rn(.6,1.5)*(Math.random()<.5?-1:1),o2=ok?.1:rn(-1,1),tx=z.x+o*(ok?rn(-1,1):1),tz=z.z+o2,ty=ok?rn(.7,1.5)*z.s:.03;if(i<4)fx.tracer(x0,y0,z0,tx,ty,tz,w.trc||undefined);if(ok){hit++;dm+=w.dmg*(1+.08*perk('gun')+.03*gl+.05*bf('gun'))*(P.psn?.[3]>0?.6:1)}else if(i<3){fx.dust(tx,tz,2);puff(tx,.08,tz,{c:0x9a8c74,a:.5,vy:1.4,s0:.08,s1:.3,life:.4})}}
- if(hit){const hd=n===1&&Math.random()<.12+.01*gl;z.damage(dm*(hd?2:1),dx/d,dz/d,.5,hd);if(w.ign)z.afx?.({b:4});gain('gun',.6)}return true};
+G.hooks.dn=(P,w,mx,my,mz)=>{if(P!==G.P||w.t!='gun'||w.nade)return false;const q=target(w.range*1.25);if(!q)return false;const f=q.f,z=q.z,n=w.pel||1,ac=acc(f.k)*(w.sc2?1.12:1),gl=lvl('gun'),x0=mx,y0=my+f.y,z0=mz-f.dz;let hit=0;const dx=z.x-P.x,dz=z.z-q.gz,d=Math.hypot(dx,dz)||1;let dm=0;for(let i=0;i<n;i++){const ok=Math.random()<ac,o=ok?.12:rn(.6,1.5)*(Math.random()<.5?-1:1),o2=ok?.1:rn(-1,1),tx=z.x+o*(ok?rn(-1,1):1),tz=z.z+o2,ty=ok?rn(.7,1.5)*z.s:.03;if(i<4)fx.tracer(x0,y0,z0,tx,ty,tz,w.trc||undefined);if(ok){hit++;dm+=w.dmg*eqv('dmg')*(1+.08*perk('gun')+.03*gl+.05*bf('gun'))*(P.psn?.[3]>0?.6:1)}else if(i<3){fx.dust(tx,tz,2);puff(tx,.08,tz,{c:0x9a8c74,a:.5,vy:1.4,s0:.08,s1:.3,life:.4})}}
+ if(hit){const hd=n===1&&Math.random()<.12+.01*gl+eqh('hsc');z.damage(dm*(hd?2*eqv('hsd'):1),dx/d,dz/d,.5,hd);if(w.ign)z.afx?.({b:4});gain('gun',.6)}return true};
 // 丟東西、榴彈：落點換到地面
 G.hooks.dnp=(P,mx)=>{if(P!==G.P)return null;const f=Hf.openAt(P.x,P.z);if(!f)return null;const gz=P.z-f.dz;let x,z;if(X.tp){const F=fwd(),c=X.cam.position;if(F[1]>-.03){x=P.x+Math.sin(P.ry)*mx;z=gz+Math.cos(P.ry)*mx}else{const t0=c.y/-F[1];if(f.cell(c.x+F[0]*t0,c.z+F[2]*t0))return null;const t=(c.y+f.y)/-F[1];x=c.x+F[0]*t;z=c.z-f.dz+F[2]*t}}else{const q=target(mx);if(q){x=q.z.x;z=q.z.z}else{x=P.x+Math.sin(P.ry)*9;z=gz+Math.cos(P.ry)*9}}
  const d=Math.hypot(x-P.x,z-gz)||1;if(d>mx){x=P.x+(x-P.x)/d*mx;z=gz+(z-gz)/d*mx}if(f.cell(x,z+f.dz))return null;return{x0:P.x,z0:gz,tx:x,tz:z,y0:f.y,d}};

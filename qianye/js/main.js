@@ -30,6 +30,8 @@ import {build25} from './models25.js';
 import {build26} from './models26.js';
 import {build27} from './models27.js';
 import {build28} from './models28.js';
+import {build29} from './models29.js';
+import './acting.js';
 import * as Ar from './arms.js';
 import * as Fm from './fam.js';
 import * as Fk from './folk.js';
@@ -101,8 +103,8 @@ g.setUI(ui);g.loadLocal();
 let k0=null;try{k0=JSON.parse(localStorage.getItem('qyfx-gpu')||'null')}catch{}if(k0?.n!==X.gpu.name)k0=null;
 const q0=G.M.q??(X.soft?0:k0?.q??(isPhone||X.gpu.weak?1:2));G.maxZ=isPhone?22:36;A.lite=q0<2;ST.dens=isPhone&&q0<2?.45:1;
 try{await Promise.all([load(v=>{$('#boot i').style.width=(v*100).toFixed(0)+'%'}),loadAudio(),document.fonts?.ready])}catch(e){$('#boot small').textContent='素材讀取失敗，請重新整理。'+e.message;throw e}
-G.hooks.hdWant=()=>self.__hd??G.M.hd??(isPhone||X.soft||X.gpu.weak?0:1);if(G.hooks.hdWant()){const s=$('#boot p'),i=$('#boot i');s.textContent='讀取寫實人物';try{await Hd.load(v=>{i.style.width=(v*100).toFixed(0)+'%'},[Hd.who(Lk.parse(G.M.lk))])}catch(e){console.error(e)}Hd.set(1)}{const o=X.pre;X.pre=()=>{o?.();Hd.frame(X.cam)}}
-build();build2();build3();build4();build5();build5b();build6();build7();build8();build9();build10();build11();build12();build13();build14();build15();build16();build17();build17b();build18();build19();build20();build21();build22();build23();build24();build25();build26();build27();build28();Fi.init();init($('#gl'),q0);volume(G.M.vs??.9,G.M.vm??.55);
+G.hooks.hdWant=()=>self.__hd??G.M.hd??(isPhone||X.soft||X.gpu.weak?0:1);if(G.hooks.hdWant()){const s=$('#boot p'),i=$('#boot i');s.textContent='讀取寫實人物';try{await Hd.load(v=>{i.style.width=(v*100).toFixed(0)+'%'},[Hd.who(Lk.parse(G.M.lk)),Hd.fOf(Lk.parse(G.M.lk))].filter(Boolean))}catch(e){console.error(e)}Hd.set(1)}{const o=X.pre;X.pre=()=>{o?.();Hd.frame(X.cam)}}
+build();build2();build3();build4();build5();build5b();build6();build7();build8();build9();build10();build11();build12();build13();build14();build15();build16();build17();build17b();build18();build19();build20();build21();build22();build23();build24();build25();build26();build27();build28();build29();Fi.init();init($('#gl'),q0);volume(G.M.vs??.9,G.M.vm??.55);
 Hq.init(X.r);G.hooks.hqWant=()=>self.__hq??G.M.hq??(isPhone||X.soft||X.gpu.weak?0:1);if(G.hooks.hqWant()){$('#boot p').textContent='讀取寫實場景';try{await Hq.load(v=>{$('#boot i').style.width=(v*100).toFixed(0)+'%'});Hq.set(1)}catch(e){console.error(e)}}
 // ---- 迴圈：高更新率螢幕不多畫（省電、不燙）；跑不動先降解析度，還是不行才降畫質
 let last=performance.now(),az=0;const QN=['流暢','均衡','高畫質'];

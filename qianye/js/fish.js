@@ -1,7 +1,7 @@
 // 釣魚：拋竿、等魚、提竿、拉線。每個水域的魚不一樣，早晚、下雨也不一樣
 import {A,T,prop} from './assets.js';
 import {X,fx} from './gfx.js';
-import {G,rn,pick,lvl,gain,clamp,angd,shm,bf as bfl} from './actors.js';
+import {G,rn,pick,lvl,gain,clamp,angd,shm,eqv,gset,bf as bfl} from './actors.js';
 import {ITEMS,FNEW,BT,WB,VR,btOf,bMul,rarOf,tagsOf,RN5,RC5} from './data.js';
 import * as Ba from './bait.js';
 import * as O from './ops.js';
@@ -51,11 +51,11 @@ const UL={id:'u',k:'sewer',n:'下水道的水'};
 const shoreU=(x,z,ry)=>{let b=null,bs=0;for(let i=0;i<16;i++){const a=i*Math.PI/8;let n=0;for(const r of[1.5,2.2,2.9,3.6,4.3]){if(!wet(x+Math.sin(a)*r,z+Math.cos(a)*r)){if(n)break;continue}n++}if(n<3)continue;const s=n+(3.2-Math.abs(angd(ry,a)))*.8;if(s>bs){bs=s;b=a}}return b==null?null:{l:UL,a:b}};
 const shoreA=(x,z,ry)=>Sw.isU(z)?shoreU(x,z,ry):Wt.shore(x,z,ry);
 const stock=l=>clamp(1-taken(l)/(CAPN[l.k]||9),.14,1);
-export function odds(l,b=F?.bait||'none'){const h=hour(),d=h>4.5&&h<8||h>16.5&&h<20,n=h>=20||h<=4.5,o=[],fr=l.far||0,R=R_,ch=Ba.chum(l),lk=(1+.4*bfl('fsh'))*(1+Aq.luck())*(1+.03*lvl('fish'));for(const k in FI){const f=FI[k];let w=l.far!=null?(f.sea||0)*(1-fr*.72)+(f.deep||0)*fr*1.6:f[l.k]||0;if(!w||k==b)continue;if(f.t=='N'){if(!n)continue}else if(f.t){const ok=f.t.includes('d')&&d||f.t.includes('n')&&n||f.t.includes('r')&&G.S.rain;w*=ok?2.1:.55}w*=bMul(b,k);const big=f.kg[1];if(R.bg!=1)w*=big>3?R.bg:big<.8?1/R.bg:1;const r=rarOf(k);if(r>2)w*=lk;if(k=='f_big'||k=='f_stu'||k=='f_moo'||k=='f_tun')w*=1+lvl('fish')*.13;/* 撒過餌：什麼都來，差距變小 */if(ch)w=w**.55;o.push([k,w])}return o}
+export function odds(l,b=F?.bait||'none'){const h=hour(),d=h>4.5&&h<8||h>16.5&&h<20,n=h>=20||h<=4.5,o=[],fr=l.far||0,R=R_,ch=Ba.chum(l),lk=(gset('fish')?1.35:1)*(1+.4*bfl('fsh'))*(1+Aq.luck())*(1+.03*lvl('fish'));for(const k in FI){const f=FI[k];let w=l.far!=null?(f.sea||0)*(1-fr*.72)+(f.deep||0)*fr*1.6:f[l.k]||0;if(!w||k==b)continue;if(f.t=='N'){if(!n)continue}else if(f.t){const ok=f.t.includes('d')&&d||f.t.includes('n')&&n||f.t.includes('r')&&G.S.rain;w*=ok?2.1:.55}w*=bMul(b,k);const big=f.kg[1];if(R.bg!=1)w*=big>3?R.bg:big<.8?1/R.bg:1;const r=rarOf(k);if(r>2)w*=lk;if(k=='f_big'||k=='f_stu'||k=='f_moo'||k=='f_tun')w*=1+lvl('fish')*.13;/* 撒過餌：什麼都來，差距變小 */if(ch)w=w**.55;o.push([k,w])}return o}
 // 換餌的畫面用：這個水域、這種餌，各種魚的機率，從高到低
 export function table(l,b){const o=odds(l,b),s=o.reduce((a,e)=>a+e[1],0)||1;return o.map(([k,w])=>[k,w/s]).sort((a,b)=>b[1]-a[1])}
 const draw=o=>{let r=Math.random()*o.reduce((s,e)=>s+e[1],0);for(const e of o){r-=e[1];if(r<=0)return e[0]}return o[0][0]};
-const waitT=l=>{const h=hour(),k=(h>4.5&&h<8||h>16.5&&h<20?1.4:h>11&&h<14?.8:1)*(G.S.rain?1.2:1)*(1+.07*lvl('fish'))*btOf(F.bait).sp*(Ba.chum(l)?2.1:1)*R_.bt*stock(l)/shm('bite');return clamp(rn(7,15)/k,3,40)};
+const waitT=l=>{const h=hour(),k=(h>4.5&&h<8||h>16.5&&h<20?1.4:h>11&&h<14?.8:1)*(G.S.rain?1.2:1)*(1+.07*lvl('fish'))*btOf(F.bait).sp*(Ba.chum(l)?2.1:1)*R_.bt*stock(l)/(eqv('bite')*(gset('fish')?.85:1));return clamp(rn(7,15)/k,3,40)};
 
 const HX=RC5.map(c=>c?parseInt(c.slice(1),16):undefined);HX[1]=undefined;
 // ---- 畫面上的竿、線、浮標。自己和隊友共用

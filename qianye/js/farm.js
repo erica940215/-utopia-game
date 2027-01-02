@@ -1,7 +1,7 @@
 // 種田：翻土、播種、澆水、施肥、除蟲、收成，還有野外和別人院子裡的菜
 import {A,T,Batch} from './assets.js';
 import {X,fx,puff} from './gfx.js';
-import {G,rn,pick,lvl,gain,clamp} from './actors.js';
+import {G,rn,pick,lvl,gain,clamp,gset} from './actors.js';
 import {TN,Gd,onRoad,flAt} from './town.js';
 import {bldAt} from './stream.js';
 import {ITEMS,CROPS,BUILD} from './data.js';
@@ -75,7 +75,7 @@ export const dryB=b=>b.crop&&!ripe(b)&&!(b.wet>4);
 function water(b){const S=G.S,L=round(b,dryB);if(!L.length)return say('都澆過了');const tap=g.waterOn()&&bldAt(b.x,b.z);let n=hasCan()&&wcan()>0?wcan():0;const bot=n?0:(S.inv.rawater||0)+(S.inv.water||0);if(tap)n=99;if(!n&&!bot)return say(hasCan()?'水桶空了。到水龍頭、集雨桶或水邊裝滿':'要有水。帶水桶去裝，或用瓶裝水',1);const T_=L.slice(0,n||Math.min(1,bot));
  g.busy(.9+.35*T_.length,T_.length>1?`澆水（${T_.length} 塊）`:'澆水',()=>{for(const q of T_){q.wet=HOLD[q.t];q.dr=0;show(q);for(let i=0;i<5;i++)puff(q.x+rn(-.8,.8),.5,q.z+rn(-.8,.8),{vy:-.6,c:0xbfd8e0,a:.4,s0:.12,s1:.06,life:.45,g:4})}if(!tap){if(hasCan()&&wcan()>0)S.flags.wcan=Math.max(0,wcan()-T_.length);else{O.take(S.inv.rawater>0?'rawater':'water');O.give('empty')}}sfx('water',.7);gain('farm',3*T_.length);G.ui.hud()},{anim:'Farm_Watering'})}
 // 收一塊：放進 got。家人幫忙收的時候也用這個
-export function reap(q,got,lv=lvl('farm')){if(!ripe(q))return false;const c=CROPS[q.crop];let n=c.y+(q.t!='planter'?1:0)+Math.floor(lv*.5)+(lv>=10?2:0)+(q.fz?1:0)+(bees(q)?1+(c.y>6?1:0):0);if(q.bg)n=Math.ceil(n*.5);if(q.dr>60)n=Math.ceil(n*.6);Ck.rolls(got,it_(q.crop),n,q.bg?.03:.09+(q.fz?.13:0)+.022*lv-(q.dr>30?.06:0));if(!c.re&&(lv>=3||Math.random()<.8))got['s_'+q.crop]=(got['s_'+q.crop]||0)+(Math.random()<(lv>=3?.6:.35)?2:1);if(c.re)q.grow=c.days-c.re;else{q.crop=null;q.grow=0}q.fz=0;q.bg=0;q.dr=0;show(q);return true}
+export function reap(q,got,lv=lvl('farm')){if(!ripe(q))return false;const c=CROPS[q.crop];let n=c.y+(q.t!='planter'?1:0)+Math.floor(lv*.5)+(lv>=10?2:0)+(q.fz?1:0)+(bees(q)?1+(c.y>6?1:0):0);if(gset('farm'))n+=1+(Math.random()<.5?1:0);if(q.bg)n=Math.ceil(n*.5);if(q.dr>60)n=Math.ceil(n*.6);Ck.rolls(got,it_(q.crop),n,q.bg?.03:.09+(q.fz?.13:0)+.022*lv-(q.dr>30?.06:0));if(!c.re&&(lv>=3||Math.random()<.8))got['s_'+q.crop]=(got['s_'+q.crop]||0)+(Math.random()<(lv>=3?.6:.35)?2:1);if(c.re)q.grow=c.days-c.re;else{q.crop=null;q.grow=0}q.fz=0;q.bg=0;q.dr=0;show(q);return true}
 export const isRipe=ripe;
 export const wet1=q=>{q.wet=HOLD[q.t];q.dr=0;show(q)};
 export const debug1=q=>{q.bg=0;show(q)};

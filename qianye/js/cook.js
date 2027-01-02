@@ -1,5 +1,5 @@
 // 品質與自由料理：種的、釣的、養的都有機會出優質和極品；挑幾樣食材下鍋，效果看食材，強弱看品質
-import {G,lvl,gain,clamp,bf} from './actors.js';
+import {G,lvl,gain,clamp,bf,gset} from './actors.js';
 import {ITEMS,ING,BF,QB,QN,bfTxt} from './data.js';
 import * as O from './ops.js';
 import * as g from './game.js';
@@ -42,7 +42,7 @@ export const waterK=()=>O.exact('rawater')>0?'rawater':O.exact('water')>0?'water
 const wat=()=>O.exact('rawater')+O.exact('water');
 export const canN=(L,w)=>{const c={};for(const k of L)c[k]=(c[k]||0)+1;let n=99;for(const k in c)n=Math.min(n,Math.floor(O.exact(k)/c[k]));return w?Math.min(n,wat()):n};
 export function make(L,w,m=1,i=0,pf=0){const need={};for(const k of L)need[k]=(need[k]||0)+1;for(const k in need)if(O.exact(k)<need[k])return false;if(w&&!waterK())return false;const p=plan(L,w),nm=ITEMS[p.key].n;if(!i)G.ui.close();
- g.busy((cl3()?1.5:2.6)*(i?.6:1),'煮'+nm+(m>1?`　${i+1}/${m}`:''),()=>{for(const k in need)if(O.exact(k)<need[k])return g.say('食材不夠了',1);if(w){const k=waterK();if(!k)return g.say('沒有水了',1);O.payX(k);O.give('empty')}for(const k in need)O.payX(k,need[k]);const n=p.n+(Math.random()<(lvl('cook')>=10?1:lvl('cook')*.06)?1:0);O.give(p.key+(pf?'_p':''),n);const s=L.map(base).sort(),id=s.join()+(w?1:0),R=RC(),i=R.findIndex(r=>r.id==id);if(i>=0)R.splice(i,1);R.unshift({id,s,w:w?1:0});R.length=Math.min(R.length,8);g.saveMeta();gain('cook',7+2*p.B.length+3*p.q);sfx('pot',.8);if(p.q)sfx('ok2',.4);G.hooks.nw?.('cook',{n:nm});g.tickMin(18);G.ui.hud();if(i+1<m&&!g.nearDanger(10)&&make(L,w,m,i+1,pf))return;g.say(`${pf?'煮得剛剛好！':'煮好了 '}${nm}${n>1?' ×'+n:''}${i?`，共 ${i+1} 鍋`:''}`);G.ui.open('cook')},{no:i?()=>g.say(`先停下來。煮好 ${i} 鍋`):null});return true}
+ g.busy((cl3()?1.5:2.6)*(i?.6:1),'煮'+nm+(m>1?`　${i+1}/${m}`:''),()=>{for(const k in need)if(O.exact(k)<need[k])return g.say('食材不夠了',1);if(w){const k=waterK();if(!k)return g.say('沒有水了',1);O.payX(k);O.give('empty')}for(const k in need)O.payX(k,need[k]);const n=p.n+(Math.random()<(lvl('cook')>=10?1:lvl('cook')*.06)?1:0)+(gset('cook')&&Math.random()<.2?1:0);O.give(p.key+(pf?'_p':''),n);const s=L.map(base).sort(),id=s.join()+(w?1:0),R=RC(),i=R.findIndex(r=>r.id==id);if(i>=0)R.splice(i,1);R.unshift({id,s,w:w?1:0});R.length=Math.min(R.length,8);g.saveMeta();gain('cook',7+2*p.B.length+3*p.q);sfx('pot',.8);if(p.q)sfx('ok2',.4);G.hooks.nw?.('cook',{n:nm});g.tickMin(18);G.ui.hud();if(i+1<m&&!g.nearDanger(10)&&make(L,w,m,i+1,pf))return;g.say(`${pf?'煮得剛剛好！':'煮好了 '}${nm}${n>1?' ×'+n:''}${i?`，共 ${i+1} 鍋`:''}`);G.ui.open('cook')},{no:i?()=>g.say(`先停下來。煮好 ${i} 鍋`):null});return true}
 // ---- 吃下去：同一種效果取高的，最多三種
 export function eat(it){const S=G.S;if(!on()||!it.ef?.length)return;const B=S.bf||(S.bf={});for(const k in B)if(!(B[k][1]>S.min))delete B[k];const t=Math.round(S.min+it.h*60),nw=[];for(const[k,l]of it.ef){const c=B[k];if(c&&c[0]>l)continue;B[k]=[l,c&&c[0]==l?Math.max(c[1],t):t];nw.push(k)}
  const old=Object.keys(B).filter(k=>!nw.includes(k)).sort((a,b)=>B[a][1]-B[b][1]);while(Object.keys(B).length>3&&old.length)delete B[old.shift()];
