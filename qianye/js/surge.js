@@ -4,7 +4,7 @@
 // G.sg 進行中（每一台都有），G.sgc 有聚落合作
 import {G,Zombie,rn,pick,clamp,people,minD} from './actors.js';
 import {TN,Gd} from './town.js';
-import {ITEMS,WEAPONS,BPW} from './data.js';
+import {ITEMS,WEAPONS,BPW,BPE} from './data.js';
 import {tell,ask,RX,v7} from './bus.js';
 import {X,fx,CUT} from './gfx.js';
 import * as D from './data.js';
@@ -73,7 +73,7 @@ function fight(dt){const q=st(),n=left();q.lf=n;if(G.atk)G.atk.n=n+sq.length;con
 // ================= 結束 =================
 const GIFT=[null,{core:6,serum:2,aid:6,antib:3,suture:3,a556:120,a9:150,a12:45,a308:20,gren:4,parts:15,metal:25,powder:8,engine:1,tag:10,fuel:4,mre:8},{core:12,serum:4,aid:10,antib:5,medk:3,a556:240,a9:200,a12:90,a308:50,gren:8,parts:28,metal:45,powder:16,engine:2,tag:20,fuel:8,mre:14,adren:3},{core:22,serum:7,aid:16,antib:8,medk:6,a556:420,a9:300,a12:150,a308:100,gren:14,parts:45,metal:70,powder:30,engine:4,tag:40,fuel:14,mre:22,adren:6,c4:1}];
 const GW=[[],['ak','m4','dmr','shotgun'],['svd','lmg','amr','scar'],['gpmg','minig','rpg','gauss']];
-function gift(s){const o={};for(const k in GIFT[s])if(ITEMS[k])o[k]=GIFT[s][k];const B=BPW.map(k=>'bp_'+k).filter(k=>!G.S.flags[k]);for(let i=0;i<s+1&&B.length;i++)o[B.splice(ri(0,B.length-1),1)[0]]=1;const w=GW[s].filter(k=>WEAPONS[k]);for(let i=0;i<s&&w.length;i++)o['w:'+w.splice(ri(0,w.length-1),1)[0]]=1;const p=front(),n=people().length;for(let i=0;i<n;i++)g.dropAt(p[0]+(i%4)*1.5-1.5*Math.min(1.5,(n-1)/2),p[1]+(i>>2)*1.5,{...o});return o}
+function gift(s){const o={};for(const k in GIFT[s])if(ITEMS[k])o[k]=GIFT[s][k];const B=[...BPW,...BPE].map(k=>'bp_'+k).filter(k=>!G.S.flags[k]);for(let i=0;i<s+1&&B.length;i++)o[B.splice(ri(0,B.length-1),1)[0]]=1;const w=GW[s].filter(k=>WEAPONS[k]);for(let i=0;i<s&&w.length;i++)o['w:'+w.splice(ri(0,w.length-1),1)[0]]=1;const p=front(),n=people().length;for(let i=0;i<n;i++)g.dropAt(p[0]+(i%4)*1.5-1.5*Math.min(1.5,(n-1)/2),p[1]+(i>>2)*1.5,{...o});return o}
 // 打贏了：倒著的人都站起來
 function upAll(){for(const p of people())if(p.dead){if(p===G.P)G.hooks.upP?.();else G.ev({e:'rv',to:p.id,w:'大家'})}for(const c of Rv.CP)c.dropH?.()}
 function off(){const q=st();q.on=0;q.ws='';q.w=0;q.bn=0;G.atk=null;for(let i=G.mz.length-1;i>=0;i--)if(G.mz[i].u)G.mz.splice(i,1);for(let i=G.Z.length-1;i>=0;i--){const z=G.Z[i];if(z.sgb||z.hunt&&!z.t.hu){if(!z.dead){z.remove();G.Z.splice(i,1)}}}sq=[];q.n+=EVERY;while(q.n<G.S.day+5)q.n+=EVERY;q.ga=0;if(q.co==1){q.ce=Math.round(G.S.min+720)}q.c0=q.co;q.co=0;end()}

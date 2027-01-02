@@ -47,7 +47,7 @@ function dish(k){const p=k.split('.'),t=DT[p[1]];if(!t||p.length<11)return;const
 export const VR={s:{n:'迷你',q:0,p:1.2,f:.5,t:'只有正常的三分之一大'},b:{n:'巨大',q:1,p:2.4,f:2,t:'比正常的大一倍，能切出更多魚肉'},w:{n:'白化',q:2,p:5,f:1,t:'全身雪白，非常少見'},g:{n:'金色',q:2,p:9,f:1,t:'全身金色，釣一輩子也不一定會遇到'}};
 const vari=(k,v)=>{const b=ITEMS[k],r=VR[v];return{...b,n:r.n+b.n,ql:r.q,q:0,base:k,ic:k,vr:v,w:b.w*(v=='s'?.4:v=='b'?1.9:1),food:Math.round(b.food*QF[r.q]*(v=='s'?.5:1)),mood:Math.max(0,b.mood||0)+r.q*3,p:Math.round((b.p||4)*r.p),fv:Math.max(1,Math.round((b.fv||1)*r.f)),d:r.t}};
 const perf=k=>{const b=ITEMS[k];if(!b||b.cat!='食物'||b.raw||!b.food)return;return{...b,n:'完美的'+b.n,base:k,ic:b.ic||k,pf:1,q:0,food:Math.round(b.food*1.15),mood:(b.mood||0)+6,p:Math.round((b.p||4)*1.6),...(b.ef?{ef:b.ef.map(([e,l])=>[e,Math.min(5,l+1)]),h:(b.h||6)+1}:{})}};
-function calc(k){if(k.startsWith('bp_')){const w=WEAPONS[k.slice(3)];return w&&{n:w.n+'圖紙',w:.05,cat:'書',p:w.t=='gun'?160:70,ic:'bprint',i:'bprint',use:1,bp:k.slice(3),d:'讀完之後，就能在工作台做'+w.n}}if(k.endsWith('_p')&&k[1]!='_')return perf(k.slice(0,-2));const vm=/^(f_[a-z0-9]+)_([sbwg])$/.exec(k);if(vm&&VR[vm[2]]&&QB.has(vm[1]))return vari(vm[1],vm[2]);if(k.startsWith('b.'))return mixB(k);const m=/^(.+)_([12])$/.exec(k);if(m&&QB.has(m[1])){const b=ITEMS[m[1]],q=+m[2],f=QF[q];return{...b,n:QN[q]+b.n,ql:q,q:0,base:m[1],ic:m[1],food:b.food&&Math.round(b.food*f),water:b.water&&Math.round(b.water*f),mood:Math.max(0,b.mood||0)+q*3,p:Math.round((b.p||1)*(1+q))}}return k.startsWith('d.')?dish(k):undefined}
+function calc(k){if(k.startsWith('bp_')){const w=WEAPONS[k.slice(3)],e_=!w&&ITEMS[k.slice(3)];if(e_)return{n:e_.n+'圖紙',w:.05,cat:'書',p:220,ic:'bprint',i:'bprint',use:1,bp:k.slice(3),d:'讀完之後，就能在工作台做'+e_.n};return w&&{n:w.n+'圖紙',w:.05,cat:'書',p:w.t=='gun'?160:70,ic:'bprint',i:'bprint',use:1,bp:k.slice(3),d:'讀完之後，就能在工作台做'+w.n}}if(k.endsWith('_p')&&k[1]!='_')return perf(k.slice(0,-2));const vm=/^(f_[a-z0-9]+)_([sbwg])$/.exec(k);if(vm&&VR[vm[2]]&&QB.has(vm[1]))return vari(vm[1],vm[2]);if(k.startsWith('b.'))return mixB(k);const m=/^(.+)_([12])$/.exec(k);if(m&&QB.has(m[1])){const b=ITEMS[m[1]],q=+m[2],f=QF[q];return{...b,n:QN[q]+b.n,ql:q,q:0,base:m[1],ic:m[1],food:b.food&&Math.round(b.food*f),water:b.water&&Math.round(b.water*f),mood:Math.max(0,b.mood||0)+q*3,p:Math.round((b.p||1)*(1+q))}}return k.startsWith('d.')?dish(k):undefined}
 Object.setPrototypeOf(ITEMS,new Proxy({},{get(t,k){if(typeof k!='string')return t[k];const v=k.length<90&&(k.includes('_')||k[1]=='.')?calc(k):undefined;if(v)Object.defineProperty(ITEMS,k,{value:v});return v??t[k]}}));
 // 只用在圖示的模型
 export const ICX={bt_mix:'bt_mix',bt_hid:'bt_hid',d_cream:'dcrm',d_fruit:'dfrt',d_meat:'dmeat'};
@@ -83,7 +83,7 @@ export const ZT={
  rat:{n:'感染老鼠',hp:1,spd:4.3,dmg:3.4,rate:1.25,v:['rat'],s:.3,rat:1,xp:.5},
 };
 // 聲音傳多遠（乘在原本的公尺數上）。喇叭、爆炸、誘餌照舊
-export const VERS='7.1';// 標題畫面上的版本
+export const VERS='7.2';// 標題畫面上的版本
 export const NZK={step:.8,hit:.8,build:.8,hammer:.8,bang:.85,break:.85,glass:.85,voice:.8,gun:.9,car:.88,crash:.9};
 export const HORDES=[{day:3,n:'便利街屍群',size:18,mix:{walker:9,runner:1}},{day:5,n:'地鐵站屍群',size:26,mix:{walker:8,runner:2}},{day:7,n:'體育館屍群',size:36,mix:{walker:7,runner:2,brute:1}},{day:9,n:'高速公路屍群',size:44,mix:{walker:6,runner:2,armor:2,scream:1}},{day:11,n:'市政廳屍群',size:50,mix:{walker:6,runner:3,armor:2,brute:1,scream:1}},{day:14,n:'百萬屍潮',size:68,mix:{walker:6,runner:3,armor:3,brute:2,scream:1},boss:1}];
 export const PERKS={money:{n:'先見之明',d:'開局多 $400',max:5,c:3},pack:{n:'負重訓練',d:'背包多背 4 公斤',max:4,c:2},gun:{n:'射擊記憶',d:'槍械傷害 +8%，開局射擊技能 +1',max:4,c:3},hand:{n:'工兵本能',d:'建造省 8% 材料，開局木工、機械 +1',max:4,c:3},body:{n:'老兵體魄',d:'生命上限 +10，耐力消耗 -6%',max:5,c:2},immune:{n:'抗體',d:'被咬後感染機率 -12%，惡化變慢',max:4,c:4},clue:{n:'記得的地方',d:'開局就知道 2 個藏匿點的位置',max:3,c:3},gear:{n:'床底的箱子',d:'開局帶手槍和 48 發子彈，再升一級換成霰彈槍',max:2,c:5}};
@@ -1018,7 +1018,7 @@ export const bpOk=k=>!!G_bp.f?.()?.['bp_'+k];export const G_bp={f:null};
 // 每種地方翻到圖紙的機率。軍營、槍店、獵人用品店特別高
 export const BPR={armory:.13,guns:.13,army:.16,ammo:.08,mini:.1,vault:.15,elecs:.025,tools:.03,hard:.02,ware:.02,labs:.02,prisn:.05,corpse:.006,garage:.02,stash:.05,sdep:.05};
 const BPT=BPW.map(k=>[k,1/(.5+(WEAPONS[k].p||1500)/900)]);
-export const bpRoll=(tb,R)=>{const p=BPR[tb]??.012;if(R()>=p)return null;const mil=tb=='army'||tb=='armory'||tb=='guns'||tb=='ammo'||tb=='polarm'||tb=='polamm',L=BPT.filter(e=>!mil||WEAPONS[e[0]].t=='gun');let r=R()*L.reduce((a,e)=>a+e[1],0);for(const e of L){r-=e[1];if(r<=0)return'bp_'+e[0]}return'bp_'+L[0][0]};
+export const bpRoll=(tb,R)=>{const p=BPR[tb]??.012;if(R()>=p)return null;const mil=tb=='army'||tb=='armory'||tb=='guns'||tb=='ammo'||tb=='polarm'||tb=='polamm';const E=BPE.filter(k=>!bpOk(k));if(E.length&&R()<(mil||tb=='vault'||tb=='mini'?.34:.1))return'bp_'+E[Math.min(E.length-1,Math.floor(R()*E.length))];const L=BPT.filter(e=>(!mil||WEAPONS[e[0]].t=='gun')&&!bpOk(e[0]));if(!L.length)return E.length?'bp_'+E[0]:null;let r=R()*L.reduce((a,e)=>a+e[1],0);for(const e of L){r-=e[1];if(r<=0)return'bp_'+e[0]}return'bp_'+L[0][0]};
 // 6.0 帳篷、信標
 Object.assign(ITEMS,{tent:{n:'帳篷',w:5,cat:'工具',p:120,i:'camptentb',use:1,d:'搭在野外，可以放東西、睡覺、煮東西、當製作台，也能當重生點。不會被破壞，用完收回來'},beacon:{n:'庇護所信標',w:4,cat:'工具',p:160,i:'campbcn',use:1,d:'走進一棟野外的房子再放。那棟房子會變成你的第二個家，物資不再刷新。一次只能放一個，可以收回來'}});
 RECIPES.push({id:'tent',q:1,n:'帳篷',c:{cloth:3,wood:3,metal:3,nails:3},k:'裝備'},{id:'beacon',q:1,n:'庇護所信標',c:{parts:3,metal:10,nails:4},k:'裝備'});
@@ -1063,3 +1063,37 @@ Object.assign(FT,{
  n_mass:{n:'按摩椅',m:'n_mass',play:'mass',sit:1,dis:{metal:3,parts:3,lthr:1},wt:38},n_tub:{n:'木桶澡盆',m:'n_tub',play:'tub',dis:{wood:6,metal:1},wt:34},n_med:{n:'休養床',m:'n_med',play:'med',sleep:1.05,dis:{metal:5,cloth:3},wt:34},n_yoga:{n:'瑜珈墊',m:'n_yoga',play:'yoga',trn:'fit',flat:1,dis:{cloth:2},wt:3},n_study:{n:'讀書桌',m:'n_study',play:'study',c:'books',cap:20,dis:{wood:5},wt:26},n_dart:{n:'飛鏢靶',m:'n_dart',play:'dart',trn:'gun',dis:{wood:3},wt:14},n_cafe:{n:'咖啡機',m:'n_cafe',play:'cafe',c:'trash',cap:15,dis:{wood:3,parts:3},wt:30},n_tele:{n:'望遠鏡',m:'n_tele',play:'tele',dis:{metal:2,glassp:2},wt:12},n_hamm:{n:'吊床',m:'n_hamm',sleep:.85,sit:1,dis:{wood:3,cloth:3},wt:16},n_juke:{n:'點唱機',m:'n_juke',play:'juke',dis:{wood:3,parts:4},wt:44},n_rep:{n:'武器維修台',m:'n_rep',play:'rep',c:'tool',cap:30,dis:{wood:5,metal:3},wt:40},n_bbq:{n:'烤肉架',m:'n_bbq',cook:1,fire:1,dis:{metal:4},wt:16}});
 Object.assign(FMK,{n_mass:{c:{metal:4,parts:5,lthr:3,cloth:3},lv:3,k:'坐臥'},n_hamm:{c:{wood:5,cloth:5,rope:3},lv:1,k:'坐臥'},n_med:{c:{metal:6,cloth:5},lv:2,k:'坐臥'},n_tub:{c:{wood:10,metal:2,nails:8},lv:2,k:'坐臥'},n_yoga:{c:{cloth:4},k:'鍛鍊'},n_dart:{c:{wood:4,nails:4,cloth:1},lv:1,k:'鍛鍊'},n_study:{c:{wood:8,nails:10,parts:1},lv:2,k:'工作'},n_rep:{c:{wood:7,nails:10,metal:5},lv:2,k:'工作'},n_cafe:{c:{wood:4,metal:3,parts:4},lv:2,k:'工作'},n_bbq:{c:{metal:6,wire:1},lv:1,k:'工作'},n_tele:{c:{metal:4,glassp:4,parts:1},lv:2,k:'擺設'},n_juke:{c:{wood:5,parts:6,glassp:2},lv:3,k:'擺設'}});
 SEAT.n_mass={h:.45,f:.22,s:[0]};SEAT.n_hamm={h:.55,f:.1,s:[0]};Object.assign(LAY,{n_med:[0,0,.62,0],n_hamm:[0,0,.52,0],bpres:[0,.3,.5,0]});
+
+// ================= 7.2 軍用裝備調整、戰術套裝、休閒套裝 =================
+// 軍用的不輸一般民用的，也不會超過自己能做出來的最好那一件
+Object.assign(ITEMS.mhelm,{arm:.26,wnd:.92});delete ITEMS.mhelm.aim;delete ITEMS.mhelm.bom;ITEMS.gasm.inf=.72;
+Object.assign(ITEMS.kevlar,{arm:.45,wnd:.92});Object.assign(ITEMS.bag3,{cap:28});
+Object.assign(ITEMS.tglov,{n:'軍用手套',arm:.08,mdu:.7});Object.assign(ITEMS.boots,{arm:.08,spd:1.08,leg:.6,snk:.9});
+Object.assign(ITEMS.tacpa,{n:'軍用長褲',arm:.12,leg:.5});Object.assign(ITEMS.camoj,{arm:.2});
+Object.assign(ITEMS,{
+ tbag:{n:'戰術背包',w:2.4,cat:'裝備',cap:30,eqw:0,slot:'bag',p:900,i:'tbag',one:1},
+ thelm:{n:'戰術夜視頭盔',w:2,cat:'裝備',arm:.4,nv:1,hear:1,hsc:.25,hsd:1.25,slot:'head',p:1200,i:'thelm',one:1},
+ tmask:{n:'戰術面罩',w:.5,cat:'裝備',inf:.7,gas:1,snk:.9,slot:'face',p:700,i:'tmask',one:1},
+ tvest:{n:'戰術特里克防彈衣',w:6.5,cat:'裝備',arm:.65,spd:.9,wup:.25,slot:'body',p:1500,i:'tvest',one:1},
+ tgl:{n:'戰術手套',w:.3,cat:'裝備',arm:-.2,dmg:1.2,rl:.8,rc:.95,slot:'hand',p:800,i:'tgl',one:1},
+ tleg:{n:'戰術腿甲',w:3.4,cat:'裝備',arm:.3,leg:.2,spd:.95,slot:'legs',p:900,i:'tleg',one:1},
+ tshoe:{n:'戰術鞋子',w:1.1,cat:'裝備',spd:1.1,snk:.2,rcd:6,crawl:1,slot:'feet',p:800,i:'tshoe',one:1},
+ fhat:{n:'漁夫帽',w:.1,cat:'裝備',arm:.02,gsk:{fish:1},set:'fish',slot:'head',p:30,i:'fhat',one:1},
+ fvest:{n:'釣魚背心',w:.7,cat:'裝備',arm:.05,cap:4,bite:.9,gsk:{fish:1},set:'fish',slot:'body',p:70,i:'fvest',one:1},
+ wader:{n:'防水青蛙褲',w:1.4,cat:'裝備',arm:.04,wet:1,gsk:{fish:1},set:'fish',slot:'legs',p:80,i:'wader',one:1},
+ fshirt:{n:'格紋工作襯衫',w:.5,cat:'裝備',arm:.05,gsk:{farm:1},set:'farm',slot:'body',p:35,i:'fshirt',one:1},
+ overa:{n:'農夫吊帶褲',w:.9,cat:'裝備',arm:.05,cap:3,gsk:{farm:1},set:'farm',slot:'legs',p:50,i:'overa',one:1},
+ chefh:{n:'廚師帽',w:.1,cat:'裝備',arm:.01,gsk:{cook:1},set:'cook',slot:'head',p:25,i:'chefh',one:1},
+ apron:{n:'廚師圍裙',w:.4,cat:'裝備',arm:.04,gsk:{cook:2},set:'cook',slot:'body',p:35,i:'apron',one:1},
+ mcov:{n:'技工連身服',w:1,cat:'裝備',arm:.08,cap:2,gsk:{mech:1},set:'mech',slot:'body',p:60,i:'mcov',one:1},
+ tbelt:{n:'工具腰帶',w:.8,cat:'裝備',cap:9,gsk:{mech:1,carp:1},set:'mech',slot:'bag',p:60,i:'tbelt',one:1}});
+// 本來就有的也算進套裝裡
+ITEMS.rainb.set='fish';ITEMS.rainb.gsk={fish:1};ITEMS.straw.set='farm';ITEMS.straw.gsk={farm:1};ITEMS.gloves.set='farm';ITEMS.weldg.set='mech';ITEMS.weldg.gsk={mech:1};ITEMS.hardh.set='mech';
+// 湊滿三件多一個效果
+export const GSET={fish:{n:'漁夫裝',d:'咬鉤再快 15%，更容易遇到稀有的魚'},farm:{n:'農夫裝',d:'每次收成多 1 到 2 個'},cook:{n:'廚師裝',d:'煮東西有兩成機率多一份',c:2},mech:{n:'技工裝',d:'修理、拆東西快兩成'}};
+export const gsetOf=eq=>{const c={};for(const s in eq||{}){const k=ITEMS[eq[s]]?.set;if(k)c[k]=(c[k]||0)+1}return Object.keys(c).filter(k=>c[k]>=(GSET[k].c||3))};
+// 戰術裝備的圖紙
+export const BPE=['tbag','thelm','tmask','tvest','tgl','tleg','tshoe'];
+RECIPES.push({id:'tbag',q:1,n:'戰術背包',c:{cloth:14,lthr:4,rope:3,metal:4},k:'裝備',bp:1,lv:['carp',3]},{id:'thelm',q:1,n:'戰術夜視頭盔',c:{metal:12,plas:6,parts:5,wire:4,batt:3,nvg:1},k:'裝備',bp:1,lv:['mech',4]},{id:'tmask',q:1,n:'戰術面罩',c:{plas:5,cloth:4,lthr:2,parts:2},k:'裝備',bp:1,lv:['mech',2]},{id:'tvest',q:1,n:'戰術特里克防彈衣',c:{metal:22,cloth:10,lthr:5,kevlar:1},k:'裝備',bp:1,lv:['mech',4]},{id:'tgl',q:1,n:'戰術手套',c:{lthr:4,cloth:4,plas:2,metal:2},k:'裝備',bp:1,lv:['carp',2]},{id:'tleg',q:1,n:'戰術腿甲',c:{metal:14,lthr:4,cloth:6},k:'裝備',bp:1,lv:['mech',3]},{id:'tshoe',q:1,n:'戰術鞋子',c:{lthr:6,cloth:5,plas:3,rope:1},k:'裝備',bp:1,lv:['carp',3]});
+const LA_=(t,...r)=>{if(LOOT[t])LOOT[t].t.push(...r)};
+LA_('gearf',['fhat',7,1,1],['fvest',6,1,1],['wader',5,1,1],['rainb',4,1,1]);LA_('seafd',['rainb',1.4,1,1],['wader',.8,1,1],['fhat',.6,1,1]);LA_('farm',['fshirt',1.6,1,1],['overa',1.6,1,1]);LA_('seeds',['straw',2,1,1],['gloves',2,1,1],['overa',1,1,1]);LA_('flowr',['straw',1,1,1],['gloves',1.4,1,1]);LA_('closet',['fshirt',.9,1,1],['overa',.35,1,1],['fhat',.35,1,1]);LA_('trunk',['fvest',.2,1,1],['fhat',.3,1,1],['tbelt',.3,1,1]);LA_('kitchen',['apron',.7,1,1]);LA_('food',['apron',1.6,1,1],['chefh',1.6,1,1]);LA_('bakery',['apron',2,1,1],['chefh',2.4,1,1]);LA_('tools',['tbelt',.7,1,1],['mcov',.6,1,1]);LA_('hard',['tbelt',1.6,1,1],['mcov',1.2,1,1]);LA_('garage',['mcov',2,1,1],['tbelt',1.6,1,1]);LA_('cartf',['mcov',1.6,1,1]);LA_('ware',['mcov',.7,1,1],['tbelt',.7,1,1]);

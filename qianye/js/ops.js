@@ -20,7 +20,7 @@ export const wt=o=>{let s=0;for(const k in o){const w=itm(k).w*o[k];if(w===w)s+=
 // 數量壞掉的（不是正常的數字）清掉，不然重量會變成 NaN，什麼都拿不起來
 export const clean=o=>{for(const k in o)if(!(o[k]>0&&o[k]<1e9))delete o[k];return o};
 export function heal(S){clean(S.inv);for(const k in S.cont||{})if(S.cont[k])clean(S.cont[k]);else delete S.cont[k];for(const w of S.weps||[]){if(!(w.mag>0))w.mag=0;if(!(w.dur>0))w.dur=0}}
-export const bagW=()=>wt(G.S.inv)+G.S.weps.reduce((s,w)=>s+gs(w).w,0)+Object.values(G.S.eq).reduce((s,k)=>s+(k?ITEMS[k].w*.4:0),0);
+export const bagW=()=>wt(G.S.inv)+G.S.weps.reduce((s,w)=>s+gs(w).w,0)+(ITEMS[G.S.eq.bag]?.eqw===0?0:Object.values(G.S.eq).reduce((s,k)=>s+(k?ITEMS[k].w*.4:0),0));
 export const bagCap=()=>16+(G.S.ld?.[0]=='donkey'?45:0)+2*bf('cap')+4*perk('pack')+.7*lvl('fit')+Object.values(G.S.eq).reduce((s,k)=>s+(k&&ITEMS[k].cap||0),0);
 export function give(k,n=1){const S=G.S;if(!(n>0))return;if(k.startsWith('w:')){const i=itm(k),w=WEAPONS[i.wp];for(let j=0;j<n;j++)S.weps.push({id:i.wp,dur:i.dur!=null?(w.dur?Math.max(1,i.dur):i.dur):(w.dur?Math.round(w.dur*rn(.55,1)):0),mag:0,...(i.m?{m:i.m}:{})});if(S.cur<0&&!S.hb){S.cur=S.weps.length-1;G.P?.setW()}return}S.inv[k]=(S.inv[k]||0)+n}
 export function take(k,n=1){const S=G.S;if(!(n>0))return;S.inv[k]=(S.inv[k]||0)-n;if(!(S.inv[k]>0))delete S.inv[k]}
